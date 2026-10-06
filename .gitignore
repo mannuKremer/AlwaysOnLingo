@@ -1,0 +1,26 @@
+# Xcode
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+xcuserdata/
+
+# Xcode derived data
+DerivedData/
+
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+.swiftpm/xcode/xcuserdata/
+
+# Vim / editors
+*.swp
+*.swo
+
+# Git worktrees
+AlwaysOnLingo-*/

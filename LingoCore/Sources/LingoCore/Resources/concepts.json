@@ -1,0 +1,1212 @@
+{
+  "version": 1,
+  "defaultTrack": {"target": "ru", "helper": "he"},
+  "languages": [
+    {"code": "he", "nativeName": "עברית", "englishName": "Hebrew", "isRightToLeft": true, "speechLocale": "he-IL"},
+    {"code": "en", "nativeName": "English", "englishName": "English", "isRightToLeft": false, "speechLocale": "en-US"},
+    {"code": "ru", "nativeName": "Русский", "englishName": "Russian", "isRightToLeft": false, "speechLocale": "ru-RU"},
+    {"code": "it", "nativeName": "Italiano", "englishName": "Italian", "isRightToLeft": false, "speechLocale": "it-IT"}
+  ],
+  "concepts": [
+    { "id": "hello", "rank": 1, "category": "greetings", "forms": {
+      "he": {"text": "שלום"},
+      "en": {"text": "hello"},
+      "ru": {"text": "привет", "transliterations": {"en": "privet"}},
+      "it": {"text": "ciao"}
+    } },
+    { "id": "thank_you", "rank": 2, "category": "greetings", "forms": {
+      "he": {"text": "תודה"},
+      "en": {"text": "thank you"},
+      "ru": {"text": "спасибо", "transliterations": {"en": "spasibo"}},
+      "it": {"text": "grazie"}
+    } },
+    { "id": "yes", "rank": 3, "category": "basics", "forms": {
+      "he": {"text": "כן"},
+      "en": {"text": "yes"},
+      "ru": {"text": "да", "transliterations": {"en": "da"}},
+      "it": {"text": "sì"}
+    } },
+    { "id": "no", "rank": 4, "category": "basics", "forms": {
+      "he": {"text": "לא"},
+      "en": {"text": "no"},
+      "ru": {"text": "нет", "transliterations": {"en": "net"}},
+      "it": {"text": "no"}
+    } },
+    { "id": "water", "rank": 5, "category": "food", "forms": {
+      "he": {"text": "מים"},
+      "en": {"text": "water"},
+      "ru": {"text": "вода", "transliterations": {"en": "voda"}},
+      "it": {"text": "acqua"}
+    } },
+    { "id": "food", "rank": 6, "category": "food", "forms": {
+      "he": {"text": "אוכל"},
+      "en": {"text": "food"},
+      "ru": {"text": "еда", "transliterations": {"en": "yeda"}},
+      "it": {"text": "cibo"}
+    } },
+    { "id": "house", "rank": 7, "category": "home", "forms": {
+      "he": {"text": "בית"},
+      "en": {"text": "house"},
+      "ru": {"text": "дом", "transliterations": {"en": "dom"}},
+      "it": {"text": "casa"}
+    } },
+    { "id": "good", "rank": 8, "category": "basics", "forms": {
+      "he": {"text": "טוב"},
+      "en": {"text": "good"},
+      "ru": {"text": "хороший", "transliterations": {"en": "khoroshiy"}},
+      "it": {"text": "buono"}
+    } },
+    { "id": "day", "rank": 9, "category": "time", "forms": {
+      "he": {"text": "יום"},
+      "en": {"text": "day"},
+      "ru": {"text": "день", "transliterations": {"en": "den'"}},
+      "it": {"text": "giorno"}
+    } },
+    { "id": "friend", "rank": 10, "category": "people", "forms": {
+      "he": {"text": "חבר"},
+      "en": {"text": "friend"},
+      "ru": {"text": "друг", "transliterations": {"en": "drug"}},
+      "it": {"text": "amico"}
+    } },
+    { "id": "goodbye", "rank": 11, "category": "greetings", "forms": {
+      "he": {"text": "להתראות"},
+      "en": {"text": "goodbye"},
+      "ru": {"text": "до свидания", "transliterations": {"en": "do svidaniya"}},
+      "it": {"text": "arrivederci"}
+    } },
+    { "id": "man", "rank": 12, "category": "people", "forms": {
+      "he": {"text": "גבר"},
+      "en": {"text": "man"},
+      "ru": {"text": "мужчина", "transliterations": {"en": "muzhchina"}},
+      "it": {"text": "uomo"}
+    } },
+    { "id": "bread", "rank": 13, "category": "food", "forms": {
+      "he": {"text": "לחם"},
+      "en": {"text": "bread"},
+      "ru": {"text": "хлеб", "transliterations": {"en": "khleb"}},
+      "it": {"text": "pane"}
+    } },
+    { "id": "room", "rank": 14, "category": "home", "forms": {
+      "he": {"text": "חדר"},
+      "en": {"text": "room"},
+      "ru": {"text": "комната", "transliterations": {"en": "komnata"}},
+      "it": {"text": "stanza"}
+    } },
+    { "id": "street", "rank": 15, "category": "city", "forms": {
+      "he": {"text": "רחוב"},
+      "en": {"text": "street"},
+      "ru": {"text": "улица", "transliterations": {"en": "ulitsa"}},
+      "it": {"text": "strada"}
+    } },
+    { "id": "night", "rank": 16, "category": "time", "forms": {
+      "he": {"text": "לילה"},
+      "en": {"text": "night"},
+      "ru": {"text": "ночь", "transliterations": {"en": "noch'"}},
+      "it": {"text": "notte"}
+    } },
+    { "id": "one", "rank": 17, "category": "numbers", "forms": {
+      "he": {"text": "אחת"},
+      "en": {"text": "one"},
+      "ru": {"text": "один", "transliterations": {"en": "odin"}},
+      "it": {"text": "uno"}
+    } },
+    { "id": "big", "rank": 18, "category": "adjectives", "forms": {
+      "he": {"text": "גדול"},
+      "en": {"text": "big"},
+      "ru": {"text": "большой", "transliterations": {"en": "bol'shoy"}},
+      "it": {"text": "grande"}
+    } },
+    { "id": "sun", "rank": 19, "category": "nature", "forms": {
+      "he": {"text": "שמש"},
+      "en": {"text": "sun"},
+      "ru": {"text": "солнце", "transliterations": {"en": "solntse"}},
+      "it": {"text": "sole"}
+    } },
+    { "id": "to_go", "rank": 20, "category": "verbs", "forms": {
+      "he": {"text": "ללכת"},
+      "en": {"text": "to go"},
+      "ru": {"text": "идти", "transliterations": {"en": "idti"}},
+      "it": {"text": "andare"}
+    } },
+    { "id": "what", "rank": 21, "category": "questions", "forms": {
+      "he": {"text": "מה"},
+      "en": {"text": "what"},
+      "ru": {"text": "что", "transliterations": {"en": "chto"}},
+      "it": {"text": "che cosa"}
+    } },
+    { "id": "please", "rank": 22, "category": "greetings", "forms": {
+      "he": {"text": "בבקשה"},
+      "en": {"text": "please"},
+      "ru": {"text": "пожалуйста", "transliterations": {"en": "pozhaluysta"}},
+      "it": {"text": "per favore"}
+    } },
+    { "id": "woman", "rank": 23, "category": "people", "forms": {
+      "he": {"text": "אישה"},
+      "en": {"text": "woman"},
+      "ru": {"text": "женщина", "transliterations": {"en": "zhenshchina"}},
+      "it": {"text": "donna"}
+    } },
+    { "id": "milk", "rank": 24, "category": "food", "forms": {
+      "he": {"text": "חלב"},
+      "en": {"text": "milk"},
+      "ru": {"text": "молоко", "transliterations": {"en": "moloko"}},
+      "it": {"text": "latte"}
+    } },
+    { "id": "door", "rank": 25, "category": "home", "forms": {
+      "he": {"text": "דלת"},
+      "en": {"text": "door"},
+      "ru": {"text": "дверь", "transliterations": {"en": "dver'"}},
+      "it": {"text": "porta"}
+    } },
+    { "id": "city", "rank": 26, "category": "city", "forms": {
+      "he": {"text": "עיר"},
+      "en": {"text": "city"},
+      "ru": {"text": "город", "transliterations": {"en": "gorod"}},
+      "it": {"text": "città"}
+    } },
+    { "id": "morning", "rank": 27, "category": "time", "forms": {
+      "he": {"text": "בוקר"},
+      "en": {"text": "morning"},
+      "ru": {"text": "утро", "transliterations": {"en": "utro"}},
+      "it": {"text": "mattina"}
+    } },
+    { "id": "two", "rank": 28, "category": "numbers", "forms": {
+      "he": {"text": "שתיים"},
+      "en": {"text": "two"},
+      "ru": {"text": "два", "transliterations": {"en": "dva"}},
+      "it": {"text": "due"}
+    } },
+    { "id": "small", "rank": 29, "category": "adjectives", "forms": {
+      "he": {"text": "קטן"},
+      "en": {"text": "small"},
+      "ru": {"text": "маленький", "transliterations": {"en": "malen'kiy"}},
+      "it": {"text": "piccolo"}
+    } },
+    { "id": "sea", "rank": 30, "category": "nature", "forms": {
+      "he": {"text": "ים"},
+      "en": {"text": "sea"},
+      "ru": {"text": "море", "transliterations": {"en": "more"}},
+      "it": {"text": "mare"}
+    } },
+    { "id": "to_eat", "rank": 31, "category": "verbs", "forms": {
+      "he": {"text": "לאכול"},
+      "en": {"text": "to eat"},
+      "ru": {"text": "есть", "transliterations": {"en": "yest'"}},
+      "it": {"text": "mangiare"}
+    } },
+    { "id": "where", "rank": 32, "category": "questions", "forms": {
+      "he": {"text": "איפה"},
+      "en": {"text": "where"},
+      "ru": {"text": "где", "transliterations": {"en": "gde"}},
+      "it": {"text": "dove"}
+    } },
+    { "id": "sorry", "rank": 33, "category": "greetings", "forms": {
+      "he": {"text": "סליחה"},
+      "en": {"text": "sorry"},
+      "ru": {"text": "извините", "transliterations": {"en": "izvinite"}},
+      "it": {"text": "scusa"}
+    } },
+    { "id": "child", "rank": 34, "category": "people", "forms": {
+      "he": {"text": "ילד"},
+      "en": {"text": "child"},
+      "ru": {"text": "ребёнок", "transliterations": {"en": "rebyonok"}},
+      "it": {"text": "bambino"}
+    } },
+    { "id": "coffee", "rank": 35, "category": "food", "forms": {
+      "he": {"text": "קפה"},
+      "en": {"text": "coffee"},
+      "ru": {"text": "кофе", "transliterations": {"en": "kofe"}},
+      "it": {"text": "caffè"}
+    } },
+    { "id": "window", "rank": 36, "category": "home", "forms": {
+      "he": {"text": "חלון"},
+      "en": {"text": "window"},
+      "ru": {"text": "окно", "transliterations": {"en": "okno"}},
+      "it": {"text": "finestra"}
+    } },
+    { "id": "shop", "rank": 37, "category": "city", "forms": {
+      "he": {"text": "חנות"},
+      "en": {"text": "shop"},
+      "ru": {"text": "магазин", "transliterations": {"en": "magazin"}},
+      "it": {"text": "negozio"}
+    } },
+    { "id": "evening", "rank": 38, "category": "time", "forms": {
+      "he": {"text": "ערב"},
+      "en": {"text": "evening"},
+      "ru": {"text": "вечер", "transliterations": {"en": "vecher"}},
+      "it": {"text": "sera"}
+    } },
+    { "id": "three", "rank": 39, "category": "numbers", "forms": {
+      "he": {"text": "שלוש"},
+      "en": {"text": "three"},
+      "ru": {"text": "три", "transliterations": {"en": "tri"}},
+      "it": {"text": "tre"}
+    } },
+    { "id": "new", "rank": 40, "category": "adjectives", "forms": {
+      "he": {"text": "חדש"},
+      "en": {"text": "new"},
+      "ru": {"text": "новый", "transliterations": {"en": "novyy"}},
+      "it": {"text": "nuovo"}
+    } },
+    { "id": "rain", "rank": 41, "category": "nature", "forms": {
+      "he": {"text": "גשם"},
+      "en": {"text": "rain"},
+      "ru": {"text": "дождь", "transliterations": {"en": "dozhd'"}},
+      "it": {"text": "pioggia"}
+    } },
+    { "id": "to_drink", "rank": 42, "category": "verbs", "forms": {
+      "he": {"text": "לשתות"},
+      "en": {"text": "to drink"},
+      "ru": {"text": "пить", "transliterations": {"en": "pit'"}},
+      "it": {"text": "bere"}
+    } },
+    { "id": "when", "rank": 43, "category": "questions", "forms": {
+      "he": {"text": "מתי"},
+      "en": {"text": "when"},
+      "ru": {"text": "когда", "transliterations": {"en": "kogda"}},
+      "it": {"text": "quando"}
+    } },
+    { "id": "good_morning", "rank": 44, "category": "greetings", "forms": {
+      "he": {"text": "בוקר טוב"},
+      "en": {"text": "good morning"},
+      "ru": {"text": "доброе утро", "transliterations": {"en": "dobroye utro"}},
+      "it": {"text": "buongiorno"}
+    } },
+    { "id": "mom", "rank": 45, "category": "people", "forms": {
+      "he": {"text": "אמא"},
+      "en": {"text": "mom"},
+      "ru": {"text": "мама", "transliterations": {"en": "mama"}},
+      "it": {"text": "mamma"}
+    } },
+    { "id": "tea", "rank": 46, "category": "food", "forms": {
+      "he": {"text": "תה"},
+      "en": {"text": "tea"},
+      "ru": {"text": "чай", "transliterations": {"en": "chay"}},
+      "it": {"text": "tè"}
+    } },
+    { "id": "table", "rank": 47, "category": "home", "forms": {
+      "he": {"text": "שולחן"},
+      "en": {"text": "table"},
+      "ru": {"text": "стол", "transliterations": {"en": "stol"}},
+      "it": {"text": "tavolo"}
+    } },
+    { "id": "car", "rank": 48, "category": "city", "forms": {
+      "he": {"text": "מכונית"},
+      "en": {"text": "car"},
+      "ru": {"text": "машина", "transliterations": {"en": "mashina"}},
+      "it": {"text": "macchina"}
+    } },
+    { "id": "today", "rank": 49, "category": "time", "forms": {
+      "he": {"text": "היום"},
+      "en": {"text": "today"},
+      "ru": {"text": "сегодня", "transliterations": {"en": "segodnya"}},
+      "it": {"text": "oggi"}
+    } },
+    { "id": "four", "rank": 50, "category": "numbers", "forms": {
+      "he": {"text": "ארבע"},
+      "en": {"text": "four"},
+      "ru": {"text": "четыре", "transliterations": {"en": "chetyre"}},
+      "it": {"text": "quattro"}
+    } },
+    { "id": "old", "rank": 51, "category": "adjectives", "forms": {
+      "he": {"text": "ישן"},
+      "en": {"text": "old"},
+      "ru": {"text": "старый", "transliterations": {"en": "staryy"}},
+      "it": {"text": "vecchio"}
+    } },
+    { "id": "tree", "rank": 52, "category": "nature", "forms": {
+      "he": {"text": "עץ"},
+      "en": {"text": "tree"},
+      "ru": {"text": "дерево", "transliterations": {"en": "derevo"}},
+      "it": {"text": "albero"}
+    } },
+    { "id": "to_sleep", "rank": 53, "category": "verbs", "forms": {
+      "he": {"text": "לישון"},
+      "en": {"text": "to sleep"},
+      "ru": {"text": "спать", "transliterations": {"en": "spat'"}},
+      "it": {"text": "dormire"}
+    } },
+    { "id": "why", "rank": 54, "category": "questions", "forms": {
+      "he": {"text": "למה"},
+      "en": {"text": "why"},
+      "ru": {"text": "почему", "transliterations": {"en": "pochemu"}},
+      "it": {"text": "perché"}
+    } },
+    { "id": "good_night", "rank": 55, "category": "greetings", "forms": {
+      "he": {"text": "לילה טוב"},
+      "en": {"text": "good night"},
+      "ru": {"text": "спокойной ночи", "transliterations": {"en": "spokoynoy nochi"}},
+      "it": {"text": "buonanotte"}
+    } },
+    { "id": "dad", "rank": 56, "category": "people", "forms": {
+      "he": {"text": "אבא"},
+      "en": {"text": "dad"},
+      "ru": {"text": "папа", "transliterations": {"en": "papa"}},
+      "it": {"text": "papà"}
+    } },
+    { "id": "apple", "rank": 57, "category": "food", "forms": {
+      "he": {"text": "תפוח"},
+      "en": {"text": "apple"},
+      "ru": {"text": "яблоко", "transliterations": {"en": "yabloko"}},
+      "it": {"text": "mela"}
+    } },
+    { "id": "chair", "rank": 58, "category": "home", "forms": {
+      "he": {"text": "כיסא"},
+      "en": {"text": "chair"},
+      "ru": {"text": "стул", "transliterations": {"en": "stul"}},
+      "it": {"text": "sedia"}
+    } },
+    { "id": "bus", "rank": 59, "category": "city", "forms": {
+      "he": {"text": "אוטובוס"},
+      "en": {"text": "bus"},
+      "ru": {"text": "автобус", "transliterations": {"en": "avtobus"}},
+      "it": {"text": "autobus"}
+    } },
+    { "id": "tomorrow", "rank": 60, "category": "time", "forms": {
+      "he": {"text": "מחר"},
+      "en": {"text": "tomorrow"},
+      "ru": {"text": "завтра", "transliterations": {"en": "zavtra"}},
+      "it": {"text": "domani"}
+    } },
+    { "id": "five", "rank": 61, "category": "numbers", "forms": {
+      "he": {"text": "חמש"},
+      "en": {"text": "five"},
+      "ru": {"text": "пять", "transliterations": {"en": "pyat'"}},
+      "it": {"text": "cinque"}
+    } },
+    { "id": "hot", "rank": 62, "category": "adjectives", "forms": {
+      "he": {"text": "חם"},
+      "en": {"text": "hot"},
+      "ru": {"text": "горячий", "transliterations": {"en": "goryachiy"}},
+      "it": {"text": "caldo"}
+    } },
+    { "id": "dog", "rank": 63, "category": "nature", "forms": {
+      "he": {"text": "כלב"},
+      "en": {"text": "dog"},
+      "ru": {"text": "собака", "transliterations": {"en": "sobaka"}},
+      "it": {"text": "cane"}
+    } },
+    { "id": "to_speak", "rank": 64, "category": "verbs", "forms": {
+      "he": {"text": "לדבר"},
+      "en": {"text": "to speak"},
+      "ru": {"text": "говорить", "transliterations": {"en": "govorit'"}},
+      "it": {"text": "parlare"}
+    } },
+    { "id": "who", "rank": 65, "category": "questions", "forms": {
+      "he": {"text": "מי"},
+      "en": {"text": "who"},
+      "ru": {"text": "кто", "transliterations": {"en": "kto"}},
+      "it": {"text": "chi"}
+    } },
+    { "id": "brother", "rank": 66, "category": "people", "forms": {
+      "he": {"text": "אח"},
+      "en": {"text": "brother"},
+      "ru": {"text": "брат", "transliterations": {"en": "brat"}},
+      "it": {"text": "fratello"}
+    } },
+    { "id": "egg", "rank": 67, "category": "food", "forms": {
+      "he": {"text": "ביצה"},
+      "en": {"text": "egg"},
+      "ru": {"text": "яйцо", "transliterations": {"en": "yaytso"}},
+      "it": {"text": "uovo"}
+    } },
+    { "id": "bed", "rank": 68, "category": "home", "forms": {
+      "he": {"text": "מיטה"},
+      "en": {"text": "bed"},
+      "ru": {"text": "кровать", "transliterations": {"en": "krovat'"}},
+      "it": {"text": "letto"}
+    } },
+    { "id": "money", "rank": 69, "category": "city", "forms": {
+      "he": {"text": "כסף"},
+      "en": {"text": "money"},
+      "ru": {"text": "деньги", "transliterations": {"en": "den'gi"}},
+      "it": {"text": "soldi"}
+    } },
+    { "id": "yesterday", "rank": 70, "category": "time", "forms": {
+      "he": {"text": "אתמול"},
+      "en": {"text": "yesterday"},
+      "ru": {"text": "вчера", "transliterations": {"en": "vchera"}},
+      "it": {"text": "ieri"}
+    } },
+    { "id": "six", "rank": 71, "category": "numbers", "forms": {
+      "he": {"text": "שש"},
+      "en": {"text": "six"},
+      "ru": {"text": "шесть", "transliterations": {"en": "shest'"}},
+      "it": {"text": "sei"}
+    } },
+    { "id": "cold", "rank": 72, "category": "adjectives", "forms": {
+      "he": {"text": "קר"},
+      "en": {"text": "cold"},
+      "ru": {"text": "холодный", "transliterations": {"en": "kholodnyy"}},
+      "it": {"text": "freddo"}
+    } },
+    { "id": "cat", "rank": 73, "category": "nature", "forms": {
+      "he": {"text": "חתול"},
+      "en": {"text": "cat"},
+      "ru": {"text": "кошка", "transliterations": {"en": "koshka"}},
+      "it": {"text": "gatto"}
+    } },
+    { "id": "to_know", "rank": 74, "category": "verbs", "forms": {
+      "he": {"text": "לדעת"},
+      "en": {"text": "to know"},
+      "ru": {"text": "знать", "transliterations": {"en": "znat'"}},
+      "it": {"text": "sapere"}
+    } },
+    { "id": "how_much", "rank": 75, "category": "questions", "forms": {
+      "he": {"text": "כמה"},
+      "en": {"text": "how much"},
+      "ru": {"text": "сколько", "transliterations": {"en": "skol'ko"}},
+      "it": {"text": "quanto"}
+    } },
+    { "id": "sister", "rank": 76, "category": "people", "forms": {
+      "he": {"text": "אחות"},
+      "en": {"text": "sister"},
+      "ru": {"text": "сестра", "transliterations": {"en": "sestra"}},
+      "it": {"text": "sorella"}
+    } },
+    { "id": "meat", "rank": 77, "category": "food", "forms": {
+      "he": {"text": "בשר"},
+      "en": {"text": "meat"},
+      "ru": {"text": "мясо", "transliterations": {"en": "myaso"}},
+      "it": {"text": "carne"}
+    } },
+    { "id": "key", "rank": 78, "category": "home", "forms": {
+      "he": {"text": "מפתח"},
+      "en": {"text": "key"},
+      "ru": {"text": "ключ", "transliterations": {"en": "klyuch"}},
+      "it": {"text": "chiave"}
+    } },
+    { "id": "work", "rank": 79, "category": "city", "forms": {
+      "he": {"text": "עבודה"},
+      "en": {"text": "work"},
+      "ru": {"text": "работа", "transliterations": {"en": "rabota"}},
+      "it": {"text": "lavoro"}
+    } },
+    { "id": "now", "rank": 80, "category": "time", "forms": {
+      "he": {"text": "עכשיו"},
+      "en": {"text": "now"},
+      "ru": {"text": "сейчас", "transliterations": {"en": "seychas"}},
+      "it": {"text": "adesso"}
+    } },
+    { "id": "seven", "rank": 81, "category": "numbers", "forms": {
+      "he": {"text": "שבע"},
+      "en": {"text": "seven"},
+      "ru": {"text": "семь", "transliterations": {"en": "sem'"}},
+      "it": {"text": "sette"}
+    } },
+    { "id": "beautiful", "rank": 82, "category": "adjectives", "forms": {
+      "he": {"text": "יפה"},
+      "en": {"text": "beautiful"},
+      "ru": {"text": "красивый", "transliterations": {"en": "krasivyy"}},
+      "it": {"text": "bello"}
+    } },
+    { "id": "to_want", "rank": 83, "category": "verbs", "forms": {
+      "he": {"text": "לרצות"},
+      "en": {"text": "to want"},
+      "ru": {"text": "хотеть", "transliterations": {"en": "khotet'"}},
+      "it": {"text": "volere"}
+    } },
+    { "id": "family", "rank": 84, "category": "people", "forms": {
+      "he": {"text": "משפחה"},
+      "en": {"text": "family"},
+      "ru": {"text": "семья", "transliterations": {"en": "sem'ya"}},
+      "it": {"text": "famiglia"}
+    } },
+    { "id": "fish", "rank": 85, "category": "food", "forms": {
+      "he": {"text": "דג"},
+      "en": {"text": "fish"},
+      "ru": {"text": "рыба", "transliterations": {"en": "ryba"}},
+      "it": {"text": "pesce"}
+    } },
+    { "id": "school", "rank": 86, "category": "city", "forms": {
+      "he": {"text": "בית ספר"},
+      "en": {"text": "school"},
+      "ru": {"text": "школа", "transliterations": {"en": "shkola"}},
+      "it": {"text": "scuola"}
+    } },
+    { "id": "week", "rank": 87, "category": "time", "forms": {
+      "he": {"text": "שבוע"},
+      "en": {"text": "week"},
+      "ru": {"text": "неделя", "transliterations": {"en": "nedelya"}},
+      "it": {"text": "settimana"}
+    } },
+    { "id": "eight", "rank": 88, "category": "numbers", "forms": {
+      "he": {"text": "שמונה"},
+      "en": {"text": "eight"},
+      "ru": {"text": "восемь", "transliterations": {"en": "vosem'"}},
+      "it": {"text": "otto"}
+    } },
+    { "id": "bad", "rank": 89, "category": "adjectives", "forms": {
+      "he": {"text": "רע"},
+      "en": {"text": "bad"},
+      "ru": {"text": "плохой", "transliterations": {"en": "plokhoy"}},
+      "it": {"text": "cattivo"}
+    } },
+    { "id": "to_love", "rank": 90, "category": "verbs", "forms": {
+      "he": {"text": "לאהוב"},
+      "en": {"text": "to love"},
+      "ru": {"text": "любить", "transliterations": {"en": "lyubit'"}},
+      "it": {"text": "amare"}
+    } },
+    { "id": "name", "rank": 91, "category": "people", "forms": {
+      "he": {"text": "שם"},
+      "en": {"text": "name"},
+      "ru": {"text": "имя", "transliterations": {"en": "imya"}},
+      "it": {"text": "nome"}
+    } },
+    { "id": "cheese", "rank": 92, "category": "food", "forms": {
+      "he": {"text": "גבינה"},
+      "en": {"text": "cheese"},
+      "ru": {"text": "сыр", "transliterations": {"en": "syr"}},
+      "it": {"text": "formaggio"}
+    } },
+    { "id": "doctor", "rank": 93, "category": "city", "forms": {
+      "he": {"text": "רופא"},
+      "en": {"text": "doctor"},
+      "ru": {"text": "врач", "transliterations": {"en": "vrach"}},
+      "it": {"text": "medico"}
+    } },
+    { "id": "year", "rank": 94, "category": "time", "forms": {
+      "he": {"text": "שנה"},
+      "en": {"text": "year"},
+      "ru": {"text": "год", "transliterations": {"en": "god"}},
+      "it": {"text": "anno"}
+    } },
+    { "id": "nine", "rank": 95, "category": "numbers", "forms": {
+      "he": {"text": "תשע"},
+      "en": {"text": "nine"},
+      "ru": {"text": "девять", "transliterations": {"en": "devyat'"}},
+      "it": {"text": "nove"}
+    } },
+    { "id": "to_see", "rank": 96, "category": "verbs", "forms": {
+      "he": {"text": "לראות"},
+      "en": {"text": "to see"},
+      "ru": {"text": "видеть", "transliterations": {"en": "videt'"}},
+      "it": {"text": "vedere"}
+    } },
+    { "id": "wine", "rank": 97, "category": "food", "forms": {
+      "he": {"text": "יין"},
+      "en": {"text": "wine"},
+      "ru": {"text": "вино", "transliterations": {"en": "vino"}},
+      "it": {"text": "vino"}
+    } },
+    { "id": "time", "rank": 98, "category": "time", "forms": {
+      "he": {"text": "זמן"},
+      "en": {"text": "time"},
+      "ru": {"text": "время", "transliterations": {"en": "vremya"}},
+      "it": {"text": "tempo"}
+    } },
+    { "id": "ten", "rank": 99, "category": "numbers", "forms": {
+      "he": {"text": "עשר"},
+      "en": {"text": "ten"},
+      "ru": {"text": "десять", "transliterations": {"en": "desyat'"}},
+      "it": {"text": "dieci"}
+    } },
+    { "id": "to_read", "rank": 100, "category": "verbs", "forms": {
+      "he": {"text": "לקרוא"},
+      "en": {"text": "to read"},
+      "ru": {"text": "читать", "transliterations": {"en": "chitat'"}},
+      "it": {"text": "leggere"}
+    } },
+    { "id": "red", "rank": 101, "category": "colors", "forms": {
+      "he": {"text": "אדום"},
+      "en": {"text": "red"},
+      "ru": {"text": "красный", "transliterations": {"en": "krasnyy"}},
+      "it": {"text": "rosso"}
+    } },
+    { "id": "head", "rank": 102, "category": "body", "forms": {
+      "he": {"text": "ראש"},
+      "en": {"text": "head"},
+      "ru": {"text": "голова", "transliterations": {"en": "golova"}},
+      "it": {"text": "testa"}
+    } },
+    { "id": "happy", "rank": 103, "category": "feelings", "forms": {
+      "he": {"text": "שמח"},
+      "en": {"text": "happy"},
+      "ru": {"text": "счастливый", "transliterations": {"en": "schastlivyy"}},
+      "it": {"text": "felice"}
+    } },
+    { "id": "airport", "rank": 104, "category": "travel", "forms": {
+      "he": {"text": "שדה תעופה"},
+      "en": {"text": "airport"},
+      "ru": {"text": "аэропорт", "transliterations": {"en": "aeroport"}},
+      "it": {"text": "aeroporto"}
+    } },
+    { "id": "wind", "rank": 105, "category": "sky", "forms": {
+      "he": {"text": "רוח"},
+      "en": {"text": "wind"},
+      "ru": {"text": "ветер", "transliterations": {"en": "veter"}},
+      "it": {"text": "vento"}
+    } },
+    { "id": "shirt", "rank": 106, "category": "clothes", "forms": {
+      "he": {"text": "חולצה"},
+      "en": {"text": "shirt"},
+      "ru": {"text": "рубашка", "transliterations": {"en": "rubashka"}},
+      "it": {"text": "camicia"}
+    } },
+    { "id": "idea", "rank": 107, "category": "ideas", "forms": {
+      "he": {"text": "רעיון"},
+      "en": {"text": "idea"},
+      "ru": {"text": "идея", "transliterations": {"en": "ideya"}},
+      "it": {"text": "idea"}
+    } },
+    { "id": "to_write", "rank": 108, "category": "verbs", "forms": {
+      "he": {"text": "לכתוב"},
+      "en": {"text": "to write"},
+      "ru": {"text": "писать", "transliterations": {"en": "pisat'"}},
+      "it": {"text": "scrivere"}
+    } },
+    { "id": "important", "rank": 109, "category": "adjectives", "forms": {
+      "he": {"text": "חשוב"},
+      "en": {"text": "important"},
+      "ru": {"text": "важный", "transliterations": {"en": "vazhnyy"}},
+      "it": {"text": "importante"}
+    } },
+    { "id": "always", "rank": 110, "category": "connectors", "forms": {
+      "he": {"text": "תמיד"},
+      "en": {"text": "always"},
+      "ru": {"text": "всегда", "transliterations": {"en": "vsegda"}},
+      "it": {"text": "sempre"}
+    } },
+    { "id": "market", "rank": 111, "category": "city", "forms": {
+      "he": {"text": "שוק"},
+      "en": {"text": "market"},
+      "ru": {"text": "рынок", "transliterations": {"en": "rynok"}},
+      "it": {"text": "mercato"}
+    } },
+    { "id": "blue", "rank": 112, "category": "colors", "forms": {
+      "he": {"text": "כחול"},
+      "en": {"text": "blue"},
+      "ru": {"text": "синий", "transliterations": {"en": "siniy"}},
+      "it": {"text": "blu"}
+    } },
+    { "id": "hand", "rank": 113, "category": "body", "forms": {
+      "he": {"text": "יד"},
+      "en": {"text": "hand"},
+      "ru": {"text": "рука", "transliterations": {"en": "ruka"}},
+      "it": {"text": "mano"}
+    } },
+    { "id": "sad", "rank": 114, "category": "feelings", "forms": {
+      "he": {"text": "עצוב"},
+      "en": {"text": "sad"},
+      "ru": {"text": "грустный", "transliterations": {"en": "grustnyy"}},
+      "it": {"text": "triste"}
+    } },
+    { "id": "train", "rank": 115, "category": "travel", "forms": {
+      "he": {"text": "רכבת"},
+      "en": {"text": "train"},
+      "ru": {"text": "поезд", "transliterations": {"en": "poyezd"}},
+      "it": {"text": "treno"}
+    } },
+    { "id": "snow", "rank": 116, "category": "sky", "forms": {
+      "he": {"text": "שלג"},
+      "en": {"text": "snow"},
+      "ru": {"text": "снег", "transliterations": {"en": "sneg"}},
+      "it": {"text": "neve"}
+    } },
+    { "id": "shoes", "rank": 117, "category": "clothes", "forms": {
+      "he": {"text": "נעליים"},
+      "en": {"text": "shoes"},
+      "ru": {"text": "обувь", "transliterations": {"en": "obuv'"}},
+      "it": {"text": "scarpe"}
+    } },
+    { "id": "question", "rank": 118, "category": "ideas", "forms": {
+      "he": {"text": "שאלה"},
+      "en": {"text": "question"},
+      "ru": {"text": "вопрос", "transliterations": {"en": "vopros"}},
+      "it": {"text": "domanda"}
+    } },
+    { "id": "to_listen", "rank": 119, "category": "verbs", "forms": {
+      "he": {"text": "להקשיב"},
+      "en": {"text": "to listen"},
+      "ru": {"text": "слушать", "transliterations": {"en": "slushat'"}},
+      "it": {"text": "ascoltare"}
+    } },
+    { "id": "difficult", "rank": 120, "category": "adjectives", "forms": {
+      "he": {"text": "קשה"},
+      "en": {"text": "difficult"},
+      "ru": {"text": "трудный", "transliterations": {"en": "trudnyy"}},
+      "it": {"text": "difficile"}
+    } },
+    { "id": "never", "rank": 121, "category": "connectors", "forms": {
+      "he": {"text": "אף פעם"},
+      "en": {"text": "never"},
+      "ru": {"text": "никогда", "transliterations": {"en": "nikogda"}},
+      "it": {"text": "mai"}
+    } },
+    { "id": "library", "rank": 122, "category": "city", "forms": {
+      "he": {"text": "ספרייה"},
+      "en": {"text": "library"},
+      "ru": {"text": "библиотека", "transliterations": {"en": "biblioteka"}},
+      "it": {"text": "biblioteca"}
+    } },
+    { "id": "green", "rank": 123, "category": "colors", "forms": {
+      "he": {"text": "ירוק"},
+      "en": {"text": "green"},
+      "ru": {"text": "зелёный", "transliterations": {"en": "zelyonyy"}},
+      "it": {"text": "verde"}
+    } },
+    { "id": "eye", "rank": 124, "category": "body", "forms": {
+      "he": {"text": "עין"},
+      "en": {"text": "eye"},
+      "ru": {"text": "глаз", "transliterations": {"en": "glaz"}},
+      "it": {"text": "occhio"}
+    } },
+    { "id": "tired", "rank": 125, "category": "feelings", "forms": {
+      "he": {"text": "עייף"},
+      "en": {"text": "tired"},
+      "ru": {"text": "усталый", "transliterations": {"en": "ustalyy"}},
+      "it": {"text": "stanco"}
+    } },
+    { "id": "ticket", "rank": 126, "category": "travel", "forms": {
+      "he": {"text": "כרטיס"},
+      "en": {"text": "ticket"},
+      "ru": {"text": "билет", "transliterations": {"en": "bilet"}},
+      "it": {"text": "biglietto"}
+    } },
+    { "id": "cloud", "rank": 127, "category": "sky", "forms": {
+      "he": {"text": "ענן"},
+      "en": {"text": "cloud"},
+      "ru": {"text": "облако", "transliterations": {"en": "oblako"}},
+      "it": {"text": "nuvola"}
+    } },
+    { "id": "dress", "rank": 128, "category": "clothes", "forms": {
+      "he": {"text": "שמלה"},
+      "en": {"text": "dress"},
+      "ru": {"text": "платье", "transliterations": {"en": "plat'ye"}},
+      "it": {"text": "vestito"}
+    } },
+    { "id": "answer", "rank": 129, "category": "ideas", "forms": {
+      "he": {"text": "תשובה"},
+      "en": {"text": "answer"},
+      "ru": {"text": "ответ", "transliterations": {"en": "otvet"}},
+      "it": {"text": "risposta"}
+    } },
+    { "id": "to_understand", "rank": 130, "category": "verbs", "forms": {
+      "he": {"text": "להבין"},
+      "en": {"text": "to understand"},
+      "ru": {"text": "понимать", "transliterations": {"en": "ponimat'"}},
+      "it": {"text": "capire"}
+    } },
+    { "id": "easy", "rank": 131, "category": "adjectives", "forms": {
+      "he": {"text": "קל"},
+      "en": {"text": "easy"},
+      "ru": {"text": "лёгкий", "transliterations": {"en": "lyogkiy"}},
+      "it": {"text": "facile"}
+    } },
+    { "id": "sometimes", "rank": 132, "category": "connectors", "forms": {
+      "he": {"text": "לפעמים"},
+      "en": {"text": "sometimes"},
+      "ru": {"text": "иногда", "transliterations": {"en": "inogda"}},
+      "it": {"text": "a volte"}
+    } },
+    { "id": "hospital", "rank": 133, "category": "city", "forms": {
+      "he": {"text": "בית חולים"},
+      "en": {"text": "hospital"},
+      "ru": {"text": "больница", "transliterations": {"en": "bol'nitsa"}},
+      "it": {"text": "ospedale"}
+    } },
+    { "id": "yellow", "rank": 134, "category": "colors", "forms": {
+      "he": {"text": "צהוב"},
+      "en": {"text": "yellow"},
+      "ru": {"text": "жёлтый", "transliterations": {"en": "zhyoltyy"}},
+      "it": {"text": "giallo"}
+    } },
+    { "id": "heart", "rank": 135, "category": "body", "forms": {
+      "he": {"text": "לב"},
+      "en": {"text": "heart"},
+      "ru": {"text": "сердце", "transliterations": {"en": "serdtse"}},
+      "it": {"text": "cuore"}
+    } },
+    { "id": "angry", "rank": 136, "category": "feelings", "forms": {
+      "he": {"text": "כועס"},
+      "en": {"text": "angry"},
+      "ru": {"text": "злой", "transliterations": {"en": "zloy"}},
+      "it": {"text": "arrabbiato"}
+    } },
+    { "id": "hotel", "rank": 137, "category": "travel", "forms": {
+      "he": {"text": "מלון"},
+      "en": {"text": "hotel"},
+      "ru": {"text": "гостиница", "transliterations": {"en": "gostinitsa"}},
+      "it": {"text": "albergo"}
+    } },
+    { "id": "sky", "rank": 138, "category": "sky", "forms": {
+      "he": {"text": "שמיים"},
+      "en": {"text": "sky"},
+      "ru": {"text": "небо", "transliterations": {"en": "nebo"}},
+      "it": {"text": "cielo"}
+    } },
+    { "id": "coat", "rank": 139, "category": "clothes", "forms": {
+      "he": {"text": "מעיל"},
+      "en": {"text": "coat"},
+      "ru": {"text": "пальто", "transliterations": {"en": "pal'to"}},
+      "it": {"text": "cappotto"}
+    } },
+    { "id": "problem", "rank": 140, "category": "ideas", "forms": {
+      "he": {"text": "בעיה"},
+      "en": {"text": "problem"},
+      "ru": {"text": "проблема", "transliterations": {"en": "problema"}},
+      "it": {"text": "problema"}
+    } },
+    { "id": "to_remember", "rank": 141, "category": "verbs", "forms": {
+      "he": {"text": "לזכור"},
+      "en": {"text": "to remember"},
+      "ru": {"text": "помнить", "transliterations": {"en": "pomnit'"}},
+      "it": {"text": "ricordare"}
+    } },
+    { "id": "expensive", "rank": 142, "category": "adjectives", "forms": {
+      "he": {"text": "יקר"},
+      "en": {"text": "expensive"},
+      "ru": {"text": "дорогой", "transliterations": {"en": "dorogoy"}},
+      "it": {"text": "caro"}
+    } },
+    { "id": "often", "rank": 143, "category": "connectors", "forms": {
+      "he": {"text": "לעתים קרובות"},
+      "en": {"text": "often"},
+      "ru": {"text": "часто", "transliterations": {"en": "chasto"}},
+      "it": {"text": "spesso"}
+    } },
+    { "id": "restaurant", "rank": 144, "category": "city", "forms": {
+      "he": {"text": "מסעדה"},
+      "en": {"text": "restaurant"},
+      "ru": {"text": "ресторан", "transliterations": {"en": "restoran"}},
+      "it": {"text": "ristorante"}
+    } },
+    { "id": "black", "rank": 145, "category": "colors", "forms": {
+      "he": {"text": "שחור"},
+      "en": {"text": "black"},
+      "ru": {"text": "чёрный", "transliterations": {"en": "chyornyy"}},
+      "it": {"text": "nero"}
+    } },
+    { "id": "face", "rank": 146, "category": "body", "forms": {
+      "he": {"text": "פנים"},
+      "en": {"text": "face"},
+      "ru": {"text": "лицо", "transliterations": {"en": "litso"}},
+      "it": {"text": "viso"}
+    } },
+    { "id": "afraid", "rank": 147, "category": "feelings", "forms": {
+      "he": {"text": "מפוחד"},
+      "en": {"text": "afraid"},
+      "ru": {"text": "испуганный", "transliterations": {"en": "ispugannyy"}},
+      "it": {"text": "spaventato"}
+    } },
+    { "id": "passport", "rank": 148, "category": "travel", "forms": {
+      "he": {"text": "דרכון"},
+      "en": {"text": "passport"},
+      "ru": {"text": "паспорт", "transliterations": {"en": "pasport"}},
+      "it": {"text": "passaporto"}
+    } },
+    { "id": "star", "rank": 149, "category": "sky", "forms": {
+      "he": {"text": "כוכב"},
+      "en": {"text": "star"},
+      "ru": {"text": "звезда", "transliterations": {"en": "zvezda"}},
+      "it": {"text": "stella"}
+    } },
+    { "id": "hat", "rank": 150, "category": "clothes", "forms": {
+      "he": {"text": "כובע"},
+      "en": {"text": "hat"},
+      "ru": {"text": "шляпа", "transliterations": {"en": "shlyapa"}},
+      "it": {"text": "cappello"}
+    } },
+    { "id": "truth", "rank": 151, "category": "ideas", "forms": {
+      "he": {"text": "אמת"},
+      "en": {"text": "truth"},
+      "ru": {"text": "правда", "transliterations": {"en": "pravda"}},
+      "it": {"text": "verità"}
+    } },
+    { "id": "to_forget", "rank": 152, "category": "verbs", "forms": {
+      "he": {"text": "לשכוח"},
+      "en": {"text": "to forget"},
+      "ru": {"text": "забывать", "transliterations": {"en": "zabyvat'"}},
+      "it": {"text": "dimenticare"}
+    } },
+    { "id": "cheap", "rank": 153, "category": "adjectives", "forms": {
+      "he": {"text": "זול"},
+      "en": {"text": "cheap"},
+      "ru": {"text": "дешёвый", "transliterations": {"en": "deshyovyy"}},
+      "it": {"text": "economico"}
+    } },
+    { "id": "already", "rank": 154, "category": "connectors", "forms": {
+      "he": {"text": "כבר"},
+      "en": {"text": "already"},
+      "ru": {"text": "уже", "transliterations": {"en": "uzhe"}},
+      "it": {"text": "già"}
+    } },
+    { "id": "pharmacy", "rank": 155, "category": "city", "forms": {
+      "he": {"text": "בית מרקחת"},
+      "en": {"text": "pharmacy"},
+      "ru": {"text": "аптека", "transliterations": {"en": "apteka"}},
+      "it": {"text": "farmacia"}
+    } },
+    { "id": "white", "rank": 156, "category": "colors", "forms": {
+      "he": {"text": "לבן"},
+      "en": {"text": "white"},
+      "ru": {"text": "белый", "transliterations": {"en": "belyy"}},
+      "it": {"text": "bianco"}
+    } },
+    { "id": "leg", "rank": 157, "category": "body", "forms": {
+      "he": {"text": "רגל"},
+      "en": {"text": "leg"},
+      "ru": {"text": "нога", "transliterations": {"en": "noga"}},
+      "it": {"text": "gamba"}
+    } },
+    { "id": "love", "rank": 158, "category": "feelings", "forms": {
+      "he": {"text": "אהבה"},
+      "en": {"text": "love"},
+      "ru": {"text": "любовь", "transliterations": {"en": "lyubov'"}},
+      "it": {"text": "amore"}
+    } },
+    { "id": "suitcase", "rank": 159, "category": "travel", "forms": {
+      "he": {"text": "מזוודה"},
+      "en": {"text": "suitcase"},
+      "ru": {"text": "чемодан", "transliterations": {"en": "chemodan"}},
+      "it": {"text": "valigia"}
+    } },
+    { "id": "moon", "rank": 160, "category": "sky", "forms": {
+      "he": {"text": "ירח"},
+      "en": {"text": "moon"},
+      "ru": {"text": "луна", "transliterations": {"en": "luna"}},
+      "it": {"text": "luna"}
+    } },
+    { "id": "life", "rank": 161, "category": "ideas", "forms": {
+      "he": {"text": "חיים"},
+      "en": {"text": "life"},
+      "ru": {"text": "жизнь", "transliterations": {"en": "zhizn'"}},
+      "it": {"text": "vita"}
+    } },
+    { "id": "to_buy", "rank": 162, "category": "verbs", "forms": {
+      "he": {"text": "לקנות"},
+      "en": {"text": "to buy"},
+      "ru": {"text": "покупать", "transliterations": {"en": "pokupat'"}},
+      "it": {"text": "comprare"}
+    } },
+    { "id": "fast", "rank": 163, "category": "adjectives", "forms": {
+      "he": {"text": "מהיר"},
+      "en": {"text": "fast"},
+      "ru": {"text": "быстрый", "transliterations": {"en": "bystryy"}},
+      "it": {"text": "veloce"}
+    } },
+    { "id": "still", "rank": 164, "category": "connectors", "forms": {
+      "he": {"text": "עדיין"},
+      "en": {"text": "still"},
+      "ru": {"text": "ещё", "transliterations": {"en": "yeshchyo"}},
+      "it": {"text": "ancora"}
+    } },
+    { "id": "beach", "rank": 165, "category": "city", "forms": {
+      "he": {"text": "חוף"},
+      "en": {"text": "beach"},
+      "ru": {"text": "пляж", "transliterations": {"en": "plyazh"}},
+      "it": {"text": "spiaggia"}
+    } },
+    { "id": "mouth", "rank": 166, "category": "body", "forms": {
+      "he": {"text": "פה"},
+      "en": {"text": "mouth"},
+      "ru": {"text": "рот", "transliterations": {"en": "rot"}},
+      "it": {"text": "bocca"}
+    } },
+    { "id": "hope", "rank": 167, "category": "feelings", "forms": {
+      "he": {"text": "תקווה"},
+      "en": {"text": "hope"},
+      "ru": {"text": "надежда", "transliterations": {"en": "nadezhda"}},
+      "it": {"text": "speranza"}
+    } },
+    { "id": "map", "rank": 168, "category": "travel", "forms": {
+      "he": {"text": "מפה"},
+      "en": {"text": "map"},
+      "ru": {"text": "карта", "transliterations": {"en": "karta"}},
+      "it": {"text": "mappa"}
+    } },
+    { "id": "world", "rank": 169, "category": "ideas", "forms": {
+      "he": {"text": "עולם"},
+      "en": {"text": "world"},
+      "ru": {"text": "мир", "transliterations": {"en": "mir"}},
+      "it": {"text": "mondo"}
+    } },
+    { "id": "to_pay", "rank": 170, "category": "verbs", "forms": {
+      "he": {"text": "לשלם"},
+      "en": {"text": "to pay"},
+      "ru": {"text": "платить", "transliterations": {"en": "platit'"}},
+      "it": {"text": "pagare"}
+    } },
+    { "id": "slow", "rank": 171, "category": "adjectives", "forms": {
+      "he": {"text": "איטי"},
+      "en": {"text": "slow"},
+      "ru": {"text": "медленный", "transliterations": {"en": "medlennyy"}},
+      "it": {"text": "lento"}
+    } },
+    { "id": "maybe", "rank": 172, "category": "connectors", "forms": {
+      "he": {"text": "אולי"},
+      "en": {"text": "maybe"},
+      "ru": {"text": "может быть", "transliterations": {"en": "mozhet byt'"}},
+      "it": {"text": "forse"}
+    } },
+    { "id": "park", "rank": 173, "category": "city", "forms": {
+      "he": {"text": "פארק"},
+      "en": {"text": "park"},
+      "ru": {"text": "парк", "transliterations": {"en": "park"}},
+      "it": {"text": "parco"}
+    } },
+    { "id": "hair", "rank": 174, "category": "body", "forms": {
+      "he": {"text": "שיער"},
+      "en": {"text": "hair"},
+      "ru": {"text": "волосы", "transliterations": {"en": "volosy"}},
+      "it": {"text": "capelli"}
+    } },
+    { "id": "fear", "rank": 175, "category": "feelings", "forms": {
+      "he": {"text": "פחד"},
+      "en": {"text": "fear"},
+      "ru": {"text": "страх", "transliterations": {"en": "strakh"}},
+      "it": {"text": "paura"}
+    } },
+    { "id": "trip", "rank": 176, "category": "travel", "forms": {
+      "he": {"text": "טיול"},
+      "en": {"text": "trip"},
+      "ru": {"text": "поездка", "transliterations": {"en": "poyezdka"}},
+      "it": {"text": "viaggio"}
+    } },
+    { "id": "language", "rank": 177, "category": "ideas", "forms": {
+      "he": {"text": "שפה"},
+      "en": {"text": "language"},
+      "ru": {"text": "язык", "transliterations": {"en": "yazyk"}},
+      "it": {"text": "lingua"}
+    } },
+    { "id": "to_wait", "rank": 178, "category": "verbs", "forms": {
+      "he": {"text": "לחכות"},
+      "en": {"text": "to wait"},
+      "ru": {"text": "ждать", "transliterations": {"en": "zhdat'"}},
+      "it": {"text": "aspettare"}
+    } },
+    { "id": "quiet", "rank": 179, "category": "adjectives", "forms": {
+      "he": {"text": "שקט"},
+      "en": {"text": "quiet"},
+      "ru": {"text": "тихий", "transliterations": {"en": "tikhiy"}},
+      "it": {"text": "tranquillo"}
+    } },
+    { "id": "together", "rank": 180, "category": "connectors", "forms": {
+      "he": {"text": "ביחד"},
+      "en": {"text": "together"},
+      "ru": {"text": "вместе", "transliterations": {"en": "vmeste"}},
+      "it": {"text": "insieme"}
+    } },
+    { "id": "bridge", "rank": 181, "category": "travel", "forms": {
+      "he": {"text": "גשר"},
+      "en": {"text": "bridge"},
+      "ru": {"text": "мост", "transliterations": {"en": "most"}},
+      "it": {"text": "ponte"}
+    } },
+    { "id": "word", "rank": 182, "category": "ideas", "forms": {
+      "he": {"text": "מילה"},
+      "en": {"text": "word"},
+      "ru": {"text": "слово", "transliterations": {"en": "slovo"}},
+      "it": {"text": "parola"}
+    } },
+    { "id": "to_help", "rank": 183, "category": "verbs", "forms": {
+      "he": {"text": "לעזור"},
+      "en": {"text": "to help"},
+      "ru": {"text": "помогать", "transliterations": {"en": "pomogat'"}},
+      "it": {"text": "aiutare"}
+    } },
+    { "id": "tasty", "rank": 184, "category": "adjectives", "forms": {
+      "he": {"text": "טעים"},
+      "en": {"text": "tasty"},
+      "ru": {"text": "вкусный", "transliterations": {"en": "vkusnyy"}},
+      "it": {"text": "gustoso"}
+    } },
+    { "id": "border", "rank": 185, "category": "travel", "forms": {
+      "he": {"text": "גבול"},
+      "en": {"text": "border"},
+      "ru": {"text": "граница", "transliterations": {"en": "granitsa"}},
+      "it": {"text": "confine"}
+    } },
+    { "id": "story", "rank": 186, "category": "ideas", "forms": {
+      "he": {"text": "סיפור"},
+      "en": {"text": "story"},
+      "ru": {"text": "история", "transliterations": {"en": "istoriya"}},
+      "it": {"text": "storia"}
+    } },
+    { "id": "to_work", "rank": 187, "category": "verbs", "forms": {
+      "he": {"text": "לעבוד"},
+      "en": {"text": "to work"},
+      "ru": {"text": "работать", "transliterations": {"en": "rabotat'"}},
+      "it": {"text": "lavorare"}
+    } },
+    { "id": "interesting", "rank": 188, "category": "adjectives", "forms": {
+      "he": {"text": "מעניין"},
+      "en": {"text": "interesting"},
+      "ru": {"text": "интересный", "transliterations": {"en": "interesnyy"}},
+      "it": {"text": "interessante"}
+    } },
+    { "id": "dream", "rank": 189, "category": "ideas", "forms": {
+      "he": {"text": "חלום"},
+      "en": {"text": "dream"},
+      "ru": {"text": "сон", "transliterations": {"en": "son"}},
+      "it": {"text": "sogno"}
+    } },
+    { "id": "to_live", "rank": 190, "category": "verbs", "forms": {
+      "he": {"text": "לחיות"},
+      "en": {"text": "to live"},
+      "ru": {"text": "жить", "transliterations": {"en": "zhit'"}},
+      "it": {"text": "vivere"}
+    } },
+    { "id": "full", "rank": 191, "category": "adjectives", "forms": {
+      "he": {"text": "מלא"},
+      "en": {"text": "full"},
+      "ru": {"text": "полный", "transliterations": {"en": "polnyy"}},
+      "it": {"text": "pieno"}
+    } },
+    { "id": "future", "rank": 192, "category": "ideas", "forms": {
+      "he": {"text": "עתיד"},
+      "en": {"text": "future"},
+      "ru": {"text": "будущее", "transliterations": {"en": "budushcheye"}},
+      "it": {"text": "futuro"}
+    } },
+    { "id": "to_open", "rank": 193, "category": "verbs", "forms": {
+      "he": {"text": "לפתוח"},
+      "en": {"text": "to open"},
+      "ru": {"text": "открывать", "transliterations": {"en": "otkryvat'"}},
+      "it": {"text": "aprire"}
+    } },
+    { "id": "empty", "rank": 194, "category": "adjectives", "forms": {
+      "he": {"text": "ריק"},
+      "en": {"text": "empty"},
+      "ru": {"text": "пустой", "transliterations": {"en": "pustoy"}},
+      "it": {"text": "vuoto"}
+    } },
+    { "id": "to_close", "rank": 195, "category": "verbs", "forms": {
+      "he": {"text": "לסגור"},
+      "en": {"text": "to close"},
+      "ru": {"text": "закрывать", "transliterations": {"en": "zakryvat'"}},
+      "it": {"text": "chiudere"}
+    } },
+    { "id": "high", "rank": 196, "category": "adjectives", "forms": {
+      "he": {"text": "גבוה"},
+      "en": {"text": "high"},
+      "ru": {"text": "высокий", "transliterations": {"en": "vysokiy"}},
+      "it": {"text": "alto"}
+    } },
+    { "id": "to_begin", "rank": 197, "category": "verbs", "forms": {
+      "he": {"text": "להתחיל"},
+      "en": {"text": "to begin"},
+      "ru": {"text": "начинать", "transliterations": {"en": "nachinat'"}},
+      "it": {"text": "cominciare"}
+    } },
+    { "id": "to_think", "rank": 198, "category": "verbs", "forms": {
+      "he": {"text": "לחשוב"},
+      "en": {"text": "to think"},
+      "ru": {"text": "думать", "transliterations": {"en": "dumat'"}},
+      "it": {"text": "pensare"}
+    } },
+    { "id": "to_ask", "rank": 199, "category": "verbs", "forms": {
+      "he": {"text": "לשאול"},
+      "en": {"text": "to ask"},
+      "ru": {"text": "спрашивать", "transliterations": {"en": "sprashivat'"}},
+      "it": {"text": "chiedere"}
+    } },
+    { "id": "to_travel", "rank": 200, "category": "verbs", "forms": {
+      "he": {"text": "לטייל"},
+      "en": {"text": "to travel"},
+      "ru": {"text": "путешествовать", "transliterations": {"en": "puteshestvovat'"}},
+      "it": {"text": "viaggiare"}
+    } }
+  ]
+}
