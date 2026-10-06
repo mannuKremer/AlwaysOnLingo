@@ -69,7 +69,7 @@ struct ContentView: View {
                     Text("When iOS woke the app to update the card. iOS decides how often.")
                 }
 
-                Section("Words") {
+                Section("Words (\(store.concepts.count))") {
                     ForEach(store.cards(in: track)) { card in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
