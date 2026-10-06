@@ -82,7 +82,7 @@ enum LockScreenCardController {
 
     private static func currentState(track: Track) -> LockScreenCardAttributes.ContentState? {
         ContentStore.shared
-            .card(at: Date(), in: track, rotation: SharedSettings.rotation)
+            .card(at: Date(), in: track, rotation: SharedSettings.rotation, level: SharedSettings.level(for: track.target))
             .map(LockScreenCardAttributes.ContentState.init(card:))
     }
 }

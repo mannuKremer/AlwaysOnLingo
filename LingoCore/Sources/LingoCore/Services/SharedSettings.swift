@@ -28,6 +28,24 @@ public enum SharedSettings {
         return Track(target: target, helper: helper) ?? fallback
     }
 
+    /// The level is remembered per target language, so switching languages brings back that language's level.
+    public static func levelKey(for target: LanguageCode) -> String {
+        "level.\(target.rawValue)"
+    }
+
+    public static func level(for target: LanguageCode) -> LevelFilter {
+        LevelFilter(rawValue: defaults.integer(forKey: levelKey(for: target))) ?? .all
+    }
+
+    public static func setLevel(_ level: LevelFilter, for target: LanguageCode) {
+        defaults.set(level.rawValue, forKey: levelKey(for: target))
+    }
+
+    /// The level for the current track's target language.
+    public static var level: LevelFilter {
+        level(for: track.target)
+    }
+
     public static var rotation: WordRotation {
         let seconds = defaults.double(forKey: intervalKey)
         return seconds > 0 ? WordRotation(slotLength: seconds) : .standard

@@ -16,18 +16,19 @@ struct WordProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
-        completion(WordEntry(date: Date(), card: store.card(at: Date(), in: SharedSettings.track, rotation: SharedSettings.rotation)))
+        completion(WordEntry(date: Date(), card: store.card(at: Date(), in: SharedSettings.track, rotation: SharedSettings.rotation, level: SharedSettings.level)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
         let track = SharedSettings.track
         let rotation = SharedSettings.rotation
+        let level = SharedSettings.level(for: track.target)
         // Schedule up to 12 hours ahead, capped so very short slots do not build a huge timeline.
         // WidgetKit asks again when the entries run out; the app also reloads it when settings change.
         let slotsAhead = min(Int(12 * 3600 / rotation.slotLength), 720)
         let entries = rotation
             .upcomingSlots(from: Date(), count: slotsAhead)
-            .map { WordEntry(date: $0, card: store.card(at: $0, in: track, rotation: rotation)) }
+            .map { WordEntry(date: $0, card: store.card(at: $0, in: track, rotation: rotation, level: level)) }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
@@ -50,6 +51,8 @@ struct WordWidgetView: View {
             .containerBackground(for: .widget) {
                 isAccessory ? Color.clear : Palette.background
             }
+            // Tapping opens the app on this word's card.
+            .widgetURL(entry.card.map { DeepLink.word($0.conceptID) })
     }
 
     @ViewBuilder

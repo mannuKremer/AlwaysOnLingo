@@ -14,6 +14,7 @@ struct LockScreenCardActivity: Widget {
                 .frame(height: 150)
                 .activityBackgroundTint(Palette.background)
                 .activitySystemActionForegroundColor(Palette.ink)
+                .widgetURL(DeepLink.word(context.state.card.conceptID))
         } dynamicIsland: { context in
             let card = context.state.card
             return DynamicIsland {
@@ -45,6 +46,7 @@ struct LockScreenCardActivity: Widget {
                 Text(String(card.word.prefix(2)))
                     .font(.caption2.bold())
             }
+            .widgetURL(DeepLink.word(card.conceptID))
         }
     }
 }

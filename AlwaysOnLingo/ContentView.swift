@@ -19,7 +19,11 @@ struct ContentView: View {
     @AppStorage(SharedSettings.intervalKey, store: SharedSettings.defaults)
     private var interval = WordRotation.standard.slotLength
 
+    /// Level for the current target language. Stored per language in SharedSettings.
+    @State private var level: LevelFilter = SharedSettings.level
     @State private var refreshLog = BackgroundRefreshLog.entries
+    /// Concept ids of the word cards currently pushed on top of the list.
+    @State private var path: [String] = []
 
     private var track: Track {
         Track(target: LanguageCode(rawValue: targetCode), helper: LanguageCode(rawValue: helperCode))
@@ -27,11 +31,16 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
                     languagePicker("Learn", selection: $targetCode)
                     languagePicker("Translate to", selection: $helperCode)
+                    Picker("Level", selection: $level) {
+                        ForEach(LevelFilter.allCases) { level in
+                            Text(level.title).tag(level)
+                        }
+                    }
                     Picker("Change every", selection: $interval) {
                         ForEach(WordRotation.intervalChoices, id: \.self) { seconds in
                             Text(intervalLabel(seconds)).tag(seconds)
@@ -69,26 +78,25 @@ struct ContentView: View {
                     Text("When iOS woke the app to update the card. iOS decides how often.")
                 }
 
-                Section("Words (\(store.concepts.count))") {
-                    ForEach(store.cards(in: track)) { card in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(card.word)
-                                    .font(.title3.weight(.semibold))
-                                if let transliteration = card.transliteration {
-                                    Text(transliteration)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                            Text(card.translation)
-                                .foregroundStyle(.tint)
+                let words = store.cards(in: track, level: level)
+                Section("Words (\(words.count))") {
+                    ForEach(words) { card in
+                        NavigationLink(value: card.conceptID) {
+                            WordRow(card: card)
                         }
                     }
                 }
             }
             .navigationTitle("AlwaysOnLingo")
+            .navigationDestination(for: String.self) { conceptID in
+                WordDetailView(conceptID: conceptID, track: track)
+            }
+        }
+        .onOpenURL { url in
+            // From the Word Widget or the Lock Screen Card: open that word's card over the list.
+            if let conceptID = DeepLink.conceptID(from: url) {
+                path = [conceptID]
+            }
         }
         .onChange(of: isCardEnabled) { _, isEnabled in
             Task {
@@ -99,7 +107,15 @@ struct ContentView: View {
                 }
             }
         }
-        .onChange(of: track) { _, _ in settingsChanged() }
+        .onChange(of: track) { _, newTrack in
+            // Switching language brings back the level last used for it.
+            level = SharedSettings.level(for: newTrack.target)
+            settingsChanged()
+        }
+        .onChange(of: level) { _, newLevel in
+            SharedSettings.setLevel(newLevel, for: track.target)
+            settingsChanged()
+        }
         .onChange(of: interval) { _, _ in settingsChanged() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }

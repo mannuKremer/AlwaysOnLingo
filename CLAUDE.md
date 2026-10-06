@@ -65,7 +65,9 @@ One name per thing, used the same way in the UI, the code and this document.
 | Rotation | Which concept is shown when; a pure function of the clock and an interval. Same interval and track means same word | `WordRotation` (default `.standard`, 20 minutes; choices in `intervalChoices`) |
 | Word Widget | The WidgetKit widget, on the Lock Screen (small, one color) and the Home Screen (designed card) | `WordWidget` |
 | Lock Screen Card | The full width designed card at the bottom of the Lock Screen and in the Dynamic Island. Technically a Live Activity | `LockScreenCardActivity`, `LockScreenCardAttributes`, `LockScreenCardController` |
-| Settings | Track and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
+| Settings | Track, level and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
+| Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
+| Word detail | The full screen for one word in the app: designed card, Listen button, related words, all languages on demand. Opened from the list, the Word Widget or the Lock Screen Card | `WordDetailView`, `DeepLink` (`alwaysonlingo://word/<id>`) |
 
 Rules:
 - All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`). The Word Widget and the Lock Screen Card only read them. No settings inside the widget.
@@ -79,7 +81,7 @@ Rules:
 Ready to grow, minimal in use.
 
 - Language: identified by a language code (`he`, `en`, `ru`, `it`). Holds display name, text direction (Hebrew is RTL), and speech locale for future audio.
-- Concept: stable id, a rank (frequency order), optional category, and a map from language code to form.
+- Concept: stable id, a rank (frequency order), a level (1 basic, 2 intermediate, 3 advanced), optional category, and a map from language code to form.
 - Form: the text in that language. Optional fields reserved for later: transliteration keyed by helper language (Russian for a Hebrew speaker vs an English speaker), gender or article (Italian, Russian), example sentence.
 - Track: target language code plus helper language code.
 - Exposure record: keyed by concept id AND target language, since knowing a word in Russian says nothing about Italian. Holds seen count and last seen date.
@@ -98,7 +100,8 @@ Content lives in a bundled JSON file in the shared package. No network.
 
 ### iPhone app
 - A simple list of the 100 words, to browse.
-- Settings: languages and interval, shared with the widget. A switch for the Lock Screen Card.
+- Settings: Learn, Translate to, Level and Change every, shared with the widget. Each level shows only its own words. Switching Learn brings back the level last used for that language. A switch for the Lock Screen Card.
+- Word detail for every word: pronunciation with the built in iOS voices (offline), related words from the same category, and an optional view of the word in all languages. Tapping the Word Widget or the Lock Screen Card opens it.
 
 ### Lock Screen Card (Live Activity)
 - The only way to get a full width, white, colored card on the Lock Screen. Regular Lock Screen widgets are always rendered by the system in one translucent color and at most half width.
@@ -117,7 +120,6 @@ Content lives in a bundled JSON file in the shared package. No network.
 
 ### Explicitly out of Milestone 1
 - Apple Watch, Mac, notifications
-- Audio
 - Spaced repetition (FSRS)
 - Quizzes and active recall
 - Multiple simultaneous tracks

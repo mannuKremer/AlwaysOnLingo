@@ -135,6 +135,7 @@ enum CategoryIcon {
         case "clothes": return "tshirt.fill"
         case "ideas": return "lightbulb.fill"
         case "connectors": return "link"
+        case "advanced": return "graduationcap.fill"
         default: return "text.bubble.fill"
         }
     }

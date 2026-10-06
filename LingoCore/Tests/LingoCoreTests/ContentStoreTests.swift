@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import LingoCore
 
@@ -70,6 +71,36 @@ struct ContentStoreTests {
                 let track = Track(target: target.code, helper: helper.code)!
                 #expect(store.cards(in: track).count == store.concepts.count)
             }
+        }
+    }
+}
+
+@Suite("Levels")
+struct LevelTests {
+    let store = try! ContentStore.bundled()
+    let track = Track(target: "ru", helper: "he")!
+
+    @Test("every concept has a level from 1 to 3")
+    func everyConceptHasLevel() {
+        #expect(store.concepts.allSatisfy { (1...3).contains($0.level ?? 0) })
+    }
+
+    @Test("each level shows only its own words, all shows everything")
+    func filtering() {
+        let all = store.cards(in: track, level: .all)
+        #expect(all.count == store.concepts.count)
+        let byLevel = [LevelFilter.basic, .intermediate, .advanced].map { store.cards(in: track, level: $0).count }
+        #expect(byLevel.allSatisfy { $0 > 0 })
+        #expect(byLevel.reduce(0, +) == all.count)
+    }
+
+    @Test("rotation stays inside the chosen level")
+    func rotationRespectsLevel() throws {
+        let advancedIDs = Set(store.cards(in: track, level: .advanced).map(\.conceptID))
+        for minute in 0..<30 {
+            let date = Date(timeIntervalSince1970: Double(minute) * 60)
+            let card = try #require(store.card(at: date, in: track, rotation: WordRotation(slotLength: 60), level: .advanced))
+            #expect(advancedIDs.contains(card.conceptID))
         }
     }
 }

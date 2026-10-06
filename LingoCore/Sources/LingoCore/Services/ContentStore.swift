@@ -72,15 +72,21 @@ public final class ContentStore: Sendable {
     }
 
     /// The card shown at a given moment. Every surface asking at the same moment gets the same card.
-    public func card(at date: Date, in track: Track, rotation: WordRotation) -> WordCard? {
-        let available = cards(in: track)
+    public func card(at date: Date, in track: Track, rotation: WordRotation, level: LevelFilter = .all) -> WordCard? {
+        let available = cards(in: track, level: level)
         guard !available.isEmpty else { return nil }
         return available[rotation.index(for: date, count: available.count)]
     }
 
+    /// Other concepts in the same category, in rank order.
+    public func related(to concept: Concept, limit: Int = 8) -> [Concept] {
+        guard let category = concept.category else { return [] }
+        return Array(concepts.lazy.filter { $0.category == category && $0.id != concept.id }.prefix(limit))
+    }
+
     /// All cards available in a track, in rank order.
-    public func cards(in track: Track) -> [WordCard] {
-        concepts.compactMap { card(for: $0, in: track) }
+    public func cards(in track: Track, level: LevelFilter = .all) -> [WordCard] {
+        concepts.filter(level.includes).compactMap { card(for: $0, in: track) }
     }
 }
 

@@ -61,6 +61,14 @@
 			);
 			target = A10000000000000000000020 /* AlwaysOnLingo */;
 		};
+		A1000000000000000000000E /* Exceptions for "AlwaysOnLingoWidget" folder in "AlwaysOnLingo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Palette.swift,
+				WordCardView.swift,
+			);
+			target = A10000000000000000000020 /* AlwaysOnLingo */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -68,6 +76,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				473B0B9D3073D62C0082BC86 /* Exceptions for "AlwaysOnLingoWidget" folder in "AlwaysOnLingoWidgetExtension" target */,
+				A1000000000000000000000E /* Exceptions for "AlwaysOnLingoWidget" folder in "AlwaysOnLingo" target */,
 			);
 			path = AlwaysOnLingoWidget;
 			sourceTree = "<group>";
