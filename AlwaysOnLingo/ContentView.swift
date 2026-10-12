@@ -31,6 +31,10 @@ struct ContentView: View {
     @State private var path: [String] = []
     /// Text in the search field of the word list.
     @State private var query = ""
+    @State private var favorites = Favorites.shared
+    /// Rotate the widget and the card through favorites only. Shared with the widget through the App Group.
+    @AppStorage(SharedSettings.favoritesOnlyKey, store: SharedSettings.defaults)
+    private var favoritesOnly = false
 
     private var track: Track {
         Track(target: LanguageCode(rawValue: targetCode), helper: LanguageCode(rawValue: helperCode))
@@ -79,6 +83,7 @@ struct ContentView: View {
             settingsChanged()
         }
         .onChange(of: interval) { _, _ in settingsChanged() }
+        .onChange(of: favoritesOnly) { _, _ in settingsChanged() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await sync() }
@@ -99,8 +104,10 @@ struct ContentView: View {
         NavigationStack(path: $path) {
             List {
                 // A search looks in every level, so a word can be found even when its level is not selected.
+                // Without a search the list shows exactly what the widget rotates through.
+                let rotating = store.rotationCards(in: track, level: level, favorites: favoritesOnly ? favorites.ids : nil)
                 let words = query.isEmpty
-                    ? store.cards(in: track, level: level)
+                    ? rotating
                     : WordSearch.filter(store.cards(in: track), query: query)
                 if words.isEmpty && !query.isEmpty {
                     ContentUnavailableView.search(text: query)
@@ -109,12 +116,28 @@ struct ContentView: View {
                 Section {
                     ForEach(words) { card in
                         NavigationLink(value: card.conceptID) {
-                            WordRow(card: card)
+                            HStack {
+                                WordRow(card: card)
+                                if favorites.contains(card.conceptID) {
+                                    Image(systemName: "star.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.yellow)
+                                }
+                            }
+                        }
+                        .swipeActions(edge: .leading) {
+                            let isFavorite = favorites.contains(card.conceptID)
+                            Button {
+                                favorites.toggle(card.conceptID)
+                            } label: {
+                                Label(isFavorite ? "Unstar" : "Star", systemImage: isFavorite ? "star.slash" : "star")
+                            }
+                            .tint(.yellow)
                         }
                     }
                 } header: {
                     if query.isEmpty {
-                        Text("\(languagesLabel) · \(level.title) · \(words.count)")
+                        Text("\(languagesLabel) · \(rotationLabel) · \(words.count)")
                     } else {
                         Text("\(words.count) found in all levels")
                     }
@@ -141,6 +164,11 @@ struct ContentView: View {
                             Text(level.title).tag(level)
                         }
                     }
+                    // Favorites are rotated in every level, so the level has no effect while they are used.
+                    .disabled(favoritesOnly && favoriteCount > 0)
+                    Toggle(isOn: $favoritesOnly) {
+                        LabeledContent("Only favorites", value: "\(favoriteCount)")
+                    }
                     Picker("Change every", selection: $interval) {
                         ForEach(WordRotation.intervalChoices, id: \.self) { seconds in
                             Text(intervalLabel(seconds)).tag(seconds)
@@ -149,7 +177,9 @@ struct ContentView: View {
                 } header: {
                     Text("Words")
                 } footer: {
-                    if SharedSettings.isShared {
+                    if favoritesOnly && favoriteCount == 0 {
+                        Text("No favorites in this track yet, so the level is used. Star a word with the star in its card, or swipe right on it in the list.")
+                    } else if SharedSettings.isShared {
                         Text("The Word Widget and the Lock Screen Card both follow these settings.")
                     } else {
                         Text("App Group unavailable: the Word Widget cannot see these settings.")
@@ -215,6 +245,17 @@ struct ContentView: View {
             }
             .navigationTitle("Settings")
         }
+    }
+
+    /// Favorites that exist in the current track.
+    private var favoriteCount: Int {
+        store.cards(in: track).filter { favorites.contains($0.conceptID) }.count
+    }
+
+    /// What the rotation shows, for the list header.
+    private var rotationLabel: String {
+        if favoritesOnly && favoriteCount > 0 { return "Favorites" }
+        return level.title
     }
 
     private var languagesLabel: String {

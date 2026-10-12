@@ -46,6 +46,30 @@ public enum SharedSettings {
         level(for: track.target)
     }
 
+    // MARK: Favorites
+
+    public static let favoritesKey = "favorites"
+    public static let favoritesOnlyKey = "favoritesOnly"
+
+    /// Concept ids the user starred. Kept per concept, so a word starred in one track is starred in every track that has it.
+    public static var favorites: Set<String> {
+        Set(defaults.stringArray(forKey: favoritesKey) ?? [])
+    }
+
+    public static func setFavorites(_ ids: Set<String>) {
+        defaults.set(ids.sorted(), forKey: favoritesKey)
+    }
+
+    /// True when the widget and the card should rotate through favorites only.
+    public static var favoritesOnly: Bool {
+        defaults.bool(forKey: favoritesOnlyKey)
+    }
+
+    /// The favorites to rotate through, or nil when the user rotates through every word of the level.
+    public static var rotationFavorites: Set<String>? {
+        favoritesOnly ? favorites : nil
+    }
+
     public static var rotation: WordRotation {
         let seconds = defaults.double(forKey: intervalKey)
         return seconds > 0 ? WordRotation(slotLength: seconds) : .standard

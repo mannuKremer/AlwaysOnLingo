@@ -11,6 +11,7 @@ struct WordDetailView: View {
     private let store = ContentStore.shared
     @State private var currentID: String
     @State private var showsAllLanguages = false
+    @State private var favorites = Favorites.shared
 
     private static let topID = "card"
 
@@ -123,6 +124,19 @@ struct WordDetailView: View {
         }
         .navigationTitle(card.word)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                let isFavorite = favorites.contains(currentID)
+                Button {
+                    favorites.toggle(currentID)
+                } label: {
+                    Image(systemName: isFavorite ? "star.fill" : "star")
+                        .foregroundStyle(isFavorite ? Color.yellow : Palette.accent)
+                }
+                .accessibilityLabel(isFavorite ? "Remove from favorites" : "Add to favorites")
+                .sensoryFeedback(.impact(weight: .light), trigger: isFavorite)
+            }
+        }
     }
 
     /// A word in the category list. The open word stays in place and is highlighted instead of hidden,

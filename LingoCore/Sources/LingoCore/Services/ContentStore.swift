@@ -108,10 +108,21 @@ public final class ContentStore: Sendable {
     }
 
     /// The card shown at a given moment. Every surface asking at the same moment gets the same card.
-    public func card(at date: Date, in track: Track, rotation: WordRotation, level: LevelFilter = .all) -> WordCard? {
-        let available = cards(in: track, level: level)
+    public func card(at date: Date, in track: Track, rotation: WordRotation, level: LevelFilter = .all, favorites: Set<String>? = nil) -> WordCard? {
+        let available = rotationCards(in: track, level: level, favorites: favorites)
         guard !available.isEmpty else { return nil }
         return available[rotation.index(for: date, count: available.count)]
+    }
+
+    /// The cards the rotation walks through.
+    /// With favorites, only those of them that exist in the track, in every level, since the user chose them by hand.
+    /// When none of the favorites exist in the track, it falls back to the level, so the Lock Screen is never empty.
+    public func rotationCards(in track: Track, level: LevelFilter = .all, favorites: Set<String>? = nil) -> [WordCard] {
+        if let favorites, !favorites.isEmpty {
+            let starred = concepts.filter { favorites.contains($0.id) }.compactMap { card(for: $0, in: track) }
+            if !starred.isEmpty { return starred }
+        }
+        return cards(in: track, level: level)
     }
 
     /// The fixed page of a category that contains the concept, in rank order.
