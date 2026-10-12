@@ -1,0 +1,34 @@
+# Type checks the content pipeline and validates every batch file in data/.
+# Needs no secrets, so it also runs safely on pull requests.
+name: Content check
+
+on:
+  push:
+    branches: [main]
+    paths: ['content-pipeline/**', '.github/workflows/content-check.yml']
+  pull_request:
+    paths: ['content-pipeline/**', '.github/workflows/content-check.yml']
+
+concurrency:
+  group: content-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: content-pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: content-pipeline/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Validate batch files
+        run: npm run check

@@ -8,7 +8,9 @@
     "publish-content": "tsx src/publish.ts",
     "build-only": "tsx src/publish.ts --dry-run",
     "add": "tsx src/add.ts",
-    "release": "tsx src/publish.ts --bundle"
+    "release": "tsx src/publish.ts --bundle",
+    "check": "tsx src/check.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

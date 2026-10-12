@@ -151,6 +151,7 @@ Candidates, not commitments, roughly in order: audio per word, Watch complicatio
 - App Group `group.com.mannukremer.AlwaysOnLingo` shared by the app and the widget extension.
 - Bundle id prefix: `com.mannukremer.AlwaysOnLingo`.
 - No third party dependencies unless clearly justified.
+- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Content check` (type check and offline validation of every batch file), `Publish content` (on new batch files in main, or by hand with Run workflow: add, then publish; skips when nothing changed). The Supabase secret key lives only in GitHub Secrets as `SUPABASE_SECRET_KEY` and in the local, ignored `content-pipeline/.env`.
 - Code comments in English only.
 
 ## Open Questions

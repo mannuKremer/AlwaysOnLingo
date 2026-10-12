@@ -1,0 +1,26 @@
+# Runs the LingoCore tests (models, rotation, content sync) on a Mac runner.
+# Only when LingoCore changes, since macOS minutes count ten times against the free quota.
+name: LingoCore tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['LingoCore/**', '.github/workflows/lingocore.yml']
+  pull_request:
+    paths: ['LingoCore/**', '.github/workflows/lingocore.yml']
+
+concurrency:
+  group: lingocore-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Test
+        working-directory: LingoCore
+        run: swift test

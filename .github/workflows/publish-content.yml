@@ -1,0 +1,54 @@
+# Publishes content to the CDN, so new words reach the app without a Mac.
+#
+# Runs when batch files change on main (add, then publish), or by hand with
+# Run workflow, e.g. after editing words directly in Supabase.
+# add skips concepts that already exist, so every file can be run again safely.
+# publish skips when nothing changed since the latest version.
+name: Publish content
+
+on:
+  push:
+    branches: [main]
+    paths: ['content-pipeline/data/**.tsv']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Publish a new version even if nothing changed
+        type: boolean
+        default: false
+
+# Never run two publishes at once: each reserves a version number.
+concurrency:
+  group: publish-content
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: content-pipeline
+    env:
+      # The project URL is public. The secret key lives only in GitHub Secrets and is masked in logs.
+      SUPABASE_URL: https://cvmelcofukynpefksgom.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: content-pipeline/package-lock.json
+      - run: npm ci
+      - name: Validate batch files
+        run: npm run check
+      - name: Add new concepts
+        run: |
+          for file in data/*.tsv; do
+            echo "::group::$file"
+            npm run add -- "$file"
+            echo "::endgroup::"
+          done
+      - name: Publish
+        run: npm run publish-content -- ${{ inputs.force && '--force' || '' }}

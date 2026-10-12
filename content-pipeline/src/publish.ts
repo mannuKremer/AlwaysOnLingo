@@ -8,6 +8,9 @@
 //   npm run publish-content    build, validate, upload
 //   npm run build-only         build and validate into out/, upload nothing
 //   npm run release            publish, then also refresh the copy bundled in the app (its offline fallback)
+//
+// When the content is identical to the latest published version, nothing is published
+// (the app would download the same words again). Pass --force to publish anyway.
 
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -17,6 +20,7 @@ import { ConceptJSON, ContentJSON, validate } from './content.js';
 
 const dryRun = process.argv.includes('--dry-run');
 const bundle = process.argv.includes('--bundle');
+const force = process.argv.includes('--force');
 const bundledPath = fileURLToPath(new URL('../../LingoCore/Sources/LingoCore/Resources/concepts.json', import.meta.url));
 
 interface LanguageRow { code: string; native_name: string; english_name: string; is_rtl: boolean; speech_locale: string }
@@ -90,6 +94,19 @@ async function main(): Promise<void> {
     return;
   }
 
+  const bucket = client.storage.from('content');
+
+  // Skip when nothing changed since the latest publication. The version is the only field allowed to differ.
+  const latest = await latestPublished(bucket);
+  if (latest && !force && JSON.stringify({ ...latest, version: 0 }) === JSON.stringify(build(0))) {
+    console.log(`No changes since version ${latest.version}, nothing published.`);
+    if (bundle) {
+      writeFileSync(bundledPath, JSON.stringify(latest, null, 1) + '\n');
+      console.log(`Refreshed the bundled copy in LingoCore with version ${latest.version}.`);
+    }
+    return;
+  }
+
   // Reserve the next version number first, so the file can carry it.
   const { data: publication, error: insertError } = await client
     .from('publications')
@@ -103,7 +120,6 @@ async function main(): Promise<void> {
   const sha256 = createHash('sha256').update(body).digest('hex');
   const path = `concepts/v${version}.json`;
 
-  const bucket = client.storage.from('content');
   const upload = await bucket.upload(path, body, { contentType: 'application/json', cacheControl: '31536000', upsert: false });
   if (upload.error) throw upload.error;
 
@@ -122,6 +138,16 @@ async function main(): Promise<void> {
     writeFileSync(bundledPath, JSON.stringify(build(version), null, 1) + '\n');
     console.log('Refreshed the bundled copy in LingoCore.');
   }
+}
+
+/** The content of the latest published version, or null when nothing was published yet. */
+async function latestPublished(bucket: ReturnType<ReturnType<typeof adminClient>['storage']['from']>): Promise<ContentJSON | null> {
+  const manifest = await bucket.download('manifest.json');
+  if (manifest.error || !manifest.data) return null;
+  const { path } = JSON.parse(await manifest.data.text()) as { path: string };
+  const file = await bucket.download(path);
+  if (file.error || !file.data) return null;
+  return JSON.parse(await file.data.text()) as ContentJSON;
 }
 
 main().catch((error) => {
