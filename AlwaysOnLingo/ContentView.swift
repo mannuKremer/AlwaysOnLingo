@@ -30,71 +30,26 @@ struct ContentView: View {
             ?? store.defaultTrack
     }
 
+    private enum Tab: Hashable {
+        case words, settings
+    }
+
+    @State private var tab: Tab = .words
+    @State private var showsBackgroundLog = false
+
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
-                Section {
-                    languagePicker("Learn", selection: $targetCode)
-                    languagePicker("Translate to", selection: $helperCode)
-                    Picker("Level", selection: $level) {
-                        ForEach(LevelFilter.allCases) { level in
-                            Text(level.title).tag(level)
-                        }
-                    }
-                    Picker("Change every", selection: $interval) {
-                        ForEach(WordRotation.intervalChoices, id: \.self) { seconds in
-                            Text(intervalLabel(seconds)).tag(seconds)
-                        }
-                    }
-                } header: {
-                    Text("Settings")
-                } footer: {
-                    if SharedSettings.isShared {
-                        Text("The Word Widget and the Lock Screen Card both follow these settings.")
-                    } else {
-                        Text("App Group unavailable: the Word Widget cannot see these settings.")
-                            .foregroundStyle(.red)
-                    }
-                }
-
-                Section {
-                    Toggle("Lock Screen Card", isOn: $isCardEnabled)
-                } footer: {
-                    Text("On the Lock Screen the card can only change when iOS wakes the app, so it may change less often than the widget.")
-                }
-
-                Section {
-                    if refreshLog.isEmpty {
-                        Text("None yet")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(refreshLog, id: \.self) { date in
-                        Text(date, format: .dateTime.day().month().hour().minute().second())
-                            .monospacedDigit()
-                    }
-                } header: {
-                    Text("Background updates")
-                } footer: {
-                    Text("When iOS woke the app to update the card. iOS decides how often.")
-                }
-
-                let words = store.cards(in: track, level: level)
-                Section("Words (\(words.count))") {
-                    ForEach(words) { card in
-                        NavigationLink(value: card.conceptID) {
-                            WordRow(card: card)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("AlwaysOnLingo")
-            .navigationDestination(for: String.self) { conceptID in
-                WordDetailView(conceptID: conceptID, track: track)
-            }
+        TabView(selection: $tab) {
+            wordsTab
+                .tabItem { Label("Words", systemImage: "text.book.closed") }
+                .tag(Tab.words)
+            settingsTab
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(Tab.settings)
         }
         .onOpenURL { url in
             // From the Word Widget or the Lock Screen Card: open that word's card over the list.
             if let conceptID = DeepLink.conceptID(from: url) {
+                tab = .words
                 path = [conceptID]
             }
         }
@@ -131,12 +86,121 @@ struct ContentView: View {
         }
     }
 
-    private func languagePicker(_ title: String, selection: Binding<String>) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(store.languages) { language in
-                Text(language.nativeName).tag(language.code.rawValue)
+    // MARK: Tabs
+
+    private var wordsTab: some View {
+        NavigationStack(path: $path) {
+            List {
+                let words = store.cards(in: track, level: level)
+                Section {
+                    ForEach(words) { card in
+                        NavigationLink(value: card.conceptID) {
+                            WordRow(card: card)
+                        }
+                    }
+                } header: {
+                    Text("\(languagesLabel) · \(level.title) · \(words.count)")
+                }
+            }
+            .navigationTitle("AlwaysOnLingo")
+            .navigationDestination(for: String.self) { conceptID in
+                WordDetailView(conceptID: conceptID, track: track)
             }
         }
+    }
+
+    private var settingsTab: some View {
+        NavigationStack {
+            List {
+                Section {
+                    // The language chosen in the other row is shown greyed out, so both can never be the same.
+                    languagePicker("Learn", selection: $targetCode, disabled: helperCode)
+                    languagePicker("Translate to", selection: $helperCode, disabled: targetCode)
+                    Picker("Level", selection: $level) {
+                        ForEach(LevelFilter.allCases) { level in
+                            Text(level.title).tag(level)
+                        }
+                    }
+                    Picker("Change every", selection: $interval) {
+                        ForEach(WordRotation.intervalChoices, id: \.self) { seconds in
+                            Text(intervalLabel(seconds)).tag(seconds)
+                        }
+                    }
+                } header: {
+                    Text("Words")
+                } footer: {
+                    if SharedSettings.isShared {
+                        Text("The Word Widget and the Lock Screen Card both follow these settings.")
+                    } else {
+                        Text("App Group unavailable: the Word Widget cannot see these settings.")
+                            .foregroundStyle(.red)
+                    }
+                }
+
+                Section {
+                    Toggle("Lock Screen Card", isOn: $isCardEnabled)
+                } footer: {
+                    Text("On the Lock Screen the card can only change when iOS wakes the app, so it may change less often than the widget.")
+                }
+
+                Section {
+                    DisclosureGroup("Background updates", isExpanded: $showsBackgroundLog) {
+                        if refreshLog.isEmpty {
+                            Text("None yet")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(refreshLog, id: \.self) { date in
+                            Text(date, format: .dateTime.day().month().hour().minute().second())
+                                .monospacedDigit()
+                        }
+                    }
+                } footer: {
+                    Text("When iOS woke the app to update the card. iOS decides how often.")
+                }
+            }
+            .navigationTitle("Settings")
+        }
+    }
+
+    private var languagesLabel: String {
+        let target = store.language(track.target)?.nativeName ?? track.target.rawValue
+        let helper = store.language(track.helper)?.nativeName ?? track.helper.rawValue
+        return "\(target) → \(helper)"
+    }
+
+    /// A menu rather than a Picker, so the option used by the other row can be shown disabled.
+    private func languagePicker(_ title: String, selection: Binding<String>, disabled: String) -> some View {
+        Menu {
+                ForEach(store.languages) { language in
+                    let code = language.code.rawValue
+                    Button {
+                        selection.wrappedValue = code
+                    } label: {
+                        if code == selection.wrappedValue {
+                            Label(language.nativeName, systemImage: "checkmark")
+                        } else {
+                            Text(language.nativeName)
+                        }
+                    }
+                    .disabled(code == disabled)
+                }
+            } label: {
+                // The whole row is the button, like the system pickers below it.
+                HStack(spacing: 4) {
+                    Text(title)
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Text(store.language(LanguageCode(rawValue: selection.wrappedValue))?.nativeName ?? selection.wrappedValue)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            // A Menu in a List is drawn in the accent color; a neutral tint makes it look like the system pickers.
+            .tint(.primary)
     }
 
     private func intervalLabel(_ seconds: TimeInterval) -> String {

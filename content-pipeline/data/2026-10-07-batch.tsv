@@ -1,0 +1,202 @@
+# 100 intermediate (level 2) and 100 advanced (level 3) concepts, written by Claude, not yet reviewed by native speakers.
+id	level	category	en	he	it	ru	ru.translit.en
+office	2	work	office	משרד	ufficio	офис	ofis
+meeting	2	work	meeting	פגישה	riunione	встреча	vstrecha
+boss	2	work	boss	מנהל	capo	начальник	nachal'nik
+salary	2	work	salary	משכורת	stipendio	зарплата	zarplata
+colleague	2	work	colleague	עמית לעבודה	collega	коллега	kollega
+computer	2	work	computer	מחשב	computer	компьютер	komp'yuter
+phone	2	work	phone	טלפון	telefono	телефон	telefon
+letter	2	work	letter	מכתב	lettera	письмо	pis'mo
+newspaper	2	work	newspaper	עיתון	giornale	газета	gazeta
+book	2	work	book	ספר	libro	книга	kniga
+pen	2	work	pen	עט	penna	ручка	ruchka
+paper	2	work	paper	נייר	carta	бумага	bumaga
+health	2	health	health	בריאות	salute	здоровье	zdorov'ye
+illness	2	health	illness	מחלה	malattia	болезнь	bolezn'
+medicine	2	health	medicine	תרופה	medicina	лекарство	lekarstvo
+pain	2	health	pain	כאב	dolore	боль	bol'
+tooth	2	health	tooth	שן	dente	зуб	zub
+back	2	health	back	גב	schiena	спина	spina
+nose	2	health	nose	אף	naso	нос	nos
+ear	2	health	ear	אוזן	orecchio	ухо	ukho
+finger	2	health	finger	אצבע	dito	палец	palets
+kitchen	2	food	kitchen	מטבח	cucina	кухня	kukhnya
+plate	2	food	plate	צלחת	piatto	тарелка	tarelka
+cup	2	food	cup	כוס	tazza	чашка	chashka
+knife	2	food	knife	סכין	coltello	нож	nozh
+spoon	2	food	spoon	כף	cucchiaio	ложка	lozhka
+fork	2	food	fork	מזלג	forchetta	вилка	vilka
+sugar	2	food	sugar	סוכר	zucchero	сахар	sakhar
+salt	2	food	salt	מלח	sale	соль	sol'
+vegetables	2	food	vegetables	ירקות	verdure	овощи	ovoshchi
+fruit	2	food	fruit	פרי	frutto	фрукт	frukt
+rice	2	food	rice	אורז	riso	рис	ris
+soup	2	food	soup	מרק	zuppa	суп	sup
+breakfast	2	food	breakfast	ארוחת בוקר	colazione	завтрак	zavtrak
+lunch	2	food	lunch	ארוחת צהריים	pranzo	обед	obed
+dinner	2	food	dinner	ארוחת ערב	cena	ужин	uzhin
+river	2	nature	river	נהר	fiume	река	reka
+mountain	2	nature	mountain	הר	montagna	гора	gora
+forest	2	nature	forest	יער	bosco	лес	les
+flower	2	nature	flower	פרח	fiore	цветок	tsvetok
+bird	2	nature	bird	ציפור	uccello	птица	ptitsa
+horse	2	nature	horse	סוס	cavallo	лошадь	loshad'
+island	2	nature	island	אי	isola	остров	ostrov
+lake	2	nature	lake	אגם	lago	озеро	ozero
+field	2	nature	field	שדה	campo	поле	pole
+stone	2	nature	stone	אבן	pietra	камень	kamen'
+summer	2	time	summer	קיץ	estate	лето	leto
+winter	2	time	winter	חורף	inverno	зима	zima
+spring	2	time	spring	אביב	primavera	весна	vesna
+autumn	2	time	autumn	סתיו	autunno	осень	osen'
+month	2	time	month	חודש	mese	месяц	mesyats
+hour	2	time	hour	שעה	ora	час	chas
+minute	2	time	minute	דקה	minuto	минута	minuta
+holiday	2	time	holiday	חג	festa	праздник	prazdnik
+birthday	2	time	birthday	יום הולדת	compleanno	день рождения	den' rozhdeniya
+weekend	2	time	weekend	סוף שבוע	fine settimana	выходные	vykhodnyye
+bathroom	2	home	bathroom	חדר אמבטיה	bagno	ванная	vannaya
+floor	2	home	floor	רצפה	pavimento	пол	pol
+wall	2	home	wall	קיר	parete	стена	stena
+roof	2	home	roof	גג	tetto	крыша	krysha
+garden	2	home	garden	גינה	giardino	сад	sad
+neighbor	2	home	neighbor	שכן	vicino	сосед	sosed
+apartment	2	home	apartment	דירה	appartamento	квартира	kvartira
+mirror	2	home	mirror	מראה	specchio	зеркало	zerkalo
+lamp	2	home	lamp	מנורה	lampada	лампа	lampa
+clock	2	home	clock	שעון	orologio	часы	chasy
+to_run	2	verbs	to run	לרוץ	correre	бегать	begat'
+to_swim	2	verbs	to swim	לשחות	nuotare	плавать	plavat'
+to_dance	2	verbs	to dance	לרקוד	ballare	танцевать	tantsevat'
+to_sing	2	verbs	to sing	לשיר	cantare	петь	pet'
+to_play	2	verbs	to play	לשחק	giocare	играть	igrat'
+to_cook	2	verbs	to cook	לבשל	cucinare	готовить	gotovit'
+to_wash	2	verbs	to wash	לרחוץ	lavare	мыть	myt'
+to_sell	2	verbs	to sell	למכור	vendere	продавать	prodavat'
+to_send	2	verbs	to send	לשלוח	inviare	отправлять	otpravlyat'
+to_find	2	verbs	to find	למצוא	trovare	находить	nakhodit'
+to_lose	2	verbs	to lose	לאבד	perdere	терять	teryat'
+to_learn	2	verbs	to learn	ללמוד	imparare	изучать	izuchat'
+to_teach	2	verbs	to teach	ללמד	insegnare	учить	uchit'
+to_try	2	verbs	to try	לנסות	provare	пытаться	pytat'sya
+to_choose	2	verbs	to choose	לבחור	scegliere	выбирать	vybirat'
+to_change	2	verbs	to change	לשנות	cambiare	менять	menyat'
+to_call	2	verbs	to call	להתקשר	chiamare	звонить	zvonit'
+to_laugh	2	verbs	to laugh	לצחוק	ridere	смеяться	smeyat'sya
+to_cry	2	verbs	to cry	לבכות	piangere	плакать	plakat'
+strong	2	adjectives	strong	חזק	forte	сильный	sil'nyy
+weak	2	adjectives	weak	חלש	debole	слабый	slabyy
+young	2	adjectives	young	צעיר	giovane	молодой	molodoy
+rich	2	adjectives	rich	עשיר	ricco	богатый	bogatyy
+poor	2	adjectives	poor	עני	povero	бедный	bednyy
+clean	2	adjectives	clean	נקי	pulito	чистый	chistyy
+dirty	2	adjectives	dirty	מלוכלך	sporco	грязный	gryaznyy
+dangerous	2	adjectives	dangerous	מסוכן	pericoloso	опасный	opasnyy
+safe	2	adjectives	safe	בטוח	sicuro	безопасный	bezopasnyy
+free_of_charge	2	adjectives	free	חינמי	gratuito	бесплатный	besplatnyy
+busy	2	adjectives	busy	עסוק	occupato	занятый	zanyatyy
+funny	2	adjectives	funny	מצחיק	divertente	смешной	smeshnoy
+dark	2	adjectives	dark	חשוך	buio	тёмный	tyomnyy
+bright	2	adjectives	bright	בהיר	luminoso	светлый	svetlyy
+early	2	adjectives	early	מוקדם	presto	рано	rano
+arrogant	3	advanced	arrogant	יהיר	arrogante	высокомерный	vysokomernyy
+complacent	3	advanced	complacent	שאנן	compiaciuto	самодовольный	samodovol'nyy
+conscientious	3	advanced	conscientious	מצפוני	coscienzioso	добросовестный	dobrosovestnyy
+contemptuous	3	advanced	contemptuous	מזלזל	sprezzante	презрительный	prezritel'nyy
+credible	3	advanced	credible	אמין	credibile	достоверный	dostovernyy
+cumbersome	3	advanced	cumbersome	מסורבל	ingombrante	громоздкий	gromozdkiy
+daunting	3	advanced	daunting	מרתיע	scoraggiante	пугающий	pugayushchiy
+detrimental	3	advanced	detrimental	מזיק	dannoso	пагубный	pagubnyy
+diverse	3	advanced	diverse	מגוון	diversificato	разнообразный	raznoobraznyy
+elusive	3	advanced	elusive	חמקמק	sfuggente	неуловимый	neulovimyy
+erroneous	3	advanced	erroneous	שגוי	erroneo	ошибочный	oshibochnyy
+exquisite	3	advanced	exquisite	מעודן	squisito	изысканный	izyskannyy
+gregarious	3	advanced	gregarious	חברותי	socievole	общительный	obshchitel'nyy
+immense	3	advanced	immense	עצום	immenso	огромный	ogromnyy
+impeccable	3	advanced	impeccable	ללא רבב	impeccabile	безупречный	bezuprechnyy
+incessant	3	advanced	incessant	בלתי פוסק	incessante	непрерывный	nepreryvnyy
+indispensable	3	advanced	indispensable	הכרחי	indispensabile	незаменимый	nezamenimyy
+intricate	3	advanced	intricate	מסובך	intricato	запутанный	zaputannyy
+irrelevant	3	advanced	irrelevant	לא רלוונטי	irrilevante	нерелевантный	nerelevantnyy
+lavish	3	advanced	lavish	מפואר	sontuoso	роскошный	roskoshnyy
+mediocre	3	advanced	mediocre	בינוני	mediocre	посредственный	posredstvennyy
+negligible	3	advanced	negligible	זניח	trascurabile	ничтожный	nichtozhnyy
+nostalgic	3	advanced	nostalgic	נוסטלגי	nostalgico	ностальгический	nostal'gicheskiy
+ominous	3	advanced	ominous	מבשר רעות	minaccioso	зловещий	zloveshchiy
+pessimistic	3	advanced	pessimistic	פסימי	pessimista	пессимистичный	pessimistichnyy
+optimistic	3	advanced	optimistic	אופטימי	ottimista	оптимистичный	optimistichnyy
+prolific	3	advanced	prolific	פורה	prolifico	плодовитый	plodovityy
+serene	3	advanced	serene	שליו	sereno	безмятежный	bezmyatezhnyy
+sophisticated	3	advanced	sophisticated	מתוחכם	sofisticato	изощрённый	izoshchryonnyy
+sustainable	3	advanced	sustainable	בר קיימא	sostenibile	устойчивый	ustoychivyy
+tangible	3	advanced	tangible	מוחשי	tangibile	ощутимый	oshchutimyy
+transparent	3	advanced	transparent	שקוף	trasparente	прозрачный	prozrachnyy
+turbulent	3	advanced	turbulent	סוער	turbolento	бурный	burnyy
+unanimous	3	advanced	unanimous	פה אחד	unanime	единогласный	yedinoglasnyy
+volatile	3	advanced	volatile	הפכפך	volatile	изменчивый	izmenchivyy
+vivid	3	advanced	vivid	חי	vivido	яркий	yarkiy
+adversity	3	advanced	adversity	מצוקה	avversità	невзгоды	nevzgody
+affinity	3	advanced	affinity	זיקה	affinità	склонность	sklonnost'
+analogy	3	advanced	analogy	אנלוגיה	analogia	аналогия	analogiya
+apathy	3	advanced	apathy	אדישות	apatia	апатия	apatiya
+benefit	3	advanced	benefit	תועלת	beneficio	польза	pol'za
+catastrophe	3	advanced	catastrophe	אסון	catastrofe	катастрофа	katastrofa
+coincidence	3	advanced	coincidence	צירוף מקרים	coincidenza	совпадение	sovpadeniye
+contradiction	3	advanced	contradiction	סתירה	contraddizione	противоречие	protivorechiye
+criterion	3	advanced	criterion	אמת מידה	criterio	критерий	kriteriy
+curiosity	3	advanced	curiosity	סקרנות	curiosità	любопытство	lyubopytstvo
+deadline	3	advanced	deadline	מועד אחרון	scadenza	срок	srok
+diligence	3	advanced	diligence	חריצות	diligenza	усердие	userdiye
+discrepancy	3	advanced	discrepancy	פער	discrepanza	расхождение	raskhozhdeniye
+endeavor	3	advanced	endeavor	מאמץ	impresa	начинание	nachinaniye
+enthusiasm	3	advanced	enthusiasm	התלהבות	entusiasmo	энтузиазм	entuziazm
+essence	3	advanced	essence	מהות	essenza	сущность	sushchnost'
+fallacy	3	advanced	fallacy	כשל	fallacia	заблуждение	zabluzhdeniye
+feedback	3	advanced	feedback	משוב	riscontro	обратная связь	obratnaya svyaz'
+ideology	3	advanced	ideology	אידאולוגיה	ideologia	идеология	ideologiya
+illusion	3	advanced	illusion	אשליה	illusione	иллюзия	illyuziya
+inquiry	3	advanced	inquiry	חקירה	inchiesta	расследование	rassledovaniye
+insight	3	advanced	insight	תובנה	intuizione	озарение	ozareniye
+intuition	3	advanced	intuition	אינטואיציה	intuito	интуиция	intuitsiya
+irony	3	advanced	irony	אירוניה	ironia	ирония	ironiya
+jurisdiction	3	advanced	jurisdiction	סמכות שיפוט	giurisdizione	юрисдикция	yurisdiktsiya
+liability	3	advanced	liability	אחריות	responsabilità	ответственность	otvetstvennost'
+mechanism	3	advanced	mechanism	מנגנון	meccanismo	механизм	mekhanizm
+momentum	3	advanced	momentum	תנופה	slancio	импульс	impul's
+motive	3	advanced	motive	מניע	movente	мотив	motiv
+negotiation	3	advanced	negotiation	משא ומתן	negoziato	переговоры	peregovory
+nostalgia	3	advanced	nostalgia	נוסטלגיה	nostalgia	ностальгия	nostal'giya
+obligation	3	advanced	obligation	חובה	obbligo	обязанность	obyazannost'
+outcome	3	advanced	outcome	תוצאה	esito	результат	rezul'tat
+perspective	3	advanced	perspective	נקודת מבט	prospettiva	точка зрения	tochka zreniya
+privilege	3	advanced	privilege	זכות יתר	privilegio	привилегия	privilegiya
+proficiency	3	advanced	proficiency	מיומנות	competenza	мастерство	masterstvo
+rationale	3	advanced	rationale	נימוק	motivazione	обоснование	obosnovaniye
+resentment	3	advanced	resentment	טינה	risentimento	обида	obida
+solidarity	3	advanced	solidarity	סולידריות	solidarietà	солидарность	solidarnost'
+stereotype	3	advanced	stereotype	סטריאוטיפ	stereotipo	стереотип	stereotip
+strategy	3	advanced	strategy	אסטרטגיה	strategia	стратегия	strategiya
+threshold	3	advanced	threshold	סף	soglia	порог	porog
+tradition	3	advanced	tradition	מסורת	tradizione	традиция	traditsiya
+vulnerability	3	advanced	vulnerability	פגיעות	vulnerabilità	уязвимость	uyazvimost'
+to_acknowledge	3	advanced	to acknowledge	להכיר ב	riconoscere	признавать	priznavat'
+to_adapt	3	advanced	to adapt	להסתגל	adattarsi	приспосабливаться	prisposablivat'sya
+to_allocate	3	advanced	to allocate	להקצות	assegnare	выделять	vydelyat'
+to_collaborate	3	advanced	to collaborate	לשתף פעולה	collaborare	сотрудничать	sotrudnichat'
+to_compensate	3	advanced	to compensate	לפצות	compensare	компенсировать	kompensirovat'
+to_comply	3	advanced	to comply	לציית	rispettare	соблюдать	soblyudat'
+to_conceal	3	advanced	to conceal	להסתיר	nascondere	скрывать	skryvat'
+to_convey	3	advanced	to convey	להעביר	trasmettere	передавать	peredavat'
+to_discern	3	advanced	to discern	להבחין	discernere	различать	razlichat'
+to_endure	3	advanced	to endure	לסבול	sopportare	терпеть	terpet'
+to_enhance	3	advanced	to enhance	לשפר	migliorare	улучшать	uluchshat'
+to_facilitate	3	advanced	to facilitate	להקל על	agevolare	содействовать	sodeystvovat'
+to_hinder	3	advanced	to hinder	לעכב	ostacolare	препятствовать	prepyatstvovat'
+to_infer	3	advanced	to infer	להסיק	dedurre	делать вывод	delat' vyvod
+to_mitigate	3	advanced	to mitigate	למתן	mitigare	смягчать	smyagchat'
+to_neglect	3	advanced	to neglect	להזניח	trascurare	пренебрегать	prenebregat'
+to_perceive	3	advanced	to perceive	לתפוס	percepire	воспринимать	vosprinimat'
+to_postpone	3	advanced	to postpone	לדחות	rimandare	откладывать	otkladyvat'
+to_pursue	3	advanced	to pursue	לשאוף ל	perseguire	преследовать	presledovat'
+to_undertake	3	advanced	to undertake	ליטול על עצמו	intraprendere	предпринимать	predprinimat'

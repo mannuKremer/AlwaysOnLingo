@@ -18,12 +18,39 @@ struct DeepLinkTests {
         #expect(DeepLink.conceptID(from: URL(string: "alwaysonlingo://word/")!) == nil)
     }
 
-    @Test("related concepts share the category and exclude the concept itself")
-    func related() throws {
+    @Test("category page contains the concept and only its category")
+    func categoryPage() throws {
         let store = try ContentStore.bundled()
         let bread = try #require(store.concept(id: "bread"))
-        let related = store.related(to: bread)
-        #expect(!related.isEmpty)
-        #expect(related.allSatisfy { $0.category == bread.category && $0.id != bread.id })
+        let page = try #require(store.categoryPage(of: bread))
+        #expect(page.concepts.contains { $0.id == bread.id })
+        #expect(page.concepts.allSatisfy { $0.category == bread.category })
+        #expect(page.concepts.count <= 10)
+    }
+
+    @Test("every word on a page gets the same page")
+    func pageIsStable() throws {
+        let store = try ContentStore.bundled()
+        let bread = try #require(store.concept(id: "bread"))
+        let page = try #require(store.categoryPage(of: bread))
+        for other in page.concepts {
+            let otherPage = try #require(store.categoryPage(of: other))
+            #expect(otherPage.concepts.map(\.id) == page.concepts.map(\.id))
+        }
+    }
+
+    @Test("pages chain through the whole category")
+    func pagesChain() throws {
+        let store = try ContentStore.bundled()
+        let first = try #require(store.concepts.first { $0.category == "advanced" })
+        var page = try #require(store.categoryPage(of: first))
+        #expect(page.previous == nil)
+        var seen = page.concepts.count
+        while let next = page.next {
+            page = try #require(store.categoryPage(of: next))
+            seen += page.concepts.count
+        }
+        #expect(seen == page.total)
+        #expect(page.total == store.concepts.filter { $0.category == "advanced" }.count)
     }
 }

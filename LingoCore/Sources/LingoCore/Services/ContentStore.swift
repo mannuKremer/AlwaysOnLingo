@@ -78,16 +78,43 @@ public final class ContentStore: Sendable {
         return available[rotation.index(for: date, count: available.count)]
     }
 
-    /// Other concepts in the same category, in rank order.
-    public func related(to concept: Concept, limit: Int = 8) -> [Concept] {
-        guard let category = concept.category else { return [] }
-        return Array(concepts.lazy.filter { $0.category == category && $0.id != concept.id }.prefix(limit))
+    /// The fixed page of a category that contains the concept, in rank order.
+    /// Pages never shift: moving between words on the same page keeps the same list.
+    public func categoryPage(of concept: Concept, pageSize: Int = 10) -> CategoryPage? {
+        guard let category = concept.category, pageSize > 0 else { return nil }
+        let all = concepts.filter { $0.category == category }
+        guard let position = all.firstIndex(where: { $0.id == concept.id }) else { return nil }
+        let start = (position / pageSize) * pageSize
+        let end = min(start + pageSize, all.count)
+        return CategoryPage(
+            category: category,
+            concepts: Array(all[start..<end]),
+            startIndex: start,
+            total: all.count,
+            previous: start > 0 ? all[start - 1] : nil,
+            next: end < all.count ? all[end] : nil
+        )
     }
 
     /// All cards available in a track, in rank order.
     public func cards(in track: Track, level: LevelFilter = .all) -> [WordCard] {
         concepts.filter(level.includes).compactMap { card(for: $0, in: track) }
     }
+}
+
+/// One page of a category, used for browsing related words.
+public struct CategoryPage: Sendable {
+    public let category: String
+    public let concepts: [Concept]
+    /// Zero based position of the first concept on this page within the whole category.
+    public let startIndex: Int
+    public let total: Int
+    /// Last concept of the previous page, if any.
+    public let previous: Concept?
+    /// First concept of the next page, if any.
+    public let next: Concept?
+
+    public var isOnlyPage: Bool { previous == nil && next == nil }
 }
 
 /// Root of the bundled JSON file.

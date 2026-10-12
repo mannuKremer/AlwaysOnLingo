@@ -58,8 +58,8 @@ One name per thing, used the same way in the UI, the code and this document.
 | Name | What it is | In code |
 |---|---|---|
 | Concept | One meaning in the content, with a form in every language | `Concept`, `Form` |
-| Target language | The language being learned ("Learn") | `Track.target` |
-| Helper language | The language already understood ("Translate to") | `Track.helper` |
+| Target language | The language being learned ("Learn" in the app) | `Track.target` |
+| Helper language | The language already understood ("Translate to" in the app). Each row shows the other row's language greyed out | `Track.helper` |
 | Track | Target plus helper language | `Track` |
 | Word card | One concept shown in one track: word, translation, transliteration | `WordCard` (data), `WordCardView` (design) |
 | Rotation | Which concept is shown when; a pure function of the clock and an interval. Same interval and track means same word | `WordRotation` (default `.standard`, 20 minutes; choices in `intervalChoices`) |
@@ -67,7 +67,7 @@ One name per thing, used the same way in the UI, the code and this document.
 | Lock Screen Card | The full width designed card at the bottom of the Lock Screen and in the Dynamic Island. Technically a Live Activity | `LockScreenCardActivity`, `LockScreenCardAttributes`, `LockScreenCardController` |
 | Settings | Track, level and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
 | Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
-| Word detail | The full screen for one word in the app: designed card, Listen button, related words, all languages on demand. Opened from the list, the Word Widget or the Lock Screen Card | `WordDetailView`, `DeepLink` (`alwaysonlingo://word/<id>`) |
+| Word detail | The full screen for one word in the app: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted (tapping another swaps the card in place), all languages on demand. Opened from the list, the Word Widget or the Lock Screen Card | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
 
 Rules:
 - All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`). The Word Widget and the Lock Screen Card only read them. No settings inside the widget.
