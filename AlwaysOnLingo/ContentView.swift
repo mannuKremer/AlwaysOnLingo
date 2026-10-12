@@ -29,6 +29,8 @@ struct ContentView: View {
     @State private var refreshLog = BackgroundRefreshLog.entries
     /// Concept ids of the word cards currently pushed on top of the list.
     @State private var path: [String] = []
+    /// Text in the search field of the word list.
+    @State private var query = ""
 
     private var track: Track {
         Track(target: LanguageCode(rawValue: targetCode), helper: LanguageCode(rawValue: helperCode))
@@ -96,7 +98,14 @@ struct ContentView: View {
     private var wordsTab: some View {
         NavigationStack(path: $path) {
             List {
-                let words = store.cards(in: track, level: level)
+                // A search looks in every level, so a word can be found even when its level is not selected.
+                let words = query.isEmpty
+                    ? store.cards(in: track, level: level)
+                    : WordSearch.filter(store.cards(in: track), query: query)
+                if words.isEmpty && !query.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                        .listRowBackground(Color.clear)
+                }
                 Section {
                     ForEach(words) { card in
                         NavigationLink(value: card.conceptID) {
@@ -104,10 +113,15 @@ struct ContentView: View {
                         }
                     }
                 } header: {
-                    Text("\(languagesLabel) · \(level.title) · \(words.count)")
+                    if query.isEmpty {
+                        Text("\(languagesLabel) · \(level.title) · \(words.count)")
+                    } else {
+                        Text("\(words.count) found in all levels")
+                    }
                 }
             }
             .id(contentVersion)
+            .searchable(text: $query, prompt: "Search \(languagesLabel)")
             .navigationTitle("AlwaysOnLingo")
             .navigationDestination(for: String.self) { conceptID in
                 WordDetailView(conceptID: conceptID, track: track)

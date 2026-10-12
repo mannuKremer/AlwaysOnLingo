@@ -68,6 +68,7 @@ One name per thing, used the same way in the UI, the code and this document.
 | Settings | Track, level and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
 | Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
 | Word detail | The full screen for one word in the app: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted (tapping another swaps the card in place), all languages on demand. Opened from the list, the Word Widget or the Lock Screen Card | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
+| Search | The search field of the word list. Looks in the word, the translation and the transliteration, in every level of the track, ignoring case and accents. Words that start with the query come first | `WordSearch` |
 | Content sync | The app checks the CDN manifest when it opens and in background refresh, downloads a newer version, verifies it and stores it in the App Group. The widget only reads it. The bundled file is the fallback, and the newer of the two wins | `ContentSync`, `ContentCache`, `ContentUpdater`, `ContentManifest` |
 
 Rules:
