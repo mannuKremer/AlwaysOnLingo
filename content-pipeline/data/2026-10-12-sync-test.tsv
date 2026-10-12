@@ -1,0 +1,5 @@
+# One test concept to check that the app downloads new content from the CDN.
+id	level	category	en	he	it	ru	ru.translit.en
+umbrella	1	home	umbrella	מטרייה	ombrello	зонт	zont
+pillow	1	home	pillow	כרית	cuscino	подушка	podushka
+candle	1	home	candle	נר	candela	свеча	svecha

@@ -56,14 +56,22 @@ function interleaveByCategory(rows: Row[]): Row[] {
 async function main(): Promise<void> {
   const file = process.argv[2];
   if (!file) throw new Error('Usage: npm run add -- data/<file>.tsv');
-  const rows = interleaveByCategory(parse(file));
+  const parsed = parse(file);
   const client = adminClient();
 
-  const ids = rows.map((r) => r.id);
+  const ids = parsed.map((r) => r.id);
   if (new Set(ids).size !== ids.length) throw new Error('Duplicate ids in the file');
   const { data: existing, error: existingError } = await client.from('concepts').select('id').in('id', ids);
   if (existingError) throw existingError;
-  if (existing && existing.length > 0) throw new Error(`Already in the database: ${existing.map((e) => e.id).join(', ')}`);
+
+  // Concepts already in the database are skipped, never overwritten, so a file can be run again safely.
+  const existingIds = new Set((existing ?? []).map((e) => e.id as string));
+  if (existingIds.size > 0) console.log(`Skipping, already in the database: ${[...existingIds].join(', ')}`);
+  const rows = interleaveByCategory(parsed.filter((r) => !existingIds.has(r.id)));
+  if (rows.length === 0) {
+    console.log('Nothing new to add.');
+    return;
+  }
 
   const { data: languages, error: languagesError } = await client.from('languages').select('code');
   if (languagesError) throw languagesError;

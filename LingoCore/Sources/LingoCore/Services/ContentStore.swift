@@ -1,8 +1,12 @@
 import Foundation
 
-/// Read only access to the bundled vocabulary content.
+/// Read only access to the vocabulary content.
+///
+/// The content comes from one of two places: the file bundled in the app, or a newer file
+/// downloaded from the CDN into the App Group (`ContentCache`). The newer version wins,
+/// so an app update with newer bundled content is never overridden by an older download.
 public final class ContentStore: Sendable {
-    public static let shared: ContentStore = {
+    private static let bundledStore: ContentStore = {
         do {
             return try ContentStore.bundled()
         } catch {
@@ -10,6 +14,37 @@ public final class ContentStore: Sendable {
         }
     }()
 
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var current: ContentStore?
+
+    /// The content in use. Loaded on first access; call `reload()` after the cache changes.
+    public static var shared: ContentStore {
+        lock.withLock {
+            if let current { return current }
+            let store = best(bundled: bundledStore, cached: ContentCache.shared?.load())
+            current = store
+            return store
+        }
+    }
+
+    /// Reads the cache again. The app calls it after a download, the widget before building a timeline.
+    @discardableResult
+    public static func reload() -> ContentStore {
+        let store = best(bundled: bundledStore, cached: ContentCache.shared?.load())
+        lock.withLock { current = store }
+        return store
+    }
+
+    /// The newer of the bundled and the downloaded content.
+    static func best(bundled: ContentStore, cached: ContentStore?) -> ContentStore {
+        if let cached, cached.version > bundled.version {
+            return cached
+        }
+        return bundled
+    }
+
+    /// Published version of this content. Increases with every publish.
+    public let version: Int
     public let languages: [Language]
     /// Sorted by rank.
     public let concepts: [Concept]
@@ -20,6 +55,7 @@ public final class ContentStore: Sendable {
     private let conceptsByID: [String: Concept]
 
     public init(content: Content) {
+        version = content.version
         languages = content.languages
         concepts = content.concepts.sorted { $0.rank < $1.rank }
         defaultTrack = content.defaultTrack

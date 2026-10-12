@@ -67,6 +67,8 @@ enum LockScreenCardController {
     /// Called by iOS in the background. Reschedules first so the chain continues even if the update fails.
     static func handleBackgroundRefresh() async {
         scheduleBackgroundRefresh()
+        // New words are worth fetching even when the card is off: the widget uses them too.
+        _ = try? await ContentUpdater.run()
         guard isRunning else { return }
         await refresh()
         BackgroundRefreshLog.record(Date())

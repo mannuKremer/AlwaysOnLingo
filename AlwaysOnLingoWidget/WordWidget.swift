@@ -8,18 +8,22 @@ struct WordEntry: TimelineEntry {
 }
 
 /// Reads the track and interval the user chose in the app, through the App Group.
+/// Reads the content the app downloaded through the App Group as well.
 struct WordProvider: TimelineProvider {
-    private let store = ContentStore.shared
+    private var store: ContentStore { ContentStore.shared }
 
     func placeholder(in context: Context) -> WordEntry {
         WordEntry(date: Date(), card: store.card(at: Date(), in: store.defaultTrack, rotation: .standard))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
+        let store = ContentStore.reload()
         completion(WordEntry(date: Date(), card: store.card(at: Date(), in: SharedSettings.track, rotation: SharedSettings.rotation, level: SharedSettings.level)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
+        // The app may have downloaded new words since this process loaded them.
+        let store = ContentStore.reload()
         let track = SharedSettings.track
         let rotation = SharedSettings.rotation
         let level = SharedSettings.level(for: track.target)

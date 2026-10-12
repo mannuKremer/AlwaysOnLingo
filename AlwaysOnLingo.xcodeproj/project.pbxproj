@@ -75,8 +75,8 @@
 		473B0B8F3073D62B0082BC86 /* AlwaysOnLingoWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				473B0B9D3073D62C0082BC86 /* Exceptions for "AlwaysOnLingoWidget" folder in "AlwaysOnLingoWidgetExtension" target */,
 				A1000000000000000000000E /* Exceptions for "AlwaysOnLingoWidget" folder in "AlwaysOnLingo" target */,
+				473B0B9D3073D62C0082BC86 /* Exceptions for "AlwaysOnLingoWidget" folder in "AlwaysOnLingoWidgetExtension" target */,
 			);
 			path = AlwaysOnLingoWidget;
 			sourceTree = "<group>";

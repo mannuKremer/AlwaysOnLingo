@@ -68,6 +68,7 @@ One name per thing, used the same way in the UI, the code and this document.
 | Settings | Track, level and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
 | Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
 | Word detail | The full screen for one word in the app: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted (tapping another swaps the card in place), all languages on demand. Opened from the list, the Word Widget or the Lock Screen Card | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
+| Content sync | The app checks the CDN manifest when it opens and in background refresh, downloads a newer version, verifies it and stores it in the App Group. The widget only reads it. The bundled file is the fallback, and the newer of the two wins | `ContentSync`, `ContentCache`, `ContentUpdater`, `ContentManifest` |
 
 Rules:
 - All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`). The Word Widget and the Lock Screen Card only read them. No settings inside the widget.
@@ -86,7 +87,7 @@ Ready to grow, minimal in use.
 - Track: target language code plus helper language code.
 - Exposure record: keyed by concept id AND target language, since knowing a word in Russian says nothing about Italian. Holds seen count and last seen date.
 
-Content lives in a bundled JSON file in the shared package. No network.
+Source of truth is Supabase (Postgres). The content pipeline (`content-pipeline/`, Node and TypeScript) publishes approved content as an immutable `concepts/v<N>.json` plus a small `manifest.json` to a public Storage bucket served through the CDN. The app downloads newer versions itself (Content sync). A copy is bundled in the shared package as the offline fallback and refreshed by `npm run release`. The app holds no keys; the bucket is public for reading.
 
 ---
 

@@ -5,7 +5,12 @@ import LingoCore
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
-    private let store = ContentStore.shared
+    /// Always the content in use; it changes when new words are downloaded.
+    private var store: ContentStore { ContentStore.shared }
+    @State private var contentVersion = ContentStore.shared.version
+    @State private var lastContentCheck = ContentSync.lastCheck
+    @State private var isCheckingContent = false
+    @State private var contentError: String?
 
     /// The user's wish, remembered across launches. The card itself may have been
     /// removed by iOS or by a reinstall; it is shown again whenever the app opens.
@@ -102,6 +107,7 @@ struct ContentView: View {
                     Text("\(languagesLabel) · \(level.title) · \(words.count)")
                 }
             }
+            .id(contentVersion)
             .navigationTitle("AlwaysOnLingo")
             .navigationDestination(for: String.self) { conceptID in
                 WordDetailView(conceptID: conceptID, track: track)
@@ -141,6 +147,40 @@ struct ContentView: View {
                     Toggle("Lock Screen Card", isOn: $isCardEnabled)
                 } footer: {
                     Text("On the Lock Screen the card can only change when iOS wakes the app, so it may change less often than the widget.")
+                }
+
+                Section {
+                    LabeledContent("Version", value: "\(contentVersion)")
+                    LabeledContent("Words", value: "\(store.concepts.count)")
+                    LabeledContent("Last checked") {
+                        if let lastContentCheck {
+                            Text(lastContentCheck, format: .relative(presentation: .named))
+                        } else {
+                            Text("Never")
+                        }
+                    }
+                    Button {
+                        Task { await checkContent() }
+                    } label: {
+                        HStack {
+                            Text("Check for new words")
+                            Spacer()
+                            if isCheckingContent {
+                                ProgressView()
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .disabled(isCheckingContent)
+                } header: {
+                    Text("Content")
+                } footer: {
+                    if let contentError {
+                        Text(contentError)
+                            .foregroundStyle(.red)
+                    } else {
+                        Text("New words are downloaded when the app opens. Without a connection the current words stay.")
+                    }
                 }
 
                 Section {
@@ -224,6 +264,22 @@ struct ContentView: View {
         if isCardEnabled {
             await LockScreenCardController.show()
         }
+        await checkContent()
+    }
+
+    /// Asks the CDN for new words. On success every surface switches to them.
+    private func checkContent() async {
+        guard !isCheckingContent else { return }
+        isCheckingContent = true
+        defer { isCheckingContent = false }
+        do {
+            try await ContentUpdater.run()
+            contentError = nil
+        } catch {
+            contentError = error.localizedDescription
+        }
+        contentVersion = ContentStore.shared.version
+        lastContentCheck = ContentSync.lastCheck
     }
 }
 
