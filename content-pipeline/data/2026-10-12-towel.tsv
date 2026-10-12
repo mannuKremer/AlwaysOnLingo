@@ -1,0 +1,3 @@
+# Test of the automated flow: a pull request adds a word, merging it publishes to the CDN.
+id	level	category	en	he	it	ru	ru.translit.en
+towel	1	home	towel	מגבת	asciugamano	полотенце	polotentse
