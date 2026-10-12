@@ -136,6 +136,7 @@ enum CategoryIcon {
         case "ideas": return "lightbulb.fill"
         case "connectors": return "link"
         case "advanced": return "graduationcap.fill"
+        case "psychometric": return "pencil.and.list.clipboard"
         case "work": return "briefcase.fill"
         case "health": return "cross.case.fill"
         default: return "text.bubble.fill"

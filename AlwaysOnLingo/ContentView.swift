@@ -151,7 +151,8 @@ struct ContentView: View {
 
                 Section {
                     LabeledContent("Version", value: "\(contentVersion)")
-                    LabeledContent("Words", value: "\(store.concepts.count)")
+                    LabeledContent("Words in this track", value: "\(store.cards(in: track).count)")
+                    LabeledContent("Words in all languages", value: "\(store.concepts.count)")
                     LabeledContent("Last checked") {
                         if let lastContentCheck {
                             Text(lastContentCheck, format: .relative(presentation: .named))

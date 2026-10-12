@@ -20,3 +20,16 @@ Supabase Postgres  ->  publish.ts (approved only, validated)  ->  Storage: manif
 
 Only forms with status `approved` are published. A concept needs at least two approved forms.
 Published files are immutable (`concepts/v1.json`, `v2.json`, ...); `manifest.json` points to the latest.
+
+## Importing a word list
+
+`import-pairs` imports a CSV with one column per language as new concepts, for example a bilingual exam list.
+Each row is one meaning: a repeated word with a different translation becomes its own concept (`address`, `address_2`),
+and a row that matches an existing concept in every shared language is skipped. Always start with `--dry-run`.
+
+```
+npm run import-pairs -- data/imports/psychometric.csv --columns english=en,hebrew=he --category psychometric --level 3 --source psychomannu --dry-run
+```
+
+`data/imports/psychometric.csv` comes from the PsychoMannu project. Rows broken by right to left extraction
+(the dash of a Hebrew prefix moved to the English side, reversed parentheses) were fixed once in the file.

@@ -10,7 +10,8 @@
     "add": "tsx src/add.ts",
     "release": "tsx src/publish.ts --bundle",
     "check": "tsx src/check.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "import-pairs": "tsx src/import-pairs.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

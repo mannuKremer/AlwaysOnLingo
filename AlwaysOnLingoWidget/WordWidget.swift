@@ -30,9 +30,13 @@ struct WordProvider: TimelineProvider {
         // Schedule up to 12 hours ahead, capped so very short slots do not build a huge timeline.
         // WidgetKit asks again when the entries run out; the app also reloads it when settings change.
         let slotsAhead = min(Int(12 * 3600 / rotation.slotLength), 720)
+        // Build the word list once: with thousands of concepts, rebuilding it for every slot is too slow for a widget.
+        let available = store.cards(in: track, level: level)
         let entries = rotation
             .upcomingSlots(from: Date(), count: slotsAhead)
-            .map { WordEntry(date: $0, card: store.card(at: $0, in: track, rotation: rotation, level: level)) }
+            .map { date in
+                WordEntry(date: date, card: available.isEmpty ? nil : available[rotation.index(for: date, count: available.count)])
+            }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
