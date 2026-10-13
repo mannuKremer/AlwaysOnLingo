@@ -126,7 +126,8 @@ Backend and automation:
 - `LingoCore/` local Swift package: models, content store, rotation, search, sync, settings; tests with Swift Testing (`swift test`)
 - `content-pipeline/` Node and TypeScript: `add`, `import-pairs`, `check`, `publish`
 - `supabase/` config and migrations
-- `.github/workflows/` CI and publishing
+- `.github/workflows/` CI, publishing and release tags
+- `README.md` the public face of the repo: what it is, architecture, how to run
 
 ---
 
