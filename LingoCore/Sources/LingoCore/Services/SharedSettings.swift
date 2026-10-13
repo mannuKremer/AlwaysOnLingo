@@ -4,7 +4,11 @@ import Foundation
 /// The app writes them; the Word Widget and the Lock Screen Card both read them,
 /// so every surface uses the same track and the same interval.
 public enum SharedSettings {
-    public static let appGroupID = "group.com.mannukremer.AlwaysOnLingo"
+    /// The App Group of the running variant. The Dev build (run from Xcode) has its own group,
+    /// so it never touches the settings of the TestFlight build. Set per build configuration
+    /// through `LingoAppGroupID` in Info.plist; tests and previews fall back to the production group.
+    public static let appGroupID: String =
+        Bundle.main.object(forInfoDictionaryKey: "LingoAppGroupID") as? String ?? "group.com.mannukremer.AlwaysOnLingo"
 
     public static let targetKey = "target"
     public static let helperKey = "helper"

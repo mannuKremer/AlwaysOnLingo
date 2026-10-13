@@ -75,10 +75,11 @@ One name per thing, used the same way in the UI, the code and this document.
 | Search | The search field of the word list. Looks in the word, the translation and the transliteration, in every level of the track, ignoring case and accents | `WordSearch` |
 | Favorites | Words the user starred, per concept. With Only favorites on, the list, the Word Widget and the Lock Screen Card rotate through them in every level; with none in the track, the level is used | `Favorites` (app), `SharedSettings.favorites` |
 | Content sync | The app checks the CDN manifest when it opens and in background refresh, downloads a newer version, verifies it and stores it in the App Group. The widget only reads it. The bundled file is the fallback, and the newer of the two wins | `ContentSync`, `ContentCache`, `ContentUpdater`, `ContentManifest` |
+| App variants | Two apps side by side on one phone. Dev (Debug, run from Xcode): Lingo Dev, orange icon, its own bundle ids, App Group and link scheme. Production (Release, Archive, TestFlight, App Store): AlwaysOnLingo. Each has its own settings, favorites and widgets | build settings `APP_GROUP_ID`, `LINGO_URL_SCHEME`; Info.plist keys `LingoAppGroupID`, `LingoURLScheme`; `AppIconDev` |
 | Content pipeline | The Node and TypeScript tools that write content to Supabase and publish it to the CDN | `content-pipeline/` |
 
 Rules:
-- All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`). The Word Widget and the Lock Screen Card only read them.
+- All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`, and `.dev` for the Dev app). The Word Widget and the Lock Screen Card only read them.
 - Every surface asks `ContentStore` for the card at a moment. With the same settings, the same moment always means the same word.
 - Without a push server the Lock Screen Card can only change when the app runs (foreground or background refresh), so it may lag behind the widget. A platform limit, not a bug. Push from the server fixes it (see Roadmap).
 
@@ -155,7 +156,8 @@ Backend and automation:
 
 - SwiftUI, WidgetKit, ActivityKit, BackgroundTasks. iOS 26.5, Xcode 26.
 - Local Swift package `LingoCore` shared by the app and the widget extension (iOS 17, watchOS 10, macOS 14).
-- App Group `group.com.mannukremer.AlwaysOnLingo`. Bundle id prefix `com.mannukremer.AlwaysOnLingo`.
+- App Group `group.com.mannukremer.AlwaysOnLingo` (Dev: `group.com.mannukremer.AlwaysOnLingo.dev`). Bundle id `com.mannukremer.AlwaysOnLingo` (Dev: `com.mannukremer.AlwaysOnLingo.dev`). Never hardcode either in code; LingoCore reads them from Info.plist.
+- One server for both variants for now: the app only reads published content. A separate Supabase project for development comes when the app starts writing (packs, accounts, AI functions).
 - Supabase: Postgres, Storage behind a CDN. Later Auth, Edge Functions, pgvector.
 - Content pipeline: Node, TypeScript, tsx, supabase-js.
 - GitHub Actions for tests and publishing.

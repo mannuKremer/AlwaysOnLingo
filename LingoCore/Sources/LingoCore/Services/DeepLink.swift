@@ -3,7 +3,10 @@ import Foundation
 /// Links that open the app on a specific word, used by the Word Widget and the Lock Screen Card.
 /// Format: alwaysonlingo://word/<concept id>
 public enum DeepLink {
-    public static let scheme = "alwaysonlingo"
+    /// The URL scheme of the running variant, so a Dev widget opens the Dev app.
+    /// Set per build configuration through `LingoURLScheme` in Info.plist; tests fall back to the production scheme.
+    public static let scheme: String =
+        Bundle.main.object(forInfoDictionaryKey: "LingoURLScheme") as? String ?? "alwaysonlingo"
 
     public static func word(_ conceptID: String) -> URL {
         var components = URLComponents()
