@@ -242,9 +242,21 @@ struct ContentView: View {
                 } footer: {
                     Text("When iOS woke the app to update the card. iOS decides how often.")
                 }
+
+                Section {
+                    LabeledContent("App version", value: appVersion)
+                }
             }
             .navigationTitle("Settings")
         }
+    }
+
+    /// Version and build number of the installed app, e.g. 1.0 (2).
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
     }
 
     /// Favorites that exist in the current track.
