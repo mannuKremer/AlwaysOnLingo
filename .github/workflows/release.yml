@@ -1,0 +1,44 @@
+# Releases a version to TestFlight with one tap, also from the GitHub app on the phone.
+#
+# Creates the next release tag (release_1, release_2, ...) on the latest main,
+# together with a GitHub release. Xcode Cloud starts its Release workflow on
+# tags beginning with "release", archives the app, sets the build number by
+# itself and sends the build to the internal TestFlight group.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: What is in this version (optional)
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+# Never create two tags at once: each one takes the next number.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Create the next release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          last=$(git tag --list 'release_*' | sed 's/^release_//' | grep -E '^[0-9]+$' | sort -n | tail -1)
+          next="release_$(( ${last:-0} + 1 ))"
+          sha=$(git rev-parse HEAD)
+          echo "Creating $next on main at $sha"
+          gh release create "$next" --target "$sha" --title "${TITLE:-$next}" --generate-notes
+          echo "### $next created on main (${sha:0:7}). Xcode Cloud builds it and sends it to TestFlight." >> "$GITHUB_STEP_SUMMARY"

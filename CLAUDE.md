@@ -117,7 +117,7 @@ Surfaces:
 
 Backend and automation:
 - Supabase schema and migrations in `supabase/`.
-- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow).
+- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight).
 
 ## Repository Map
 
@@ -144,20 +144,24 @@ Backend and automation:
 
 ## Releasing a Version
 
-Two apps live side by side on the phone: Lingo Dev (orange, run from Xcode) for trying things, and AlwaysOnLingo (violet, from TestFlight) for daily use. Nothing reaches the TestFlight app without the steps below.
+Two apps live side by side on the phone: Lingo Dev (orange, run from Xcode on the Mac) for trying things, and AlwaysOnLingo (violet, from TestFlight) for daily use. They are allowed to differ: the violet app changes only on a release, the orange one only when Run from Xcode.
 
-1. Develop and check on Lingo Dev: Run from Xcode on the iPhone.
-2. Commit, then push.
-3. Raise the build number by one in both targets (`CURRENT_PROJECT_VERSION`, General > Build). App Store Connect rejects a build number it already has, and the app and the widget must match. Raise the version (`MARKETING_VERSION`, for example 1.0 to 1.1) only for a meaningful change.
-4. In Xcode choose Any iOS Device, then Product > Archive, then Distribute App > App Store Connect.
-5. Apple processes the build for 10 to 20 minutes, then emails and notifies through TestFlight. Update in the TestFlight app.
-6. Check Settings > App version in the violet app: it shows the new version and build.
+Changing and releasing are separate. Merging to main changes nothing on the phone; a release does, and it needs no Mac:
+
+1. A change reaches main through a pull request (from the phone, or a push from the Mac).
+2. When ready, Mannu taps Run workflow on the `Release` workflow in GitHub Actions (works in the GitHub app), with an optional title. It creates the next tag `release_<N>` on main and a GitHub release. A tag can also be made by hand in Releases, Draft a new release; any tag beginning with `release` works.
+3. Xcode Cloud (workflow Release, start condition: tags beginning with `release`) archives the app, sets the build number by itself and sends the build to the internal TestFlight group. It emails when done, in about 5 to 10 minutes.
+4. Update in the TestFlight app and check Settings > App version in the violet app.
 
 Rules:
 - Everything merged to main is meant to be released. Half done work stays on a branch.
-- App Store Connect: app AlwaysOnLingo, bundle id `com.mannukremer.AlwaysOnLingo`, team Emanuel Kremer (`AJ5U5AXC75`), internal testing group Mannu with automatic distribution. A TestFlight build expires after 90 days; a new build restarts the count.
+- Build numbers come from Xcode Cloud (App Store Connect > Xcode Cloud > Settings > Build Number); `CURRENT_PROJECT_VERSION` in the project matters only for a manual Archive. Raise the version (`MARKETING_VERSION`, for example 1.0 to 1.1) only for a meaningful change.
+- The tag number and the build number are independent (`release_4` built 1.0 (3)).
+- Claude cannot create tags from the cloud (only `claude/` branches can be pushed), so a release always needs Mannu's tap.
+- Manual fallback from the Mac: Any iOS Device, Product > Archive, Distribute App > App Store Connect, after raising the build number above the latest one.
+- App Store Connect: app AlwaysOnLingo, bundle id `com.mannukremer.AlwaysOnLingo`, team Emanuel Kremer (`AJ5U5AXC75`), internal testing group Mannu with automatic distribution. Xcode Cloud reads only the AlwaysOnLingo repository. A TestFlight build expires after 90 days; a new build restarts the count.
 - The App Store page stays a draft (Prepare for Submission) until a deliberate decision to publish.
-- Next step: Xcode Cloud replaces steps 3 to 5 (automatic build number, build, upload) on every merge to main, and builds every pull request to catch errors before merging.
+- Not yet: an Xcode Cloud workflow that builds every pull request to catch errors before merging.
 
 ## Design Principles
 
@@ -177,7 +181,7 @@ Rules:
 - One server for both variants for now: the app only reads published content. A separate Supabase project for development comes when the app starts writing (packs, accounts, AI functions).
 - Supabase: Postgres, Storage behind a CDN. Later Auth, Edge Functions, pgvector.
 - Content pipeline: Node, TypeScript, tsx, supabase-js.
-- GitHub Actions for tests and publishing.
+- GitHub Actions for tests, publishing and release tags. Xcode Cloud for app builds and TestFlight.
 - Apple Developer Program (paid, active since October 2026): TestFlight, push, Sign in with Apple.
 - No third party dependencies in the app unless clearly justified.
 
@@ -187,9 +191,9 @@ Rules:
 
 Candidates in rough order, not commitments. Each one gets its own conversation and, when it grows, its own file in `docs/`.
 
-### 1. Distribution: TestFlight from a pull request
+### 1. Distribution: TestFlight without the Mac
 
-Done by hand: paid team, app in App Store Connect, internal group, two builds released through TestFlight (see Releasing a Version). Next: Xcode Cloud (chosen over GitHub Actions for the app build, since it signs by itself and has free build hours in the membership) with two workflows: build every pull request, and build and upload to TestFlight on every merge to main. Result: a feature requested from the phone reaches the phone without the Mac. Later, a public TestFlight link for the portfolio.
+Done: paid team, app in App Store Connect, internal group, and Xcode Cloud (chosen over GitHub Actions for the app build, since it signs by itself and has free build hours in the membership) building every release tag and sending it to TestFlight, started by the Release button in GitHub Actions (see Releasing a Version). A feature requested from the phone reaches the phone without the Mac. Next: an Xcode Cloud workflow that builds every pull request; later, a public TestFlight link for the portfolio.
 
 ### 2. Lock Screen Card push
 
