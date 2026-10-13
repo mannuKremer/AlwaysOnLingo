@@ -145,7 +145,7 @@ struct ContentView: View {
             }
             .id(contentVersion)
             .searchable(text: $query, prompt: "Search \(languagesLabel)")
-            .navigationTitle("AlwaysOnLingo")
+            .navigationTitle("Words")
             .navigationDestination(for: String.self) { conceptID in
                 WordDetailView(conceptID: conceptID, track: track)
             }
