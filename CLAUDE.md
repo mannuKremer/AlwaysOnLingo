@@ -142,6 +142,23 @@ Backend and automation:
 - The repo is private today but may become public for the portfolio. Nothing here should be a secret, and private business ideas belong in a private document, not in the repo.
 - Code comments in English only.
 
+## Releasing a Version
+
+Two apps live side by side on the phone: Lingo Dev (orange, run from Xcode) for trying things, and AlwaysOnLingo (violet, from TestFlight) for daily use. Nothing reaches the TestFlight app without the steps below.
+
+1. Develop and check on Lingo Dev: Run from Xcode on the iPhone.
+2. Commit, then push.
+3. Raise the build number by one in both targets (`CURRENT_PROJECT_VERSION`, General > Build). App Store Connect rejects a build number it already has, and the app and the widget must match. Raise the version (`MARKETING_VERSION`, for example 1.0 to 1.1) only for a meaningful change.
+4. In Xcode choose Any iOS Device, then Product > Archive, then Distribute App > App Store Connect.
+5. Apple processes the build for 10 to 20 minutes, then emails and notifies through TestFlight. Update in the TestFlight app.
+6. Check Settings > App version in the violet app: it shows the new version and build.
+
+Rules:
+- Everything merged to main is meant to be released. Half done work stays on a branch.
+- App Store Connect: app AlwaysOnLingo, bundle id `com.mannukremer.AlwaysOnLingo`, team Emanuel Kremer (`AJ5U5AXC75`), internal testing group Mannu with automatic distribution. A TestFlight build expires after 90 days; a new build restarts the count.
+- The App Store page stays a draft (Prepare for Submission) until a deliberate decision to publish.
+- Next step: Xcode Cloud replaces steps 3 to 5 (automatic build number, build, upload) on every merge to main, and builds every pull request to catch errors before merging.
+
 ## Design Principles
 
 1. Always on, never demanding. The product is present all day and asks for nothing.
@@ -172,7 +189,7 @@ Candidates in rough order, not commitments. Each one gets its own conversation a
 
 ### 1. Distribution: TestFlight from a pull request
 
-The Apple account is active. Next: move both targets to the paid team, create the app in App Store Connect, add an App Store Connect API key to GitHub Secrets, and a workflow that builds, signs and uploads to TestFlight on every merge to main. Result: a feature requested from the phone reaches the phone without the Mac. A public TestFlight link for the portfolio.
+Done by hand: paid team, app in App Store Connect, internal group, two builds released through TestFlight (see Releasing a Version). Next: Xcode Cloud (chosen over GitHub Actions for the app build, since it signs by itself and has free build hours in the membership) with two workflows: build every pull request, and build and upload to TestFlight on every merge to main. Result: a feature requested from the phone reaches the phone without the Mac. Later, a public TestFlight link for the portfolio.
 
 ### 2. Lock Screen Card push
 
