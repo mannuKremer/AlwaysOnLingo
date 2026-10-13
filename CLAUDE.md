@@ -1,6 +1,6 @@
 # AlwaysOnLingo: Product Bible
 
-> Single source of truth for product and technical decisions. Read it before writing code or designing a screen. Challenge it when you have a better idea. Update it when the product evolves.
+> Single source of truth for product and technical decisions. Read it before writing code or designing a screen. Challenge it when you have a better idea. Update it at the end of every feature, in the same commit.
 
 ---
 
@@ -8,11 +8,16 @@
 
 AlwaysOnLingo teaches vocabulary through constant, ambient exposure. Words and their translations appear on the surfaces the user already looks at dozens of times a day, starting with the iPhone Lock Screen. No sessions, no streaks, no obligation. The language is simply always on.
 
+The long term direction: every person gets the words that matter to them (their work, their move, their interests), on every screen they own.
+
 ## Where We Are Honestly
 
-The long term goal is not decided yet. This is an experiment.
+The project has two goals, and both are real:
 
-The first milestone exists to answer one question: does seeing a word and its translation on the Lock Screen many times a day actually make words stick for the person using it? Everything beyond that is deliberately undecided. Do not build for imagined future requirements. Build the smallest thing that answers the question, but keep the data model ready to grow (see Data Model).
+1. A product experiment. Does seeing a word and its translation on the Lock Screen many times a day make words stick? Mannu is the first user and uses it daily.
+2. A learning and portfolio project. Build it the way a company would (content backend, CDN, CI, automated publishing, tests, evals) and use it to practice agentic AI for real, not as toy exercises.
+
+The long term goal (personal tool, App Store product, something else) is still open. Do not build for imagined requirements. Build the smallest thing that answers the next question, but keep the data model ready to grow.
 
 ## Inspiration: GeorgianReader
 
@@ -22,9 +27,8 @@ This project grows out of GeorgianReader (`../GeorgianReader`), an app for learn
 - Build for one real user first (Mannu), then generalize.
 - Never demand attention, never create guilt.
 - Simple exposure tracking before any smart scheduling.
-- No custom backend while the Apple ecosystem is enough.
 
-What is different: GeorgianReader solves a bounded problem (33 letters). Vocabulary is unbounded, so content structure and, later, spaced repetition matter much more here.
+What is different: GeorgianReader solves a bounded problem (33 letters). Vocabulary is unbounded, so content structure, a content backend and, later, personalization matter much more here.
 
 ---
 
@@ -32,24 +36,23 @@ What is different: GeorgianReader solves a bounded problem (33 letters). Vocabul
 
 ### Concept, not word pairs
 
-Content is stored as concepts. A concept is one meaning ("cat", "water") with a form in every supported language. There are no language pairs in the data.
+Content is stored as concepts. A concept is one meaning ("cat", "water") with a form in each language it has. There are no language pairs in the data.
 
 ```
 concept: water   he: מים   en: water   ru: вода   it: acqua
 concept: cat     he: חתול  en: cat     ru: кошка  it: gatto
 ```
 
-Adding a language means adding one more form to each concept. Adding a concept means filling in every language once.
+One word with several meanings is several concepts (`address`: כתובת, `address_2`: לפנות). A concept does not need every language: a concept with only English and Hebrew simply never appears in a Russian track. Adding a language means adding one more form to each concept.
 
 ### Track
 
 A track is what the user chooses to see: one target language (being learned) plus one helper language (already understood). The same concept data serves every track.
 
 - Learn Russian with Hebrew: show `ru`, translate with `he`
-- Learn Russian with English: show `ru`, translate with `en`
 - Improve English with Hebrew: show `en`, translate with `he`
 
-In Milestone 1 the track is chosen in the app and shared with the widget through the App Group. The model must not assume a fixed pair anywhere.
+The model must not assume a fixed pair anywhere, and no code may know about a specific language.
 
 ## Naming
 
@@ -57,90 +60,92 @@ One name per thing, used the same way in the UI, the code and this document.
 
 | Name | What it is | In code |
 |---|---|---|
-| Concept | One meaning in the content, with a form in every language | `Concept`, `Form` |
+| Concept | One meaning in the content, with a form in each of its languages | `Concept`, `Form` |
 | Target language | The language being learned ("Learn" in the app) | `Track.target` |
 | Helper language | The language already understood ("Translate to" in the app). Each row shows the other row's language greyed out | `Track.helper` |
 | Track | Target plus helper language | `Track` |
 | Word card | One concept shown in one track: word, translation, transliteration | `WordCard` (data), `WordCardView` (design) |
-| Rotation | Which concept is shown when; a pure function of the clock and an interval. Same interval and track means same word | `WordRotation` (default `.standard`, 20 minutes; choices in `intervalChoices`) |
+| Rotation | Which concept is shown when; a pure function of the clock and an interval. Same settings and same moment means same word | `WordRotation` (default `.standard`, 20 minutes; choices in `intervalChoices`), `ContentStore.rotationCards` |
 | Word Widget | The WidgetKit widget, on the Lock Screen (small, one color) and the Home Screen (designed card) | `WordWidget` |
 | Lock Screen Card | The full width designed card at the bottom of the Lock Screen and in the Dynamic Island. Technically a Live Activity | `LockScreenCardActivity`, `LockScreenCardAttributes`, `LockScreenCardController` |
 | Settings | Track, level, only favorites and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
 | Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
-| Word detail | The full screen for one word in the app: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted (tapping another swaps the card in place), all languages on demand. Opened from the list, the Word Widget or the Lock Screen Card | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
-| Search | The search field of the word list. Looks in the word, the translation and the transliteration, in every level of the track, ignoring case and accents. Words that start with the query come first | `WordSearch` |
-| Favorites | Words the user starred, per concept, in the word card or by swiping right in the list. With Only favorites on, the list, the Word Widget and the Lock Screen Card rotate through them in every level; with none in the track, the level is used | `Favorites` (app), `SharedSettings.favorites`, `ContentStore.rotationCards` |
+| Category | The topic of a concept (food, verbs, psychometric). One per concept for now | `Concept.category`, `CategoryIcon` |
+| Word detail | The full screen for one word: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted, all languages on demand, a star | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
+| Search | The search field of the word list. Looks in the word, the translation and the transliteration, in every level of the track, ignoring case and accents | `WordSearch` |
+| Favorites | Words the user starred, per concept. With Only favorites on, the list, the Word Widget and the Lock Screen Card rotate through them in every level; with none in the track, the level is used | `Favorites` (app), `SharedSettings.favorites` |
 | Content sync | The app checks the CDN manifest when it opens and in background refresh, downloads a newer version, verifies it and stores it in the App Group. The widget only reads it. The bundled file is the fallback, and the newer of the two wins | `ContentSync`, `ContentCache`, `ContentUpdater`, `ContentManifest` |
+| Content pipeline | The Node and TypeScript tools that write content to Supabase and publish it to the CDN | `content-pipeline/` |
 
 Rules:
-- All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`). The Word Widget and the Lock Screen Card only read them. No settings inside the widget.
-- Every surface asks `ContentStore.card(at:in:rotation:)`. With the same track and interval, the same moment always means the same word.
-- The Word Widget rotates by itself. The Lock Screen Card shows the same word whenever it is refreshed, but without a push server it can only be refreshed when the app runs (foreground, or background refresh granted by iOS). Between refreshes it may lag behind the widget. This is a platform limit, not a bug.
+- All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`). The Word Widget and the Lock Screen Card only read them.
+- Every surface asks `ContentStore` for the card at a moment. With the same settings, the same moment always means the same word.
+- Without a push server the Lock Screen Card can only change when the app runs (foreground or background refresh), so it may lag behind the widget. A platform limit, not a bug. Push from the server fixes it (see Roadmap).
 
 ---
 
-## Data Model
+## Data Model and Content Flow
 
-Ready to grow, minimal in use.
+- Language: a language code (`he`, `en`, `ru`, `it`), native and English name, text direction, speech locale.
+- Concept: stable id (never changed once shipped), rank, level, category, owner (null for the shared catalog), and forms.
+- Form: text, transliterations keyed by helper language, status (`draft`, `review`, `approved`), source (`seed`, `claude`, `psychomannu`, ...).
+- Track: target plus helper language code.
+- Reserved for later: exposure records keyed by concept AND target language, gender or article, example sentence, personal packs.
 
-- Language: identified by a language code (`he`, `en`, `ru`, `it`). Holds display name, text direction (Hebrew is RTL), and speech locale for future audio.
-- Concept: stable id, a rank (frequency order), a level (1 basic, 2 intermediate, 3 advanced), optional category, and a map from language code to form.
-- Form: the text in that language. Optional fields reserved for later: transliteration keyed by helper language (Russian for a Hebrew speaker vs an English speaker), gender or article (Italian, Russian), example sentence.
-- Track: target language code plus helper language code.
-- Exposure record: keyed by concept id AND target language, since knowing a word in Russian says nothing about Italian. Holds seen count and last seen date.
+How content flows:
 
-Source of truth is Supabase (Postgres). The content pipeline (`content-pipeline/`, Node and TypeScript) publishes approved content as an immutable `concepts/v<N>.json` plus a small `manifest.json` to a public Storage bucket served through the CDN. The app downloads newer versions itself (Content sync). A copy is bundled in the shared package as the offline fallback and refreshed by `npm run release`. The app holds no keys; the bucket is public for reading.
+1. Supabase (Postgres, RLS on) is the source of truth.
+2. The content pipeline writes to it: `add` for TSV batches in `content-pipeline/data/`, `import-pairs` for bilingual CSV lists in `content-pipeline/data/imports/`.
+3. `publish` builds a file from approved forms only and uploads an immutable `concepts/v<N>.json` (cached a year) and a small `manifest.json` (cached 60 seconds) to a public Storage bucket behind the CDN. It skips when nothing changed.
+4. The app downloads newer versions itself. `npm run release` also refreshes the copy bundled in LingoCore, the offline fallback.
+
+Current content: 4394 concepts. About 500 everyday words in all four languages (100 basic, 200 intermediate, 200 advanced) and 3890 psychometric words in English and Hebrew only (category `psychometric`, level 3).
+
+---
+
+## What Exists Today
+
+iPhone app:
+- Words tab: the list of the current rotation, with search and swipe to star.
+- Word detail: card, Listen (built in iOS voices, offline), category pages, all languages, star.
+- Settings tab: Learn, Translate to, Level, Only favorites, Change every; Lock Screen Card switch; Content (version, words in this track, words in all languages, check for new words); background update log.
+
+Surfaces:
+- Word Widget: Lock Screen (rectangular, inline, circular) and Home Screen (small, medium). Rotates on a timeline built ahead, up to 12 hours.
+- Lock Screen Card with Dynamic Island, refreshed by the app in the foreground, every slot while open, and in background refresh.
+
+Backend and automation:
+- Supabase schema and migrations in `supabase/`.
+- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow).
+
+## Repository Map
+
+- `AlwaysOnLingo/` the iPhone app
+- `AlwaysOnLingoWidget/` the widget extension: Word Widget, Lock Screen Card, shared design (`WordCardView`, `Palette`)
+- `LingoCore/` local Swift package: models, content store, rotation, search, sync, settings; tests with Swift Testing (`swift test`)
+- `content-pipeline/` Node and TypeScript: `add`, `import-pairs`, `check`, `publish`
+- `supabase/` config and migrations
+- `.github/workflows/` CI and publishing
 
 ---
 
-## Milestone 1: Lock Screen Words
+## How We Work
 
-### Content
-- 100 concepts, chosen from the most frequent everyday words.
-- Languages: Hebrew, English, Russian, Italian. Every concept has all four forms.
-- Prefer words that translate cleanly across all four languages. Skip function words that do not map one to one (articles, particles, "the", "of"). Content words, common verbs, numbers, greetings and question words are good candidates.
-- Translations must be checked. A wrong translation shown 50 times a day is worse than no app.
-
-### iPhone app
-- A simple list of the 100 words, to browse.
-- Settings: Learn, Translate to, Level and Change every, shared with the widget. Each level shows only its own words. Switching Learn brings back the level last used for that language. A switch for the Lock Screen Card.
-- Word detail for every word: pronunciation with the built in iOS voices (offline), related words from the same category, and an optional view of the word in all languages. Tapping the Word Widget or the Lock Screen Card opens it.
-
-### Lock Screen Card (Live Activity)
-- The only way to get a full width, white, colored card on the Lock Screen. Regular Lock Screen widgets are always rendered by the system in one translucent color and at most half width.
-- No push server, so the card does not rotate on its own: it shows the current clock slot word and refreshes when the app comes to the foreground. iOS removes it after several hours.
-- Shares its design (WordCardView) with the home screen widgets.
-
-### Lock Screen widget
-- Accessory rectangular: language label, target word, translation. Accessory inline and circular as smaller variants.
-- Home screen small and medium use the designed white card, rotating like the Lock Screen widget.
-- Words rotate on a pre-built timeline (WidgetKit refresh budgets are limited, so schedule entries ahead, e.g. a new word every 15 to 30 minutes).
-- Reads the track and interval from the App Group, set in the app. The app reloads the widget timelines when they change.
-
-### Word rotation
-- Clock based, exactly like GeorgianReader: time is divided into fixed slots on the epoch clock, and each slot maps to a concept in rank order. A pure function from date to concept, no stored state.
-- No per word exposure tracking in Milestone 1. It would need storage shared between app and widget.
-
-### Explicitly out of Milestone 1
-- Apple Watch, Mac, notifications
-- Spaced repetition (FSRS)
-- Quizzes and active recall
-- Multiple simultaneous tracks
-- Script decoding lessons (Cyrillic, Hebrew alphabet)
-- User added words, AI generated content
-- CloudKit, any backend, accounts
-
-## After Milestone 1, if the experiment works
-
-Candidates, not commitments, roughly in order: audio per word, Watch complication, active recall (show translation first), FSRS, more words and categories, script decoding module for non Latin target languages, Mac menu bar, CloudKit sync.
-
----
+- Mannu decides; Claude proposes, builds and explains. Alternatives are explained in words, without code.
+- Claude commits as `mannukremer <mannukremer@gmail.com>` when asked, with a detailed message. Mannu pushes.
+- Changes made from the cloud (without the Mac) go on a branch named `claude/<name>` and reach main through a pull request that Mannu merges.
+- New words: a TSV file in a pull request. CI validates it; merging publishes it. Quick fixes can be made directly in Supabase, then Run workflow on Publish content.
+- At the end of every feature: tests, a commit, and an update to this file in the same commit.
+- One conversation per feature or topic. Long conversations get summarized and lose detail; this file and the git history are the memory.
+- Secrets never enter the repo or the chat. The Supabase secret key lives only in `content-pipeline/.env` (ignored) and in GitHub Secrets as `SUPABASE_SECRET_KEY`. The same will hold for the Claude API key and the App Store Connect key.
+- The repo is private today but may become public for the portfolio. Nothing here should be a secret, and private business ideas belong in a private document, not in the repo.
+- Code comments in English only.
 
 ## Design Principles
 
 1. Always on, never demanding. The product is present all day and asks for nothing.
 2. One glance, one word. Anything on the Lock Screen must be understood in under two seconds.
-3. Correctness over quantity. Fewer words, all verified.
+3. Correctness over quantity. A wrong translation shown 50 times a day is worse than no word. Unverified content is marked as such.
 4. Generic in the model, specific in the product. The code knows about many languages; the user sees one track.
 5. Decide late. When a question is not answered by real usage yet, leave it open and write it down here.
 
@@ -148,17 +153,98 @@ Candidates, not commitments, roughly in order: audio per word, Watch complicatio
 
 ## Technical Stack
 
-- SwiftUI, WidgetKit, iOS 26.5, Xcode 26.
-- Shared local Swift package for models, content and exposure logic, consumed by the app and the widget extension (same pattern as GeorgianCore).
-- App Group `group.com.mannukremer.AlwaysOnLingo` shared by the app and the widget extension.
-- Bundle id prefix: `com.mannukremer.AlwaysOnLingo`.
-- No third party dependencies unless clearly justified.
-- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Content check` (type check and offline validation of every batch file), `Publish content` (on new batch files in main, or by hand with Run workflow: add, then publish; skips when nothing changed). The Supabase secret key lives only in GitHub Secrets as `SUPABASE_SECRET_KEY` and in the local, ignored `content-pipeline/.env`.
-- Code comments in English only.
+- SwiftUI, WidgetKit, ActivityKit, BackgroundTasks. iOS 26.5, Xcode 26.
+- Local Swift package `LingoCore` shared by the app and the widget extension (iOS 17, watchOS 10, macOS 14).
+- App Group `group.com.mannukremer.AlwaysOnLingo`. Bundle id prefix `com.mannukremer.AlwaysOnLingo`.
+- Supabase: Postgres, Storage behind a CDN. Later Auth, Edge Functions, pgvector.
+- Content pipeline: Node, TypeScript, tsx, supabase-js.
+- GitHub Actions for tests and publishing.
+- Apple Developer Program (paid, active since October 2026): TestFlight, push, Sign in with Apple.
+- No third party dependencies in the app unless clearly justified.
+
+---
+
+## Roadmap
+
+Candidates in rough order, not commitments. Each one gets its own conversation and, when it grows, its own file in `docs/`.
+
+### 1. Distribution: TestFlight from a pull request
+
+The Apple account is active. Next: move both targets to the paid team, create the app in App Store Connect, add an App Store Connect API key to GitHub Secrets, and a workflow that builds, signs and uploads to TestFlight on every merge to main. Result: a feature requested from the phone reaches the phone without the Mac. A public TestFlight link for the portfolio.
+
+### 2. Lock Screen Card push
+
+With a paid account the server can push updates to the Live Activity (for example from a Supabase function on a schedule), so the card rotates exactly like the widget.
+
+### 3. Personal word packs
+
+Every person gets the words that matter to them.
+
+Inputs, all reduced to text plus intent:
+- Intent: "I am moving to a fintech company in Berlin".
+- Material: an article, a file, a word list, a photo of a sign, menu or book page.
+
+Pipeline: understand the input and propose candidates (words for the intent, or words extracted from the material, reduced to base form, filtered by the user's level), resolve each candidate to a concept by word and meaning, complete what is missing (translations, transliteration, level, category), save as a pack, and let the user remove known words and flag wrong translations.
+
+Retrieve first, generate the gap: candidates found in the catalog are reused; missing ones are generated and saved to the shared catalog with a `generated` status, shown to the user at once, and promoted to `approved` after review when many users keep them. The catalog grows exactly where people need it. Concepts are shared; packs are private, and source documents are never stored.
+
+Needs: Claude API through a Supabase Edge Function, tables `packs` and `pack_items`, accounts (Supabase Auth with Sign in with Apple), later embeddings and pgvector for matching by meaning.
+
+First version, for Mannu only and without accounts: one text field in the app (intent or pasted text), one pack of a few dozen words rotating on the Lock Screen, exact matching, generation for the rest.
+
+### 4. Agentic AI, practiced on this product
+
+Each topic has a real job here. Suggested order:
+
+1. Structured output: one word in, a full concept out (all languages, transliteration, level, category, a flag for several meanings), validated against a schema.
+2. Evals: a gold set of verified words from the catalog; every prompt or model change is measured for accuracy, latency and cost, also in CI.
+3. Workflows: the pack builder as a fixed chain. Prompt chaining, routing (intent, text or image), parallel completion, evaluator and optimizer for translations.
+4. RAG with pgvector: embeddings for every concept; retrieve related concepts for an intent and let the model choose and complete. Optionally ground translations in a dictionary such as Wiktionary.
+5. An agent with tools (search the catalog by meaning, get or create a concept, check a dictionary, add to a pack), and learning when an agent is worth it and when a workflow is better.
+6. LangChain and LangGraph (TypeScript): rewrite the pack builder after it works with the plain Claude SDK, including human approval steps.
+7. Multimodal: photos to words.
+8. MCP: an AlwaysOnLingo MCP server (search, add to pack, show pack), so words can be added by asking Claude from anywhere.
+9. Observability and cost: tracing, prompt caching, the Batch API (for example translating the psychometric list to Russian and Italian at half price).
+10. Human in the loop: the review queue for drafts, built on the existing `status` field.
+
+### 5. Every screen
+
+Where a word can appear. Already built: Lock Screen widgets, Lock Screen Card with Dynamic Island, Home Screen widgets.
+
+Apple, by value for effort:
+- Nearly free: StandBy (the Home Screen widget, large, while charging), iPhone widgets on the Mac desktop, iPad.
+- Small: Apple Watch complications and Smart Stack.
+- Medium: Mac menu bar app, Siri and Shortcuts (App Intents), CarPlay (widgets and Live Activities in iOS 26; must be checked, and safety first).
+- Different channel: audio (a word and its translation spoken every few minutes, in AirPods and in the car, where audio apps are allowed).
+- Low value: Control Center, notifications (conflict with the principles), Vision Pro, Apple TV.
+
+Android:
+- Home Screen widgets (Jetpack Glance).
+- Lock Screen: an ongoing notification the app updates by itself; a live wallpaper that draws the word on the Lock Screen and Home Screen (no equivalent on iPhone); Lock Screen widgets returning in Android 16 updates, depending on the device.
+- Quick Settings tile, Wear OS (complications, tiles), Google TV screensaver, Android Auto (widgets reported for 2026; until then audio).
+
+Beyond both: a browser new tab extension, Windows widgets, a small always on display at home.
+
+### 6. Android
+
+The backend is ready as is (Supabase, CDN, pipeline, AI functions). The app is native: Kotlin, Jetpack Compose, Jetpack Glance, with LingoCore rewritten in Kotlin. A shared set of test vectors (a moment and settings that must give a specific word) keeps both platforms showing the same word. Distribution through a Google Play internal testing track. Start after the iPhone product settles, not in parallel.
+
+### 7. Smaller ideas for the app
+
+- Other meanings: a link from a word to its other senses (`minor`, `minor_2`).
+- Category picker next to Level (only psychometric, or everything but).
+- Now on screen: the current Lock Screen word at the top of the Words tab.
+- Active recall: show the translation first, reveal the word on tap.
+- Passive spaced repetition: the rotation shows words more or less often by time and by a one tap I know this, without quizzes.
+- A teacher sends a weekly word list to students' Lock Screens.
+
+---
 
 ## Open Questions
 
-- What is the long term goal? Personal tool, App Store product, something else.
-- Which 100 concepts exactly, and who verifies Russian and Italian.
+- The long term goal: personal tool, App Store product, something else.
+- Who verifies Russian and Italian, and how verified and unverified words are shown.
 - How often should the word change on the Lock Screen to feel alive but not noisy.
+- Personal packs: how many words in a pack, does a pack replace the rotation or mix into it, and is an unverified word marked.
+- Should a concept belong to several categories or packs (needed for packs and for the psychometric overlap).
 - Should the widget ever show the helper language first (reverse direction)?
