@@ -161,7 +161,10 @@ Rules:
 - Manual fallback from the Mac: Any iOS Device, Product > Archive, Distribute App > App Store Connect, after raising the build number above the latest one.
 - App Store Connect: app AlwaysOnLingo, bundle id `com.mannukremer.AlwaysOnLingo`, team Emanuel Kremer (`AJ5U5AXC75`), internal testing group Mannu with automatic distribution. Xcode Cloud reads only the AlwaysOnLingo repository. A TestFlight build expires after 90 days; a new build restarts the count.
 - The App Store page stays a draft (Prepare for Submission) until a deliberate decision to publish.
-- Not yet: an Xcode Cloud workflow that builds every pull request to catch errors before merging.
+- Xcode Cloud settings live in App Store Connect (Xcode Cloud > AlwaysOnLingo > Workflows), not in the repo. Two workflows:
+  - `Release`: start on tags beginning with `release`; Archive iOS, scheme AlwaysOnLingo, App Store Connect distribution; post actions TestFlight Internal Testing (group Mannu) and Notify.
+  - `Check`: start on every pull request (any source, any target, any file), auto cancel on new pushes; Build iOS, scheme AlwaysOnLingo; no TestFlight. Its result shows as a check in the pull request. Merge only when it is green.
+- Xcode Cloud has 25 free compute hours a month (see Usage). A check build takes about 5 minutes.
 
 ## Design Principles
 
@@ -193,7 +196,7 @@ Candidates in rough order, not commitments. Each one gets its own conversation a
 
 ### 1. Distribution: TestFlight without the Mac
 
-Done: paid team, app in App Store Connect, internal group, and Xcode Cloud (chosen over GitHub Actions for the app build, since it signs by itself and has free build hours in the membership) building every release tag and sending it to TestFlight, started by the Release button in GitHub Actions (see Releasing a Version). A feature requested from the phone reaches the phone without the Mac. Next: an Xcode Cloud workflow that builds every pull request; later, a public TestFlight link for the portfolio.
+Done: paid team, app in App Store Connect, internal group, and Xcode Cloud (chosen over GitHub Actions for the app build, since it signs by itself and has free build hours in the membership) building every release tag and sending it to TestFlight, started by the Release button in GitHub Actions (see Releasing a Version). A feature requested from the phone reaches the phone without the Mac. Every pull request is built by the Xcode Cloud Check workflow before merging. Later: a public TestFlight link for the portfolio.
 
 ### 2. Lock Screen Card push
 
