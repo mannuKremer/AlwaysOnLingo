@@ -70,7 +70,7 @@ One name per thing, used the same way in the UI, the code and this document.
 | Lock Screen Card | The full width designed card at the bottom of the Lock Screen and in the Dynamic Island. Technically a Live Activity | `LockScreenCardActivity`, `LockScreenCardAttributes`, `LockScreenCardController` |
 | Settings | Track, level, only favorites and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
 | Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
-| Category | The topic of a concept (food, verbs, psychometric). One per concept for now | `Concept.category`, `CategoryIcon` |
+| Category | The topic of a concept (food, verbs, animals, work, money, technology, psychometric, ...). One per concept for now; every category needs an icon in `CategoryIcon` | `Concept.category`, `CategoryIcon` |
 | Word detail | The full screen for one word: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted, all languages on demand, a star | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
 | Search | The search field of the word list. Looks in the word, the translation and the transliteration, in every level of the track, ignoring case and accents | `WordSearch` |
 | Favorites | Words the user starred, per concept. With Only favorites on, the list, the Word Widget and the Lock Screen Card rotate through them in every level; with none in the track, the level is used | `Favorites` (app), `SharedSettings.favorites` |
@@ -96,11 +96,11 @@ Rules:
 How content flows:
 
 1. Supabase (Postgres, RLS on) is the source of truth.
-2. The content pipeline writes to it: `add` for TSV batches in `content-pipeline/data/`, `import-pairs` for bilingual CSV lists in `content-pipeline/data/imports/`.
+2. The content pipeline writes to it: `add` for TSV batches in `content-pipeline/data/`, `import-pairs` for bilingual CSV lists in `content-pipeline/data/imports/`. `add` never overwrites: for an id that already exists it adds only the missing languages, and then the concept takes the file's level and category; a concept that already has every language in the file is left untouched.
 3. `publish` builds a file from approved forms only and uploads an immutable `concepts/v<N>.json` (cached a year) and a small `manifest.json` (cached 60 seconds) to a public Storage bucket behind the CDN. It skips when nothing changed.
 4. The app downloads newer versions itself. `npm run release` also refreshes the copy bundled in LingoCore, the offline fallback.
 
-Current content: 4394 concepts. About 500 everyday words in all four languages (100 basic, 200 intermediate, 200 advanced) and 3890 psychometric words in English and Hebrew only (category `psychometric`, level 3).
+Current content: about 5000 concepts. About 1600 everyday words in all four languages (about 300 basic, 900 intermediate, 400 advanced; the batch of October 14 was written by Claude and not yet reviewed by native speakers) and about 3400 psychometric words in English and Hebrew only (category `psychometric`, level 3). Words that were on both lists live once: the psychometric concept was completed with Italian and Russian and took the everyday level and category.
 
 ---
 

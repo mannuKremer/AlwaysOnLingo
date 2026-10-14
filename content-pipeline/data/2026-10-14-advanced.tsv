@@ -1,0 +1,206 @@
+# 203 advanced (level 3) concepts in Hebrew, English, Italian and Russian, written by Claude, not yet reviewed by native speakers.
+# Ids that already exist (words from the psychometric list) are completed with the missing languages and take this file's level and category.
+id	level	category	en	he	it	ru	ru.translit.en
+abstract	3	advanced	abstract	מופשט	astratto	абстрактный	abstraktnyy
+accurate	3	advanced	accurate	מדויק	preciso	точный	tochnyy
+adequate	3	advanced	adequate	הולם	adeguato	адекватный	adekvatnyy
+affluent	3	advanced	affluent	אמיד	benestante	состоятельный	sostoyatel'nyy
+aggressive	3	advanced	aggressive	תוקפני	aggressivo	агрессивный	agressivnyy
+alienation	3	advanced	alienation	ניכור	alienazione	отчуждение	otchuzhdeniye
+allegation	3	advanced	allegation	האשמה	accusa	обвинение	obvineniye
+alliance	3	advanced	alliance	ברית	alleanza	союз	soyuz
+ambiguity	3	advanced	ambiguity	עמימות	ambiguità	двусмысленность	dvusmyslennost'
+amendment	3	advanced	amendment	תיקון לחוק	emendamento	поправка	popravka
+apprehensive	3	advanced	apprehensive	חושש	apprensivo	встревоженный	vstrevozhennyy
+assertive	3	advanced	assertive	אסרטיבי	assertivo	напористый	naporistyy
+autonomy	3	advanced	autonomy	אוטונומיה	autonomia	автономия	avtonomiya
+bias	3	advanced	bias	הטיה	distorsione	предвзятость	predvzyatost'
+bureaucracy	3	advanced	bureaucracy	בירוקרטיה	burocrazia	бюрократия	byurokratiya
+burden	3	advanced	burden	נטל	fardello	бремя	bremya
+coalition	3	advanced	coalition	קואליציה	coalizione	коалиция	koalitsiya
+cognitive	3	advanced	cognitive	קוגניטיבי	cognitivo	когнитивный	kognitivnyy
+collapse_n	3	advanced	collapse	קריסה	crollo	крах	krakh
+commitment	3	advanced	commitment	מחויבות	impegno	обязательство	obyazatel'stvo
+competence	3	advanced	competence	כשירות	competenza	компетентность	kompetentnost'
+complexity	3	advanced	complexity	מורכבות	complessità	сложность	slozhnost'
+comprehensive	3	advanced	comprehensive	מקיף	completo	всесторонний	vsestoronniy
+concise	3	advanced	concise	תמציתי	conciso	краткий	kratkiy
+conflict	3	advanced	conflict	סכסוך	conflitto	конфликт	konflikt
+conscience	3	advanced	conscience	מצפון	coscienza	совесть	sovest'
+consistent	3	advanced	consistent	עקבי	costante	последовательный	posledovatel'nyy
+constraint	3	advanced	constraint	אילוץ	vincolo	ограничение	ogranicheniye
+controversial	3	advanced	controversial	שנוי במחלוקת	controverso	спорный	spornyy
+corruption	3	advanced	corruption	שחיתות	corruzione	коррупция	korruptsiya
+crucial	3	advanced	crucial	מכריע	cruciale	решающий	reshayushchiy
+debate	3	advanced	debate	דיון	dibattito	дебаты	debaty
+deficit	3	advanced	deficit	גירעון	deficit	дефицит	defitsit
+dedication	3	advanced	dedication	מסירות	dedizione	преданность	predannost'
+democracy	3	advanced	democracy	דמוקרטיה	democrazia	демократия	demokratiya
+dependency	3	advanced	dependency	תלות	dipendenza	зависимость	zavisimost'
+desperate	3	advanced	desperate	נואש	disperato	отчаянный	otchayannyy
+devastating	3	advanced	devastating	הרסני	devastante	разрушительный	razrushitel'nyy
+dignity	3	advanced	dignity	כבוד האדם	dignità	достоинство	dostoinstvo
+discipline	3	advanced	discipline	משמעת	disciplina	дисциплина	distsiplina
+discrimination	3	advanced	discrimination	אפליה	discriminazione	дискриминация	diskriminatsiya
+distinction	3	advanced	distinction	הבחנה	distinzione	различие	razlichiye
+dominant	3	advanced	dominant	דומיננטי	dominante	доминирующий	dominiruyushchiy
+dynamic	3	advanced	dynamic	דינמי	dinamico	динамичный	dinamichnyy
+efficient	3	advanced	efficient	יעיל	efficiente	эффективный	effektivnyy
+emotional	3	advanced	emotional	רגשי	emotivo	эмоциональный	emotsional'nyy
+empirical	3	advanced	empirical	אמפירי	empirico	эмпирический	empiricheskiy
+entrepreneur	3	advanced	entrepreneur	יזם	imprenditore	предприниматель	predprinimatel'
+equality	3	advanced	equality	שוויון	uguaglianza	равенство	ravenstvo
+equivalent	3	advanced	equivalent	שווה ערך	equivalente	эквивалентный	ekvivalentnyy
+ethical	3	advanced	ethical	אתי	etico	этичный	etichnyy
+evidence	3	advanced	evidence	ראיה	prova	доказательство	dokazatel'stvo
+evolution	3	advanced	evolution	אבולוציה	evoluzione	эволюция	evolyutsiya
+exaggeration	3	advanced	exaggeration	הגזמה	esagerazione	преувеличение	preuvelicheniye
+exception	3	advanced	exception	חריג	eccezione	исключение	isklyucheniye
+excessive	3	advanced	excessive	מופרז	eccessivo	чрезмерный	chrezmernyy
+exclusive	3	advanced	exclusive	בלעדי	esclusivo	эксклюзивный	eksklyuzivnyy
+fascinating	3	advanced	fascinating	מרתק	affascinante	увлекательный	uvlekatel'nyy
+flexible	3	advanced	flexible	גמיש	flessibile	гибкий	gibkiy
+fragile	3	advanced	fragile	שביר	fragile	хрупкий	khrupkiy
+framework	3	advanced	framework	מסגרת	quadro	рамки	ramki
+fundamental	3	advanced	fundamental	יסודי	fondamentale	фундаментальный	fundamental'nyy
+globalization	3	advanced	globalization	גלובליזציה	globalizzazione	глобализация	globalizatsiya
+guilt	3	advanced	guilt	אשמה	colpa	вина	vina
+harmony	3	advanced	harmony	הרמוניה	armonia	гармония	garmoniya
+hesitation	3	advanced	hesitation	היסוס	esitazione	колебание	kolebaniye
+humiliation	3	advanced	humiliation	השפלה	umiliazione	унижение	unizheniye
+identity	3	advanced	identity	זהות	identità	идентичность	identichnost'
+ignorance	3	advanced	ignorance	בורות	ignoranza	невежество	nevezhestvo
+implementation	3	advanced	implementation	יישום	attuazione	реализация	realizatsiya
+inclination	3	advanced	inclination	נטייה	inclinazione	склонность	sklonnost'
+independence	3	advanced	independence	עצמאות	indipendenza	независимость	nezavisimost'
+inequality	3	advanced	inequality	אי שוויון	disuguaglianza	неравенство	neravenstvo
+influence	3	advanced	influence	השפעה	influenza	влияние	vliyaniye
+infrastructure	3	advanced	infrastructure	תשתית	infrastruttura	инфраструктура	infrastruktura
+initiative	3	advanced	initiative	יוזמה	iniziativa	инициатива	initsiativa
+innovation	3	advanced	innovation	חדשנות	innovazione	инновация	innovatsiya
+inspiration	3	advanced	inspiration	השראה	ispirazione	вдохновение	vdokhnoveniye
+instinct	3	advanced	instinct	אינסטינקט	istinto	инстинкт	instinkt
+intention	3	advanced	intention	כוונה	intenzione	намерение	namereniye
+interpretation	3	advanced	interpretation	פרשנות	interpretazione	интерпретация	interpretatsiya
+intervention	3	advanced	intervention	התערבות	intervento	вмешательство	vmeshatel'stvo
+investigation	3	advanced	investigation	חקירה	indagine	расследование	rassledovaniye
+isolation	3	advanced	isolation	בידוד	isolamento	изоляция	izolyatsiya
+legitimate	3	advanced	legitimate	לגיטימי	legittimo	законный	zakonnyy
+loyalty	3	advanced	loyalty	נאמנות	lealtà	верность	vernost'
+manipulation	3	advanced	manipulation	מניפולציה	manipolazione	манипуляция	manipulyatsiya
+maturity	3	advanced	maturity	בגרות	maturità	зрелость	zrelost'
+mentality	3	advanced	mentality	מנטליות	mentalità	менталитет	mentalitet
+migration	3	advanced	migration	הגירה	migrazione	миграция	migratsiya
+minority	3	advanced	minority	מיעוט	minoranza	меньшинство	men'shinstvo
+modest	3	advanced	modest	צנוע	modesto	скромный	skromnyy
+moral_adj	3	advanced	moral	מוסרי	morale	моральный	moral'nyy
+motivation	3	advanced	motivation	מוטיבציה	motivazione	мотивация	motivatsiya
+mutual	3	advanced	mutual	הדדי	reciproco	взаимный	vzaimnyy
+narrative	3	advanced	narrative	נרטיב	narrazione	повествование	povestvovaniye
+neutral	3	advanced	neutral	ניטרלי	neutrale	нейтральный	neytral'nyy
+objective	3	advanced	objective	אובייקטיבי	oggettivo	объективный	ob"yektivnyy
+obsession	3	advanced	obsession	אובססיה	ossessione	одержимость	oderzhimost'
+offensive	3	advanced	offensive	פוגעני	offensivo	оскорбительный	oskorbitel'nyy
+opportunity	3	advanced	opportunity	הזדמנות	opportunità	возможность	vozmozhnost'
+oppression	3	advanced	oppression	דיכוי	oppressione	угнетение	ugneteniye
+optimism	3	advanced	optimism	אופטימיות	ottimismo	оптимизм	optimizm
+overwhelming	3	advanced	overwhelming	מציף	travolgente	ошеломляющий	oshelomlyayushchiy
+participation	3	advanced	participation	השתתפות	partecipazione	участие	uchastiye
+passion	3	advanced	passion	תשוקה	passione	страсть	strast'
+persistence	3	advanced	persistence	התמדה	perseveranza	настойчивость	nastoychivost'
+philosophy	3	advanced	philosophy	פילוסופיה	filosofia	философия	filosofiya
+potential_n	3	advanced	potential	פוטנציאל	potenziale	потенциал	potentsial
+poverty	3	advanced	poverty	עוני	povertà	бедность	bednost'
+preference	3	advanced	preference	העדפה	preferenza	предпочтение	predpochteniye
+priority	3	advanced	priority	עדיפות	priorità	приоритет	prioritet
+procedure	3	advanced	procedure	נוהל	procedura	процедура	protsedura
+progress	3	advanced	progress	התקדמות	progresso	прогресс	progress
+propaganda	3	advanced	propaganda	תעמולה	propaganda	пропаганда	propaganda
+proportion	3	advanced	proportion	פרופורציה	proporzione	пропорция	proportsiya
+psychology	3	advanced	psychology	פסיכולוגיה	psicologia	психология	psikhologiya
+punishment	3	advanced	punishment	עונש	punizione	наказание	nakazaniye
+radical	3	advanced	radical	קיצוני	radicale	радикальный	radikal'nyy
+rational	3	advanced	rational	רציונלי	razionale	рациональный	ratsional'nyy
+recession	3	advanced	recession	מיתון	recessione	рецессия	retsessiya
+recovery	3	advanced	recovery	החלמה	guarigione	выздоровление	vyzdorovleniye
+reform	3	advanced	reform	רפורמה	riforma	реформа	reforma
+refugee	3	advanced	refugee	פליט	rifugiato	беженец	bezhenets
+regulation	3	advanced	regulation	רגולציה	regolamento	регулирование	regulirovaniye
+rejection	3	advanced	rejection	דחייה	rifiuto	отказ	otkaz
+reliable	3	advanced	reliable	אמין	affidabile	надёжный	nadyozhnyy
+reluctant	3	advanced	reluctant	מהסס	riluttante	неохотный	neokhotnyy
+remarkable	3	advanced	remarkable	יוצא מן הכלל	notevole	замечательный	zamechatel'nyy
+reputation	3	advanced	reputation	מוניטין	reputazione	репутация	reputatsiya
+resistance	3	advanced	resistance	התנגדות	resistenza	сопротивление	soprotivleniye
+resource	3	advanced	resource	משאב	risorsa	ресурс	resurs
+revenge	3	advanced	revenge	נקמה	vendetta	месть	mest'
+revolution	3	advanced	revolution	מהפכה	rivoluzione	революция	revolyutsiya
+ridiculous	3	advanced	ridiculous	מגוחך	ridicolo	нелепый	nelepyy
+scandal	3	advanced	scandal	שערורייה	scandalo	скандал	skandal
+scenario	3	advanced	scenario	תרחיש	scenario	сценарий	stsenariy
+self_confidence	3	advanced	self confidence	ביטחון עצמי	autostima	уверенность в себе	uverennost' v sebe
+sensitive	3	advanced	sensitive	רגיש	sensibile	чувствительный	chuvstvitel'nyy
+significant	3	advanced	significant	משמעותי	significativo	значительный	znachitel'nyy
+stability	3	advanced	stability	יציבות	stabilità	стабильность	stabil'nost'
+statistics	3	advanced	statistics	סטטיסטיקה	statistica	статистика	statistika
+suffering	3	advanced	suffering	סבל	sofferenza	страдание	stradaniye
+supervision	3	advanced	supervision	פיקוח	supervisione	надзор	nadzor
+surveillance	3	advanced	surveillance	מעקב	sorveglianza	наблюдение	nablyudeniye
+suspicion	3	advanced	suspicion	חשד	sospetto	подозрение	podozreniye
+symbol	3	advanced	symbol	סמל	simbolo	символ	simvol
+sympathy	3	advanced	sympathy	אהדה	simpatia	сочувствие	sochuvstviye
+temptation	3	advanced	temptation	פיתוי	tentazione	искушение	iskusheniye
+tension	3	advanced	tension	מתח	tensione	напряжение	napryazheniye
+theory	3	advanced	theory	תאוריה	teoria	теория	teoriya
+tolerance	3	advanced	tolerance	סובלנות	tolleranza	терпимость	terpimost'
+transformation	3	advanced	transformation	טרנספורמציה	trasformazione	преобразование	preobrazovaniye
+transition	3	advanced	transition	מעבר	transizione	переход	perekhod
+trend	3	advanced	trend	מגמה	tendenza	тенденция	tendentsiya
+uncertainty	3	advanced	uncertainty	אי ודאות	incertezza	неопределённость	neopredelyonnost'
+unique	3	advanced	unique	ייחודי	unico	уникальный	unikal'nyy
+urgent	3	advanced	urgent	דחוף	urgente	срочный	srochnyy
+valid	3	advanced	valid	תקף	valido	действительный	deystvitel'nyy
+variety	3	advanced	variety	מגוון	varietà	разнообразие	raznoobraziye
+violence	3	advanced	violence	אלימות	violenza	насилие	nasiliye
+virtue	3	advanced	virtue	מידה טובה	virtù	добродетель	dobrodetel'
+welfare	3	advanced	welfare	רווחה	benessere	благосостояние	blagosostoyaniye
+wisdom	3	advanced	wisdom	חוכמה	saggezza	мудрость	mudrost'
+witness	3	advanced	witness	עד	testimone	свидетель	svidetel'
+to_accomplish	3	advanced	to accomplish	להשיג	realizzare	осуществлять	osushchestvlyat'
+to_analyze	3	advanced	to analyze	לנתח	analizzare	анализировать	analizirovat'
+to_assume	3	advanced	to assume	להניח	presumere	предполагать	predpolagat'
+to_clarify	3	advanced	to clarify	להבהיר	chiarire	прояснять	proyasnyat'
+to_contribute	3	advanced	to contribute	לתרום	contribuire	вносить вклад	vnosit' vklad
+to_criticize	3	advanced	to criticize	למתוח ביקורת	criticare	критиковать	kritikovat'
+to_distinguish	3	advanced	to distinguish	להבחין	distinguere	различать	razlichat'
+to_dominate	3	advanced	to dominate	לשלוט	dominare	доминировать	dominirovat'
+to_eliminate	3	advanced	to eliminate	לבטל	eliminare	устранять	ustranyat'
+to_emerge	3	advanced	to emerge	לצוץ	emergere	возникать	voznikat'
+to_encourage	3	advanced	to encourage	לעודד	incoraggiare	поощрять	pooshchryat'
+to_establish	3	advanced	to establish	להקים	stabilire	устанавливать	ustanavlivat'
+to_expand	3	advanced	to expand	להרחיב	espandere	расширять	rasshiryat'
+to_exploit	3	advanced	to exploit	לנצל	sfruttare	эксплуатировать	ekspluatirovat'
+to_generate	3	advanced	to generate	לייצר	generare	генерировать	generirovat'
+to_ignore	3	advanced	to ignore	להתעלם	ignorare	игнорировать	ignorirovat'
+to_illustrate	3	advanced	to illustrate	להמחיש	illustrare	иллюстрировать	illyustrirovat'
+to_integrate	3	advanced	to integrate	לשלב	integrare	интегрировать	integrirovat'
+to_interfere	3	advanced	to interfere	להתערב	interferire	вмешиваться	vmeshivat'sya
+to_interpret	3	advanced	to interpret	לפרש	interpretare	интерпретировать	interpretirovat'
+to_investigate	3	advanced	to investigate	לחקור	indagare	расследовать	rassledovat'
+to_maintain	3	advanced	to maintain	לשמר	mantenere	сохранять	sokhranyat'
+to_negotiate	3	advanced	to negotiate	לנהל משא ומתן	negoziare	вести переговоры	vesti peregovory
+to_overcome	3	advanced	to overcome	להתגבר	superare	преодолевать	preodolevat'
+to_predict	3	advanced	to predict	לחזות	prevedere	предсказывать	predskazyvat'
+to_prioritize	3	advanced	to prioritize	לתעדף	dare priorità	расставлять приоритеты	rasstavlyat' prioritety
+to_reinforce	3	advanced	to reinforce	לחזק	rafforzare	укреплять	ukreplyat'
+to_reject	3	advanced	to reject	לדחות	respingere	отвергать	otvergat'
+to_resign	3	advanced	to resign	להתפטר	dimettersi	уходить в отставку	ukhodit' v otstavku
+to_restore	3	advanced	to restore	לשחזר	ripristinare	восстанавливать	vosstanavlivat'
+to_simplify	3	advanced	to simplify	לפשט	semplificare	упрощать	uproshchat'
+to_stimulate	3	advanced	to stimulate	לעורר	stimolare	стимулировать	stimulirovat'
+to_summarize	3	advanced	to summarize	לסכם	riassumere	подводить итог	podvodit' itog
+to_suppress	3	advanced	to suppress	לדכא	reprimere	подавлять	podavlyat'
+to_tolerate	3	advanced	to tolerate	לסבול	tollerare	терпеть	terpet'
+to_transform	3	advanced	to transform	להפוך	trasformare	преобразовывать	preobrazovyvat'
+to_verify	3	advanced	to verify	לאמת	verificare	подтверждать	podtverzhdat'
+to_withdraw	3	advanced	to withdraw	לסגת	ritirarsi	отступать	otstupat'
