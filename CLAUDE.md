@@ -79,6 +79,7 @@ One name per thing, used the same way in the UI, the code and this document.
 | Favorites | Words the user starred, per concept. With Only favorites on, the list, the Word Widget and the Lock Screen Card rotate through them in every level; with none in the track, the level is used | `Favorites` (app), `SharedSettings.favorites` |
 | Content sync | The app checks the CDN manifest when it opens and in background refresh, downloads a newer version, verifies it and stores it in the App Group. The widget only reads it. The bundled file is the fallback, and the newer of the two wins | `ContentSync`, `ContentCache`, `ContentUpdater`, `ContentManifest` |
 | App variants | Two apps side by side on one phone. Dev (Debug, run from Xcode): Lingo Dev, orange icon, its own bundle ids, App Group and link scheme. Production (Release, Archive, TestFlight, App Store): AlwaysOnLingo. Each has its own settings, favorites and widgets | build settings `APP_GROUP_ID`, `LINGO_URL_SCHEME`; Info.plist keys `LingoAppGroupID`, `LingoURLScheme`; `AppIconDev` |
+| Create | The tab where the user writes an intent or pastes a text and gets words for it from the packs service: green seal for a word from the catalog, orange sparkles for a word the model generated. Shown only when a service address is set: today only in the Dev app, against the service running on the Mac | `CreateView`, `PacksClient`; build setting `PACKS_BASE_URL`, Info.plist key `LingoPacksURL` |
 | Content pipeline | The Node and TypeScript tools that write content to Supabase and publish it to the CDN | `content-pipeline/` |
 
 Rules:
@@ -125,6 +126,7 @@ One repository, several places where code runs. A repository is where code lives
 iPhone app:
 - Words tab: the list of the current rotation, with search and swipe to star.
 - Word detail: card, Listen (built in iOS voices, offline), category pages, all languages, star.
+- Create tab (Dev app only for now): text in, words out, through `POST /suggest`. Nothing is saved yet.
 - Settings tab: Learn, Translate to, Level, Only favorites, Change every; Lock Screen Card switch; Content (version, words in this track, words in all languages, check for new words); background update log.
 
 Surfaces:
@@ -144,7 +146,7 @@ Backend and automation:
 - `supabase/` config and migrations
 - `.github/workflows/` CI, publishing and release tags
 - `README.md` the public face of the repo: what it is, architecture, how to run
-- `services/packs/` the packs service (Python, FastAPI, uv): `POST /suggest` turns text into words, matched against the catalog; tests with pytest and a fake model
+- `services/packs/` the packs service (Python, FastAPI, uv): `POST /suggest` turns text into words, matched against the catalog; tests with pytest and a fake model; `run.py` starts it on port 8001 for the Dev app
 - Planned: `web/` (web app for active practice), `android/`
 
 ---
@@ -235,7 +237,11 @@ Needs: the packs service (`services/packs`) calling the Claude API, tables `pack
 
 First version, for Mannu only and without accounts: one text field in the app (intent or pasted text), one pack of a few dozen words rotating on the Lock Screen, exact matching, generation for the rest.
 
-Step 1, done: `services/packs` with `POST /suggest` (model suggestions as structured output, exact catalog matching by target form and English base form, verified or generated per word, nothing stored). Next: run it with a real Gemini key, LangSmith tracing, a first eval set, then deploy and the text field in the app.
+Step 1, done: `services/packs` with `POST /suggest` (model suggestions as structured output, exact catalog matching by target form and English base form, verified or generated per word, nothing stored). Step 2, done: it runs with a real Gemini key (`gemini-flash-lite-latest`; the full Flash model often answered 503 on the free tier), a model or catalog failure is a clear 503, and the Create tab in the Dev app calls it on the Mac.
+
+Running it for the Dev app: start `services/packs/run.py` (PyCharm or `uv run python run.py`), which listens on the whole local network on port 8001. The Dev build points to `http://<Mac local host name>.local:8001` (build setting `PACKS_BASE_URL`, Debug only; `NSAllowsLocalNetworking` lets plain http reach it). The iPhone and the Mac must be on the same Wi‑Fi, without a VPN. If the Mac answers on `localhost` but the iPhone times out, the macOS firewall is blocking Python: allow it in System Settings, Network, Firewall, Options.
+
+Next: match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), LangSmith tracing, a first eval set, then deploy the service so the Create tab can reach the production app, and save a result as a pack that rotates on the Lock Screen.
 
 ### 3. Agentic AI, practiced on this product
 

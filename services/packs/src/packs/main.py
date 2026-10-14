@@ -24,7 +24,11 @@ async def get_catalog(settings: Annotated[Settings, Depends(get_settings)]) -> C
     global _catalog_source
     if _catalog_source is None:
         _catalog_source = CatalogSource(settings.catalog_base_url, settings.catalog_ttl_seconds)
-    return await _catalog_source.get()
+    try:
+        return await _catalog_source.get()
+    except Exception as error:
+        # The catalog is required to verify words; without it, ask the client to try again later.
+        raise HTTPException(503, f"Word catalog unavailable: {type(error).__name__}") from error
 
 
 def get_suggester(settings: Annotated[Settings, Depends(get_settings)]) -> Suggester:
@@ -72,7 +76,11 @@ async def suggest(
         request.level,
         request.count,
     )
-    candidates = await suggester.suggest(prompt)
+    try:
+        candidates = await suggester.suggest(prompt)
+    except Exception as error:
+        # The model provider is busy or failed: a 503 tells the client it may retry, unlike a 500.
+        raise HTTPException(503, f"Language model unavailable ({suggester.model_name}): {error}") from error
 
     words: list[SuggestedWord] = []
     seen: set[str] = set()

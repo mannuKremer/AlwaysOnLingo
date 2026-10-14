@@ -17,10 +17,12 @@ Nothing is stored yet. Saving packs, jobs for long requests, tracing with LangSm
 cd services/packs
 cp .env.example .env        # then fill in GEMINI_API_KEY
 uv sync
-uv run uvicorn packs.main:app --reload
+uv run python run.py         # or in PyCharm: right click run.py, then Run or Debug
 ```
 
-Open http://127.0.0.1:8000/docs to try `/suggest` from the browser.
+Open http://127.0.0.1:8001/docs to try `/suggest` from the browser. In PyCharm, set the interpreter to `services/packs/.venv/bin/python` first.
+
+When the model provider is busy, `/suggest` answers 503 with the reason, so clients know they may retry. To try a lighter model, change `GEMINI_MODEL` in `.env` and restart.
 
 ## Test
 

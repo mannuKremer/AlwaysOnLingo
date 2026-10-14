@@ -42,7 +42,7 @@ struct ContentView: View {
     }
 
     private enum Tab: Hashable {
-        case words, settings
+        case words, create, settings
     }
 
     @State private var tab: Tab = .words
@@ -53,6 +53,12 @@ struct ContentView: View {
             wordsTab
                 .tabItem { Label("Words", systemImage: "text.book.closed") }
                 .tag(Tab.words)
+            // Shown only where a packs service is configured (Dev today, until it is deployed).
+            if PacksClient.baseURL != nil {
+                CreateView(track: track, level: level)
+                    .tabItem { Label("Create", systemImage: "sparkles") }
+                    .tag(Tab.create)
+            }
             settingsTab
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(Tab.settings)
