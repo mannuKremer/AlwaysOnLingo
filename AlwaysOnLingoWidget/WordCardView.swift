@@ -139,6 +139,14 @@ enum CategoryIcon {
         case "psychometric": return "pencil.and.list.clipboard"
         case "work": return "briefcase.fill"
         case "health": return "cross.case.fill"
+        case "animals": return "pawprint.fill"
+        case "education": return "book.fill"
+        case "technology": return "laptopcomputer"
+        case "sport": return "figure.run"
+        case "money": return "banknote.fill"
+        case "shopping": return "cart.fill"
+        case "society": return "building.columns.fill"
+        case "culture": return "theatermasks.fill"
         default: return "text.bubble.fill"
         }
     }

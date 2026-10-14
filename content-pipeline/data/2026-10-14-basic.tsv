@@ -1,0 +1,202 @@
+# 199 basic (level 1) concepts in Hebrew, English, Italian and Russian, written by Claude, not yet reviewed by native speakers.
+# Ids that already exist (words from the psychometric list) are completed with the missing languages and take this file's level and category.
+id	level	category	en	he	it	ru	ru.translit.en
+zero	1	numbers	zero	אפס	zero	ноль	nol'
+eleven	1	numbers	eleven	אחת עשרה	undici	одиннадцать	odinnadtsat'
+twelve	1	numbers	twelve	שתים עשרה	dodici	двенадцать	dvenadtsat'
+twenty	1	numbers	twenty	עשרים	venti	двадцать	dvadtsat'
+thirty	1	numbers	thirty	שלושים	trenta	тридцать	tridtsat'
+hundred	1	numbers	hundred	מאה	cento	сто	sto
+thousand	1	numbers	thousand	אלף	mille	тысяча	tysyacha
+first	1	numbers	first	ראשון	primo	первый	pervyy
+half	1	numbers	half	חצי	metà	половина	polovina
+brown	1	colors	brown	חום	marrone	коричневый	korichnevyy
+pink	1	colors	pink	ורוד	rosa	розовый	rozovyy
+gray	1	colors	gray	אפור	grigio	серый	seryy
+purple	1	colors	purple	סגול	viola	фиолетовый	fioletovyy
+banana	1	food	banana	בננה	banana	банан	banan
+orange	1	food	orange	תפוז	arancia	апельсин	apel'sin
+tomato	1	food	tomato	עגבנייה	pomodoro	помидор	pomidor
+potato	1	food	potato	תפוח אדמה	patata	картофель	kartofel'
+onion	1	food	onion	בצל	cipolla	лук	luk
+carrot	1	food	carrot	גזר	carota	морковь	morkov'
+chicken	1	food	chicken	עוף	pollo	курица	kuritsa
+butter	1	food	butter	חמאה	burro	сливочное масло	slivochnoye maslo
+juice	1	food	juice	מיץ	succo	сок	sok
+beer	1	food	beer	בירה	birra	пиво	pivo
+cake	1	food	cake	עוגה	torta	торт	tort
+chocolate	1	food	chocolate	שוקולד	cioccolato	шоколад	shokolad
+ice_cream	1	food	ice cream	גלידה	gelato	мороженое	morozhenoye
+salad	1	food	salad	סלט	insalata	салат	salat
+sandwich	1	food	sandwich	כריך	panino	бутерброд	buterbrod
+pasta	1	food	pasta	פסטה	pasta	макароны	makarony
+honey	1	food	honey	דבש	miele	мёд	myod
+lemon	1	food	lemon	לימון	limone	лимон	limon
+grapes	1	food	grapes	ענבים	uva	виноград	vinograd
+strawberry	1	food	strawberry	תות	fragola	клубника	klubnika
+hungry	1	food	hungry	רעב	affamato	голодный	golodnyy
+sofa	1	home	sofa	ספה	divano	диван	divan
+closet	1	home	closet	ארון	armadio	шкаф	shkaf
+bedroom	1	home	bedroom	חדר שינה	camera da letto	спальня	spal'nya
+stairs	1	home	stairs	מדרגות	scale	лестница	lestnitsa
+shower	1	home	shower	מקלחת	doccia	душ	dush
+soap	1	home	soap	סבון	sapone	мыло	mylo
+toothbrush	1	home	toothbrush	מברשת שיניים	spazzolino	зубная щётка	zubnaya shchyotka
+refrigerator	1	home	refrigerator	מקרר	frigorifero	холодильник	kholodil'nik
+oven	1	home	oven	תנור	forno	духовка	dukhovka
+television	1	home	television	טלוויזיה	televisione	телевизор	televizor
+blanket	1	home	blanket	שמיכה	coperta	одеяло	odeyalo
+box	1	home	box	קופסה	scatola	коробка	korobka
+bag	1	home	bag	תיק	borsa	сумка	sumka
+glasses	1	home	glasses	משקפיים	occhiali	очки	ochki
+bottle	1	home	bottle	בקבוק	bottiglia	бутылка	butylka
+bank	1	city	bank	בנק	banca	банк	bank
+post_office	1	city	post office	דואר	ufficio postale	почта	pochta
+station	1	city	station	תחנה	stazione	станция	stantsiya
+church	1	city	church	כנסייה	chiesa	церковь	tserkov'
+museum	1	city	museum	מוזיאון	museo	музей	muzey
+cinema	1	city	cinema	קולנוע	cinema	кинотеатр	kinoteatr
+supermarket	1	city	supermarket	סופרמרקט	supermercato	супермаркет	supermarket
+square	1	city	square	כיכר	piazza	площадь	ploshchad'
+road	1	city	road	כביש	strada	дорога	doroga
+village	1	city	village	כפר	villaggio	деревня	derevnya
+police	1	city	police	משטרה	polizia	полиция	politsiya
+university	1	city	university	אוניברסיטה	università	университет	universitet
+zoo	1	city	zoo	גן חיות	zoo	зоопарк	zoopark
+bicycle	1	travel	bicycle	אופניים	bicicletta	велосипед	velosiped
+taxi	1	travel	taxi	מונית	taxi	такси	taksi
+airplane	1	travel	airplane	מטוס	aereo	самолёт	samolyot
+boat	1	travel	boat	סירה	barca	лодка	lodka
+son	1	people	son	בן	figlio	сын	syn
+daughter	1	people	daughter	בת	figlia	дочь	doch'
+husband	1	people	husband	בעל	marito	муж	muzh
+wife	1	people	wife	רעיה	moglie	жена	zhena
+grandmother	1	people	grandmother	סבתא	nonna	бабушка	babushka
+grandfather	1	people	grandfather	סבא	nonno	дедушка	dedushka
+baby	1	people	baby	תינוק	neonato	младенец	mladenets
+teacher	1	people	teacher	מורה	insegnante	учитель	uchitel'
+student	1	people	student	סטודנט	studente	студент	student
+parents	1	people	parents	הורים	genitori	родители	roditeli
+uncle	1	people	uncle	דוד	zio	дядя	dyadya
+aunt	1	people	aunt	דודה	zia	тётя	tyotya
+person	1	people	person	אדם	persona	человек	chelovek
+people	1	people	people	אנשים	gente	люди	lyudi
+waiter	1	people	waiter	מלצר	cameriere	официант	ofitsiant
+driver	1	people	driver	נהג	autista	водитель	voditel'
+foot	1	body	foot	כף רגל	piede	ступня	stupnya
+knee	1	body	knee	ברך	ginocchio	колено	koleno
+shoulder	1	body	shoulder	כתף	spalla	плечо	plecho
+stomach	1	body	stomach	בטן	pancia	живот	zhivot
+neck	1	body	neck	צוואר	collo	шея	sheya
+skin	1	body	skin	עור	pelle	кожа	kozha
+lips	1	body	lips	שפתיים	labbra	губы	guby
+blood	1	body	blood	דם	sangue	кровь	krov'
+bone	1	body	bone	עצם	osso	кость	kost'
+body	1	body	body	גוף	corpo	тело	telo
+pants	1	clothes	pants	מכנסיים	pantaloni	брюки	bryuki
+skirt	1	clothes	skirt	חצאית	gonna	юбка	yubka
+socks	1	clothes	socks	גרביים	calzini	носки	noski
+jacket	1	clothes	jacket	ז'קט	giacca	куртка	kurtka
+sweater	1	clothes	sweater	סוודר	maglione	свитер	sviter
+t_shirt	1	clothes	T shirt	חולצת טי	maglietta	футболка	futbolka
+belt	1	clothes	belt	חגורה	cintura	ремень	remen'
+boots	1	clothes	boots	מגפיים	stivali	сапоги	sapogi
+scarf	1	clothes	scarf	צעיף	sciarpa	шарф	sharf
+gloves	1	clothes	gloves	כפפות	guanti	перчатки	perchatki
+pocket	1	clothes	pocket	כיס	tasca	карман	karman
+ring	1	clothes	ring	טבעת	anello	кольцо	kol'tso
+wristwatch	1	clothes	watch	שעון יד	orologio da polso	наручные часы	naruchnyye chasy
+cow	1	animals	cow	פרה	mucca	корова	korova
+sheep	1	animals	sheep	כבשה	pecora	овца	ovtsa
+pig	1	animals	pig	חזיר	maiale	свинья	svin'ya
+mouse	1	animals	mouse	עכבר	topo	мышь	mysh'
+rabbit	1	animals	rabbit	ארנב	coniglio	кролик	krolik
+lion	1	animals	lion	אריה	leone	лев	lev
+bear	1	animals	bear	דוב	orso	медведь	medved'
+monkey	1	animals	monkey	קוף	scimmia	обезьяна	obez'yana
+elephant	1	animals	elephant	פיל	elefante	слон	slon
+snake	1	animals	snake	נחש	serpente	змея	zmeya
+butterfly	1	animals	butterfly	פרפר	farfalla	бабочка	babochka
+duck	1	animals	duck	ברווז	anatra	утка	utka
+animal	1	animals	animal	חיה	animale	животное	zhivotnoye
+grass	1	nature	grass	דשא	erba	трава	trava
+leaf	1	nature	leaf	עלה	foglia	лист	list
+sand	1	nature	sand	חול	sabbia	песок	pesok
+desert	1	nature	desert	מדבר	deserto	пустыня	pustynya
+fire	1	nature	fire	אש	fuoco	огонь	ogon'
+ice	1	nature	ice	קרח	ghiaccio	лёд	lyod
+plant	1	nature	plant	צמח	pianta	растение	rasteniye
+weather	1	sky	weather	מזג אוויר	meteo	погода	pogoda
+storm	1	sky	storm	סערה	tempesta	буря	burya
+rainbow	1	sky	rainbow	קשת בענן	arcobaleno	радуга	raduga
+monday	1	time	Monday	יום שני	lunedì	понедельник	ponedel'nik
+tuesday	1	time	Tuesday	יום שלישי	martedì	вторник	vtornik
+wednesday	1	time	Wednesday	יום רביעי	mercoledì	среда	sreda
+thursday	1	time	Thursday	יום חמישי	giovedì	четверг	chetverg
+friday	1	time	Friday	יום שישי	venerdì	пятница	pyatnitsa
+saturday	1	time	Saturday	שבת	sabato	суббота	subbota
+sunday	1	time	Sunday	יום ראשון	domenica	воскресенье	voskresen'ye
+noon	1	time	noon	צהריים	mezzogiorno	полдень	polden'
+later	1	time	later	מאוחר יותר	più tardi	позже	pozzhe
+soon	1	time	soon	בקרוב	presto	скоро	skoro
+late	1	time	late	מאוחר	tardi	поздно	pozdno
+to_come	1	verbs	to come	לבוא	venire	приходить	prikhodit'
+to_give	1	verbs	to give	לתת	dare	давать	davat'
+to_take	1	verbs	to take	לקחת	prendere	брать	brat'
+to_say	1	verbs	to say	להגיד	dire	сказать	skazat'
+to_make	1	verbs	to make	לעשות	fare	делать	delat'
+to_sit	1	verbs	to sit	לשבת	sedere	сидеть	sidet'
+to_stand	1	verbs	to stand	לעמוד	stare in piedi	стоять	stoyat'
+to_walk	1	verbs	to walk	ללכת ברגל	camminare	ходить пешком	khodit' peshkom
+to_fly	1	verbs	to fly	לעוף	volare	летать	letat'
+to_drive	1	verbs	to drive	לנהוג	guidare	водить машину	vodit' mashinu
+to_watch	1	verbs	to watch	לצפות	guardare	смотреть	smotret'
+to_hear	1	verbs	to hear	לשמוע	sentire	слышать	slyshat'
+to_put	1	verbs	to put	לשים	mettere	класть	klast'
+to_bring	1	verbs	to bring	להביא	portare	приносить	prinosit'
+to_show	1	verbs	to show	להראות	mostrare	показывать	pokazyvat'
+to_stop	1	verbs	to stop	לעצור	fermarsi	останавливаться	ostanavlivat'sya
+to_finish	1	verbs	to finish	לסיים	finire	заканчивать	zakanchivat'
+to_win	1	verbs	to win	לנצח	vincere	побеждать	pobezhdat'
+to_fall	1	verbs	to fall	ליפול	cadere	падать	padat'
+to_jump	1	verbs	to jump	לקפוץ	saltare	прыгать	prygat'
+to_draw	1	verbs	to draw	לצייר	disegnare	рисовать	risovat'
+to_clean	1	verbs	to clean	לנקות	pulire	убирать	ubirat'
+to_wake_up	1	verbs	to wake up	להתעורר	svegliarsi	просыпаться	prosypat'sya
+to_get_dressed	1	verbs	to get dressed	להתלבש	vestirsi	одеваться	odevat'sya
+to_smile	1	verbs	to smile	לחייך	sorridere	улыбаться	ulybat'sya
+to_count	1	verbs	to count	לספור	contare	считать	schitat'
+to_meet	1	verbs	to meet	לפגוש	incontrare	встречать	vstrechat'
+to_visit	1	verbs	to visit	לבקר	visitare	посещать	poseshchat'
+to_rest	1	verbs	to rest	לנוח	riposare	отдыхать	otdykhat'
+to_arrive	1	verbs	to arrive	להגיע	arrivare	приезжать	priyezzhat'
+to_return	1	verbs	to return	לחזור	tornare	возвращаться	vozvrashchat'sya
+to_enter	1	verbs	to enter	להיכנס	entrare	входить	vkhodit'
+to_go_out	1	verbs	to go out	לצאת	uscire	выходить	vykhodit'
+to_build	1	verbs	to build	לבנות	costruire	строить	stroit'
+to_break	1	verbs	to break	לשבור	rompere	ломать	lomat'
+to_fix	1	verbs	to fix	לתקן	riparare	чинить	chinit'
+to_cut	1	verbs	to cut	לחתוך	tagliare	резать	rezat'
+long	1	adjectives	long	ארוך	lungo	длинный	dlinnyy
+short	1	adjectives	short	קצר	corto	короткий	korotkiy
+heavy	1	adjectives	heavy	כבד	pesante	тяжёлый	tyazhyolyy
+wet	1	adjectives	wet	רטוב	bagnato	мокрый	mokryy
+dry	1	adjectives	dry	יבש	secco	сухой	sukhoy
+sweet	1	adjectives	sweet	מתוק	dolce	сладкий	sladkiy
+soft	1	adjectives	soft	רך	morbido	мягкий	myagkiy
+correct	1	adjectives	correct	נכון	giusto	правильный	pravil'nyy
+wrong	1	adjectives	wrong	שגוי	sbagliato	неправильный	nepravil'nyy
+ready	1	adjectives	ready	מוכן	pronto	готовый	gotovyy
+sick	1	adjectives	sick	חולה	malato	больной	bol'noy
+healthy	1	adjectives	healthy	בריא	sano	здоровый	zdorovyy
+different	1	adjectives	different	שונה	differente	разный	raznyy
+kind	1	adjectives	kind	אדיב	gentile	добрый	dobryy
+smart	1	adjectives	smart	חכם	intelligente	умный	umnyy
+how	1	questions	how	איך	come	как	kak
+which	1	questions	which	איזה	quale	какой	kakoy
+good_evening	1	greetings	good evening	ערב טוב	buonasera	добрый вечер	dobryy vecher
+welcome	1	greetings	welcome	ברוך הבא	benvenuto	добро пожаловать	dobro pozhalovat'
+here	1	basics	here	כאן	qui	здесь	zdes'
+there	1	basics	there	שם	lì	там	tam
+very	1	basics	very	מאוד	molto	очень	ochen'
+also	1	basics	also	גם	anche	тоже	tozhe

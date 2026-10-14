@@ -1,0 +1,739 @@
+# 736 intermediate (level 2) concepts in Hebrew, English, Italian and Russian, written by Claude, not yet reviewed by native speakers.
+# Ids that already exist (words from the psychometric list) are completed with the missing languages and take this file's level and category.
+id	level	category	en	he	it	ru	ru.translit.en
+to_agree	2	verbs	to agree	להסכים	essere d'accordo	соглашаться	soglashat'sya
+to_answer	2	verbs	to answer	לענות	rispondere	отвечать	otvechat'
+to_apologize	2	verbs	to apologize	להתנצל	scusarsi	извиняться	izvinyat'sya
+to_argue	2	verbs	to argue	להתווכח	litigare	спорить	sporit'
+to_attack	2	verbs	to attack	לתקוף	attaccare	нападать	napadat'
+to_avoid	2	verbs	to avoid	להימנע	evitare	избегать	izbegat'
+to_bake	2	verbs	to bake	לאפות	cuocere al forno	печь	pech'
+to_behave	2	verbs	to behave	להתנהג	comportarsi	вести себя	vesti sebya
+to_believe	2	verbs	to believe	להאמין	credere	верить	verit'
+to_belong	2	verbs	to belong	להשתייך	appartenere	принадлежать	prinadlezhat'
+to_borrow	2	verbs	to borrow	ללוות	prendere in prestito	брать взаймы	brat' vzaymy
+to_breathe	2	verbs	to breathe	לנשום	respirare	дышать	dyshat'
+to_burn	2	verbs	to burn	לשרוף	bruciare	жечь	zhech'
+to_calculate	2	verbs	to calculate	לחשב	calcolare	вычислять	vychislyat'
+to_celebrate	2	verbs	to celebrate	לחגוג	festeggiare	праздновать	prazdnovat'
+to_check	2	verbs	to check	לבדוק	controllare	проверять	proveryat'
+to_climb	2	verbs	to climb	לטפס	arrampicarsi	взбираться	vzbirat'sya
+to_collect	2	verbs	to collect	לאסוף	raccogliere	собирать	sobirat'
+to_compare	2	verbs	to compare	להשוות	confrontare	сравнивать	sravnivat'
+to_complain	2	verbs	to complain	להתלונן	lamentarsi	жаловаться	zhalovat'sya
+to_continue	2	verbs	to continue	להמשיך	continuare	продолжать	prodolzhat'
+to_cough	2	verbs	to cough	להשתעל	tossire	кашлять	kashlyat'
+to_cover	2	verbs	to cover	לכסות	coprire	покрывать	pokryvat'
+to_create	2	verbs	to create	ליצור	creare	создавать	sozdavat'
+to_cross	2	verbs	to cross	לחצות	attraversare	пересекать	peresekat'
+to_decide	2	verbs	to decide	להחליט	decidere	решать	reshat'
+to_describe	2	verbs	to describe	לתאר	descrivere	описывать	opisyvat'
+to_destroy	2	verbs	to destroy	להרוס	distruggere	разрушать	razrushat'
+to_develop	2	verbs	to develop	לפתח	sviluppare	развивать	razvivat'
+to_die	2	verbs	to die	למות	morire	умирать	umirat'
+to_disappear	2	verbs	to disappear	להיעלם	scomparire	исчезать	ischezat'
+to_discover	2	verbs	to discover	לגלות	scoprire	обнаруживать	obnaruzhivat'
+to_divide	2	verbs	to divide	לחלק	dividere	делить	delit'
+to_doubt	2	verbs	to doubt	לפקפק	dubitare	сомневаться	somnevat'sya
+to_download	2	verbs	to download	להוריד	scaricare	скачивать	skachivat'
+to_earn	2	verbs	to earn	להרוויח	guadagnare	зарабатывать	zarabatyvat'
+to_enjoy	2	verbs	to enjoy	ליהנות	godersi	наслаждаться	naslazhdat'sya
+to_escape	2	verbs	to escape	לברוח	scappare	убегать	ubegat'
+to_exist	2	verbs	to exist	להתקיים	esistere	существовать	sushchestvovat'
+to_explain	2	verbs	to explain	להסביר	spiegare	объяснять	ob"yasnyat'
+to_feel	2	verbs	to feel	להרגיש	sentirsi	чувствовать	chuvstvovat'
+to_fight	2	verbs	to fight	להילחם	combattere	бороться	borot'sya
+to_fill	2	verbs	to fill	למלא	riempire	наполнять	napolnyat'
+to_follow	2	verbs	to follow	לעקוב	seguire	следовать	sledovat'
+to_forgive	2	verbs	to forgive	לסלוח	perdonare	прощать	proshchat'
+to_freeze	2	verbs	to freeze	לקפוא	congelare	замерзать	zamerzat'
+to_grow	2	verbs	to grow	לגדול	crescere	расти	rasti
+to_guess	2	verbs	to guess	לנחש	indovinare	угадывать	ugadyvat'
+to_hate	2	verbs	to hate	לשנוא	odiare	ненавидеть	nenavidet'
+to_hide	2	verbs	to hide	להסתיר	nascondere	прятать	pryatat'
+to_hope	2	verbs	to hope	לקוות	sperare	надеяться	nadeyat'sya
+to_hurry	2	verbs	to hurry	למהר	sbrigarsi	торопиться	toropit'sya
+to_imagine	2	verbs	to imagine	לדמיין	immaginare	представлять	predstavlyat'
+to_improve	2	verbs	to improve	לשפר	migliorare	улучшать	uluchshat'
+to_include	2	verbs	to include	לכלול	includere	включать в себя	vklyuchat' v sebya
+to_increase	2	verbs	to increase	להגדיל	aumentare	увеличивать	uvelichivat'
+to_inform	2	verbs	to inform	ליידע	informare	сообщать	soobshchat'
+to_invite	2	verbs	to invite	להזמין	invitare	приглашать	priglashat'
+to_join	2	verbs	to join	להצטרף	unirsi	присоединяться	prisoyedinyat'sya
+to_joke	2	verbs	to joke	להתבדח	scherzare	шутить	shutit'
+to_keep	2	verbs	to keep	לשמור	tenere	хранить	khranit'
+to_kill	2	verbs	to kill	להרוג	uccidere	убивать	ubivat'
+to_kiss	2	verbs	to kiss	לנשק	baciare	целовать	tselovat'
+to_knock	2	verbs	to knock	לדפוק	bussare	стучать	stuchat'
+to_lead	2	verbs	to lead	להוביל	condurre	вести	vesti
+to_lend	2	verbs	to lend	להשאיל	prestare	одалживать	odalzhivat'
+to_lie	2	verbs	to lie	לשקר	mentire	лгать	lgat'
+to_lift	2	verbs	to lift	להרים	sollevare	поднимать	podnimat'
+to_lock	2	verbs	to lock	לנעול	chiudere a chiave	запирать	zapirat'
+to_look_for	2	verbs	to look for	לחפש	cercare	искать	iskat'
+to_manage	2	verbs	to manage	לנהל	gestire	управлять	upravlyat'
+to_marry	2	verbs	to marry	להתחתן	sposarsi	вступать в брак	vstupat' v brak
+to_measure	2	verbs	to measure	למדוד	misurare	измерять	izmeryat'
+to_mention	2	verbs	to mention	להזכיר	menzionare	упоминать	upominat'
+to_move_house	2	verbs	to move house	לעבור דירה	traslocare	переезжать	pereyezzhat'
+to_notice	2	verbs	to notice	לשים לב	notare	замечать	zamechat'
+to_offer	2	verbs	to offer	להציע	offrire	предлагать	predlagat'
+to_pass	2	verbs	to pass	לעבור	passare	проходить	prokhodit'
+to_plan	2	verbs	to plan	לתכנן	pianificare	планировать	planirovat'
+to_plant	2	verbs	to plant	לשתול	piantare	сажать	sazhat'
+to_pray	2	verbs	to pray	להתפלל	pregare	молиться	molit'sya
+to_prefer	2	verbs	to prefer	להעדיף	preferire	предпочитать	predpochitat'
+to_prepare	2	verbs	to prepare	להכין	preparare	подготавливать	podgotavlivat'
+to_pretend	2	verbs	to pretend	להעמיד פנים	fingere	притворяться	pritvoryat'sya
+to_prevent	2	verbs	to prevent	למנוע	prevenire	предотвращать	predotvrashchat'
+to_print	2	verbs	to print	להדפיס	stampare	печатать	pechatat'
+to_promise	2	verbs	to promise	להבטיח	promettere	обещать	obeshchat'
+to_protect	2	verbs	to protect	להגן	proteggere	защищать	zashchishchat'
+to_prove	2	verbs	to prove	להוכיח	dimostrare	доказывать	dokazyvat'
+to_pull	2	verbs	to pull	למשוך	tirare	тянуть	tyanut'
+to_push	2	verbs	to push	לדחוף	spingere	толкать	tolkat'
+to_receive	2	verbs	to receive	לקבל	ricevere	получать	poluchat'
+to_recognize	2	verbs	to recognize	לזהות	riconoscere	узнавать	uznavat'
+to_recommend	2	verbs	to recommend	להמליץ	consigliare	рекомендовать	rekomendovat'
+to_reduce	2	verbs	to reduce	להפחית	ridurre	сокращать	sokrashchat'
+to_refuse	2	verbs	to refuse	לסרב	rifiutare	отказываться	otkazyvat'sya
+to_relax	2	verbs	to relax	להירגע	rilassarsi	расслабляться	rasslablyat'sya
+to_repeat	2	verbs	to repeat	לחזור על	ripetere	повторять	povtoryat'
+to_replace	2	verbs	to replace	להחליף	sostituire	заменять	zamenyat'
+to_rent	2	verbs	to rent	לשכור	affittare	арендовать	arendovat'
+to_rescue	2	verbs	to rescue	להציל	salvare	спасать	spasat'
+to_save_money	2	verbs	to save money	לחסוך	risparmiare	экономить	ekonomit'
+to_share	2	verbs	to share	לשתף	condividere	делиться	delit'sya
+to_shout	2	verbs	to shout	לצעוק	gridare	кричать	krichat'
+to_sign	2	verbs	to sign	לחתום	firmare	подписывать	podpisyvat'
+to_spend	2	verbs	to spend	להוציא כסף	spendere	тратить	tratit'
+to_steal	2	verbs	to steal	לגנוב	rubare	красть	krast'
+to_succeed	2	verbs	to succeed	להצליח	riuscire	добиваться успеха	dobivat'sya uspekha
+to_support	2	verbs	to support	לתמוך	sostenere	поддерживать	podderzhivat'
+to_surprise	2	verbs	to surprise	להפתיע	sorprendere	удивлять	udivlyat'
+to_thank	2	verbs	to thank	להודות	ringraziare	благодарить	blagodarit'
+to_touch	2	verbs	to touch	לגעת	toccare	трогать	trogat'
+to_translate	2	verbs	to translate	לתרגם	tradurre	переводить	perevodit'
+to_trust	2	verbs	to trust	לסמוך	fidarsi	доверять	doveryat'
+to_turn_on	2	verbs	to turn on	להדליק	accendere	включать	vklyuchat'
+to_turn_off	2	verbs	to turn off	לכבות	spegnere	выключать	vyklyuchat'
+to_vote	2	verbs	to vote	להצביע	votare	голосовать	golosovat'
+to_warn	2	verbs	to warn	להזהיר	avvertire	предупреждать	preduprezhdat'
+to_waste	2	verbs	to waste	לבזבז	sprecare	тратить впустую	tratit' vpustuyu
+to_wear	2	verbs	to wear	ללבוש	indossare	носить	nosit'
+to_whisper	2	verbs	to whisper	ללחוש	sussurrare	шептать	sheptat'
+to_wish	2	verbs	to wish	לאחל	augurare	желать	zhelat'
+to_worry	2	verbs	to worry	לדאוג	preoccuparsi	беспокоиться	bespokoit'sya
+to_dream	2	verbs	to dream	לחלום	sognare	мечтать	mechtat'
+to_pack	2	verbs	to pack	לארוז	fare le valigie	собирать вещи	sobirat' veshchi
+to_boil	2	verbs	to boil	להרתיח	bollire	кипятить	kipyatit'
+to_fry	2	verbs	to fry	לטגן	friggere	жарить	zharit'
+to_mix	2	verbs	to mix	לערבב	mescolare	смешивать	smeshivat'
+to_hug	2	verbs	to hug	לחבק	abbracciare	обнимать	obnimat'
+to_throw	2	verbs	to throw	לזרוק	lanciare	бросать	brosat'
+to_catch	2	verbs	to catch	לתפוס	afferrare	ловить	lovit'
+active	2	adjectives	active	פעיל	attivo	активный	aktivnyy
+ancient	2	adjectives	ancient	עתיק	antico	древний	drevniy
+anxious	2	adjectives	anxious	חרד	ansioso	тревожный	trevozhnyy
+available	2	adjectives	available	זמין	disponibile	доступный	dostupnyy
+boring	2	adjectives	boring	משעמם	noioso	скучный	skuchnyy
+brave	2	adjectives	brave	אמיץ	coraggioso	храбрый	khrabryy
+broken	2	adjectives	broken	שבור	rotto	сломанный	slomannyy
+calm	2	adjectives	calm	רגוע	calmo	спокойный	spokoynyy
+cheerful	2	adjectives	cheerful	עליז	allegro	весёлый	vesyolyy
+comfortable	2	adjectives	comfortable	נוח	comodo	удобный	udobnyy
+common	2	adjectives	common	נפוץ	comune	распространённый	rasprostranyonnyy
+complicated	2	adjectives	complicated	מסובך	complicato	сложный	slozhnyy
+confident	2	adjectives	confident	בטוח בעצמו	sicuro di sé	уверенный	uverennyy
+confused	2	adjectives	confused	מבולבל	confuso	растерянный	rasteryannyy
+crazy	2	adjectives	crazy	משוגע	pazzo	сумасшедший	sumasshedshiy
+cruel	2	adjectives	cruel	אכזרי	crudele	жестокий	zhestokiy
+curious	2	adjectives	curious	סקרן	curioso	любопытный	lyubopytnyy
+cute	2	adjectives	cute	חמוד	carino	милый	milyy
+deep	2	adjectives	deep	עמוק	profondo	глубокий	glubokiy
+disappointed	2	adjectives	disappointed	מאוכזב	deluso	разочарованный	razocharovannyy
+embarrassed	2	adjectives	embarrassed	נבוך	imbarazzato	смущённый	smushchyonnyy
+excellent	2	adjectives	excellent	מצוין	eccellente	отличный	otlichnyy
+excited	2	adjectives	excited	נרגש	emozionato	взволнованный	vzvolnovannyy
+familiar	2	adjectives	familiar	מוכר	familiare	знакомый	znakomyy
+famous	2	adjectives	famous	מפורסם	famoso	известный	izvestnyy
+fair	2	adjectives	fair	הוגן	equo	справедливый	spravedlivyy
+flat	2	adjectives	flat	שטוח	piatto	плоский	ploskiy
+foreign	2	adjectives	foreign	זר	straniero	иностранный	inostrannyy
+fresh	2	adjectives	fresh	טרי	fresco	свежий	svezhiy
+friendly	2	adjectives	friendly	ידידותי	amichevole	дружелюбный	druzhelyubnyy
+generous	2	adjectives	generous	נדיב	generoso	щедрый	shchedryy
+gentle	2	adjectives	gentle	עדין	delicato	нежный	nezhnyy
+grateful	2	adjectives	grateful	אסיר תודה	grato	благодарный	blagodarnyy
+guilty	2	adjectives	guilty	אשם	colpevole	виновный	vinovnyy
+honest	2	adjectives	honest	ישר	onesto	честный	chestnyy
+huge	2	adjectives	huge	ענק	enorme	огромный	ogromnyy
+impossible	2	adjectives	impossible	בלתי אפשרי	impossibile	невозможный	nevozmozhnyy
+independent	2	adjectives	independent	עצמאי	indipendente	независимый	nezavisimyy
+jealous	2	adjectives	jealous	קנאי	geloso	ревнивый	revnivyy
+lonely	2	adjectives	lonely	בודד	solo	одинокий	odinokiy
+lucky	2	adjectives	lucky	בר מזל	fortunato	удачливый	udachlivyy
+modern	2	adjectives	modern	מודרני	moderno	современный	sovremennyy
+narrow	2	adjectives	narrow	צר	stretto	узкий	uzkiy
+natural	2	adjectives	natural	טבעי	naturale	естественный	yestestvennyy
+nervous	2	adjectives	nervous	לחוץ	nervoso	нервный	nervnyy
+normal	2	adjectives	normal	רגיל	normale	обычный	obychnyy
+patient	2	adjectives	patient	סבלני	paziente	терпеливый	terpelivyy
+polite	2	adjectives	polite	מנומס	educato	вежливый	vezhlivyy
+popular	2	adjectives	popular	פופולרי	popolare	популярный	populyarnyy
+possible	2	adjectives	possible	אפשרי	possibile	возможный	vozmozhnyy
+powerful	2	adjectives	powerful	עוצמתי	potente	мощный	moshchnyy
+private	2	adjectives	private	פרטי	privato	частный	chastnyy
+proud	2	adjectives	proud	גאה	orgoglioso	гордый	gordyy
+public	2	adjectives	public	ציבורי	pubblico	общественный	obshchestvennyy
+rare	2	adjectives	rare	נדיר	raro	редкий	redkiy
+real	2	adjectives	real	אמיתי	reale	настоящий	nastoyashchiy
+responsible	2	adjectives	responsible	אחראי	responsabile	ответственный	otvetstvennyy
+round	2	adjectives	round	עגול	rotondo	круглый	kruglyy
+rude	2	adjectives	rude	גס רוח	maleducato	грубый	grubyy
+sharp	2	adjectives	sharp	חד	affilato	острый	ostryy
+shy	2	adjectives	shy	ביישן	timido	застенчивый	zastenchivyy
+similar	2	adjectives	similar	דומה	simile	похожий	pokhozhiy
+simple	2	adjectives	simple	פשוט	semplice	простой	prostoy
+strange	2	adjectives	strange	מוזר	strano	странный	strannyy
+strict	2	adjectives	strict	קפדני	severo	строгий	strogiy
+successful	2	adjectives	successful	מצליח	di successo	успешный	uspeshnyy
+sudden	2	adjectives	sudden	פתאומי	improvviso	внезапный	vnezapnyy
+surprised	2	adjectives	surprised	מופתע	sorpreso	удивлённый	udivlyonnyy
+terrible	2	adjectives	terrible	נורא	terribile	ужасный	uzhasnyy
+thick	2	adjectives	thick	עבה	spesso	толстый	tolstyy
+thin	2	adjectives	thin	דק	sottile	тонкий	tonkiy
+traditional	2	adjectives	traditional	מסורתי	tradizionale	традиционный	traditsionnyy
+typical	2	adjectives	typical	טיפוסי	tipico	типичный	tipichnyy
+ugly	2	adjectives	ugly	מכוער	brutto	некрасивый	nekrasivyy
+unusual	2	adjectives	unusual	יוצא דופן	insolito	необычный	neobychnyy
+useful	2	adjectives	useful	שימושי	utile	полезный	poleznyy
+useless	2	adjectives	useless	חסר תועלת	inutile	бесполезный	bespoleznyy
+valuable	2	adjectives	valuable	יקר ערך	prezioso	ценный	tsennyy
+wide	2	adjectives	wide	רחב	largo	широкий	shirokiy
+wild	2	adjectives	wild	פראי	selvaggio	дикий	dikiy
+wise	2	adjectives	wise	נבון	saggio	мудрый	mudryy
+wonderful	2	adjectives	wonderful	נפלא	meraviglioso	чудесный	chudesnyy
+worried	2	adjectives	worried	מודאג	preoccupato	обеспокоенный	obespokoyennyy
+local	2	adjectives	local	מקומי	locale	местный	mestnyy
+international	2	adjectives	international	בינלאומי	internazionale	международный	mezhdunarodnyy
+national	2	adjectives	national	לאומי	nazionale	национальный	natsional'nyy
+digital	2	adjectives	digital	דיגיטלי	digitale	цифровой	tsifrovoy
+loud	2	adjectives	loud	רועש	rumoroso	громкий	gromkiy
+lazy	2	adjectives	lazy	עצלן	pigro	ленивый	lenivyy
+sour	2	adjectives	sour	חמוץ	acido	кислый	kislyy
+joy	2	feelings	joy	שמחה	gioia	радость	radost'
+sadness	2	feelings	sadness	עצב	tristezza	грусть	grust'
+anger	2	feelings	anger	כעס	rabbia	гнев	gnev
+surprise	2	feelings	surprise	הפתעה	sorpresa	удивление	udivleniye
+shame	2	feelings	shame	בושה	vergogna	стыд	styd
+pride	2	feelings	pride	גאווה	orgoglio	гордость	gordost'
+loneliness	2	feelings	loneliness	בדידות	solitudine	одиночество	odinochestvo
+happiness	2	feelings	happiness	אושר	felicità	счастье	schast'ye
+worry	2	feelings	worry	דאגה	preoccupazione	беспокойство	bespokoystvo
+stress	2	feelings	stress	לחץ	stress	стресс	stress
+trust	2	feelings	trust	אמון	fiducia	доверие	doveriye
+jealousy	2	feelings	jealousy	קנאה	gelosia	ревность	revnost'
+gratitude	2	feelings	gratitude	הכרת תודה	gratitudine	благодарность	blagodarnost'
+regret	2	feelings	regret	חרטה	rimpianto	сожаление	sozhaleniye
+mood	2	feelings	mood	מצב רוח	umore	настроение	nastroyeniye
+laughter	2	feelings	laughter	צחוק	risata	смех	smekh
+tears	2	feelings	tears	דמעות	lacrime	слёзы	slyozy
+kiss	2	feelings	kiss	נשיקה	bacio	поцелуй	potseluy
+hug	2	feelings	hug	חיבוק	abbraccio	объятие	ob"yatiye
+courage	2	feelings	courage	אומץ	coraggio	смелость	smelost'
+patience	2	feelings	patience	סבלנות	pazienza	терпение	terpeniye
+respect	2	feelings	respect	כבוד	rispetto	уважение	uvazheniye
+friendship	2	feelings	friendship	חברות	amicizia	дружба	druzhba
+relationship	2	feelings	relationship	מערכת יחסים	relazione	отношения	otnosheniya
+smile	2	feelings	smile	חיוך	sorriso	улыбка	ulybka
+boredom	2	feelings	boredom	שעמום	noia	скука	skuka
+memory	2	feelings	memory	זיכרון	ricordo	воспоминание	vospominaniye
+secret	2	feelings	secret	סוד	segreto	секрет	sekret
+company	2	work	company	חברה	azienda	компания	kompaniya
+employee	2	work	employee	עובד	dipendente	сотрудник	sotrudnik
+customer	2	work	customer	לקוח	cliente	клиент	kliyent
+contract	2	work	contract	חוזה	contratto	договор	dogovor
+interview	2	work	interview	ראיון	colloquio	собеседование	sobesedovaniye
+career	2	work	career	קריירה	carriera	карьера	kar'yera
+experience	2	work	experience	ניסיון	esperienza	опыт	opyt
+skill	2	work	skill	מיומנות	abilità	навык	navyk
+task	2	work	task	משימה	compito	задача	zadacha
+report	2	work	report	דוח	rapporto	отчёт	otchyot
+email	2	work	email	דואר אלקטרוני	email	электронная почта	elektronnaya pochta
+document	2	work	document	מסמך	documento	документ	dokument
+goal	2	work	goal	מטרה	obiettivo	цель	tsel'
+success	2	work	success	הצלחה	successo	успех	uspekh
+failure	2	work	failure	כישלון	fallimento	неудача	neudacha
+profit	2	work	profit	רווח	profitto	прибыль	pribyl'
+industry	2	work	industry	תעשייה	industria	промышленность	promyshlennost'
+factory	2	work	factory	מפעל	fabbrica	завод	zavod
+product	2	work	product	מוצר	prodotto	продукт	produkt
+service	2	work	service	שירות	servizio	услуга	usluga
+schedule	2	work	schedule	לוח זמנים	programma	расписание	raspisaniye
+work_break	2	work	break	הפסקה	pausa	перерыв	pereryv
+retirement	2	work	retirement	פרישה	pensione	пенсия	pensiya
+unemployment	2	work	unemployment	אבטלה	disoccupazione	безработица	bezrabotitsa
+lawyer	2	work	lawyer	עורך דין	avvocato	адвокат	advokat
+engineer	2	work	engineer	מהנדס	ingegnere	инженер	inzhener
+farmer	2	work	farmer	חקלאי	contadino	фермер	fermer
+cook	2	work	cook	טבח	cuoco	повар	povar
+artist	2	work	artist	אמן	artista	художник	khudozhnik
+writer	2	work	writer	סופר	scrittore	писатель	pisatel'
+soldier	2	work	soldier	חייל	soldato	солдат	soldat
+pilot	2	work	pilot	טייס	pilota	пилот	pilot
+journalist	2	work	journalist	עיתונאי	giornalista	журналист	zhurnalist
+scientist	2	work	scientist	מדען	scienziato	учёный	uchyonyy
+police_officer	2	work	police officer	שוטר	poliziotto	полицейский	politseyskiy
+firefighter	2	work	firefighter	כבאי	pompiere	пожарный	pozharnyy
+dentist	2	work	dentist	רופא שיניים	dentista	стоматолог	stomatolog
+architect	2	work	architect	אדריכל	architetto	архитектор	arkhitektor
+price	2	money	price	מחיר	prezzo	цена	tsena
+cash	2	money	cash	מזומן	contanti	наличные	nalichnyye
+coin	2	money	coin	מטבע	moneta	монета	moneta
+bill	2	money	bill	חשבון	conto	счёт	schyot
+debt	2	money	debt	חוב	debito	долг	dolg
+loan	2	money	loan	הלוואה	prestito	кредит	kredit
+tax	2	money	tax	מס	tassa	налог	nalog
+budget	2	money	budget	תקציב	bilancio	бюджет	byudzhet
+credit_card	2	money	credit card	כרטיס אשראי	carta di credito	кредитная карта	kreditnaya karta
+rent	2	money	rent	שכר דירה	affitto	арендная плата	arendnaya plata
+savings	2	money	savings	חסכונות	risparmi	сбережения	sberezheniya
+income	2	money	income	הכנסה	reddito	доход	dokhod
+expense	2	money	expense	הוצאה	spesa	расход	raskhod
+bank_account	2	money	bank account	חשבון בנק	conto bancario	банковский счёт	bankovskiy schyot
+investment	2	money	investment	השקעה	investimento	инвестиция	investitsiya
+size	2	shopping	size	מידה	taglia	размер	razmer
+sale	2	shopping	sale	מבצע	saldi	распродажа	rasprodazha
+cashier	2	shopping	cashier	קופאי	cassiere	кассир	kassir
+gift	2	shopping	gift	מתנה	regalo	подарок	podarok
+delivery	2	shopping	delivery	משלוח	consegna	доставка	dostavka
+brand	2	shopping	brand	מותג	marca	бренд	brend
+quality	2	shopping	quality	איכות	qualità	качество	kachestvo
+discount	2	shopping	discount	הנחה	sconto	скидка	skidka
+receipt	2	shopping	receipt	קבלה	scontrino	чек	chek
+wallet	2	shopping	wallet	ארנק	portafoglio	кошелёк	koshelyok
+flight	2	travel	flight	טיסה	volo	рейс	reys
+reservation	2	travel	reservation	הזמנה	prenotazione	бронирование	bronirovaniye
+tourist	2	travel	tourist	תייר	turista	турист	turist
+tour_guide	2	travel	guide	מדריך	guida	гид	gid
+visa	2	travel	visa	ויזה	visto	виза	viza
+customs	2	travel	customs	מכס	dogana	таможня	tamozhnya
+departure	2	travel	departure	יציאה לדרך	partenza	отправление	otpravleniye
+arrival	2	travel	arrival	הגעה	arrivo	прибытие	pribytiye
+destination	2	travel	destination	יעד	destinazione	пункт назначения	punkt naznacheniya
+souvenir	2	travel	souvenir	מזכרת	souvenir	сувенир	suvenir
+platform	2	travel	platform	רציף	binario	платформа	platforma
+seat	2	travel	seat	מושב	posto	место	mesto
+delay	2	travel	delay	עיכוב	ritardo	задержка	zaderzhka
+direction	2	travel	direction	כיוון	direzione	направление	napravleniye
+north	2	travel	north	צפון	nord	север	sever
+south	2	travel	south	דרום	sud	юг	yug
+east	2	travel	east	מזרח	est	восток	vostok
+west	2	travel	west	מערב	ovest	запад	zapad
+abroad	2	travel	abroad	בחוץ לארץ	all'estero	за границей	za granitsey
+tent	2	travel	tent	אוהל	tenda	палатка	palatka
+backpack	2	travel	backpack	תרמיל	zaino	рюкзак	ryukzak
+camera	2	travel	camera	מצלמה	macchina fotografica	фотоаппарат	fotoapparat
+photo	2	travel	photo	תמונה	foto	фотография	fotografiya
+highway	2	travel	highway	כביש מהיר	autostrada	шоссе	shosse
+gas_station	2	travel	gas station	תחנת דלק	distributore di benzina	заправка	zapravka
+fuel	2	travel	fuel	דלק	carburante	топливо	toplivo
+accident	2	travel	accident	תאונה	incidente	авария	avariya
+fever	2	health	fever	חום גוף	febbre	жар	zhar
+a_cold	2	health	a cold	הצטננות	raffreddore	простуда	prostuda
+cough	2	health	cough	שיעול	tosse	кашель	kashel'
+headache	2	health	headache	כאב ראש	mal di testa	головная боль	golovnaya bol'
+injury	2	health	injury	פציעה	ferita	травма	travma
+pill	2	health	pill	גלולה	pillola	таблетка	tabletka
+prescription	2	health	prescription	מרשם	ricetta medica	рецепт	retsept
+patient_person	2	health	patient	מטופל	paziente	пациент	patsiyent
+ambulance	2	health	ambulance	אמבולנס	ambulanza	скорая помощь	skoraya pomoshch'
+emergency	2	health	emergency	מצב חירום	emergenza	чрезвычайная ситуация	chrezvychaynaya situatsiya
+treatment	2	health	treatment	טיפול	cura	лечение	lecheniye
+diet	2	health	diet	דיאטה	dieta	диета	diyeta
+physical_exercise	2	health	exercise	פעילות גופנית	esercizio fisico	физические упражнения	fizicheskiye uprazhneniya
+allergy	2	health	allergy	אלרגיה	allergia	аллергия	allergiya
+vitamin	2	health	vitamin	ויטמין	vitamina	витамин	vitamin
+symptom	2	health	symptom	סימפטום	sintomo	симптом	simptom
+virus	2	health	virus	וירוס	virus	вирус	virus
+weight	2	health	weight	משקל	peso	вес	ves
+mask	2	health	mask	מסכה	mascherina	маска	maska
+clinic	2	health	clinic	מרפאה	clinica	клиника	klinika
+appointment	2	health	appointment	תור	appuntamento	запись	zapis'
+surgery	2	health	surgery	ניתוח	operazione	операция	operatsiya
+lesson	2	education	lesson	שיעור	lezione	урок	urok
+homework	2	education	homework	שיעורי בית	compiti	домашнее задание	domashneye zadaniye
+exam	2	education	exam	מבחן	esame	экзамен	ekzamen
+class	2	education	class	כיתה	classe	класс	klass
+grade	2	education	grade	ציון	voto	оценка	otsenka
+school_subject	2	education	school subject	מקצוע לימוד	materia	предмет	predmet
+mathematics	2	education	mathematics	מתמטיקה	matematica	математика	matematika
+history	2	education	history	היסטוריה	storia	история	istoriya
+geography	2	education	geography	גאוגרפיה	geografia	география	geografiya
+science	2	education	science	מדע	scienza	наука	nauka
+dictionary	2	education	dictionary	מילון	dizionario	словарь	slovar'
+notebook	2	education	notebook	מחברת	quaderno	тетрадь	tetrad'
+pencil	2	education	pencil	עיפרון	matita	карандаш	karandash
+knowledge	2	education	knowledge	ידע	conoscenza	знание	znaniye
+education	2	education	education	חינוך	istruzione	образование	obrazovaniye
+academic_degree	2	education	degree	תואר	laurea	диплом	diplom
+course	2	education	course	קורס	corso	курс	kurs
+research	2	education	research	מחקר	ricerca	исследование	issledovaniye
+example	2	education	example	דוגמה	esempio	пример	primer
+mistake	2	education	mistake	טעות	errore	ошибка	oshibka
+sentence	2	education	sentence	משפט	frase	предложение	predlozheniye
+grammar	2	education	grammar	דקדוק	grammatica	грамматика	grammatika
+vocabulary	2	education	vocabulary	אוצר מילים	vocabolario	словарный запас	slovarnyy zapas
+page	2	education	page	עמוד	pagina	страница	stranitsa
+chapter	2	education	chapter	פרק	capitolo	глава	glava
+alphabet	2	education	alphabet	אלפבית	alfabeto	алфавит	alfavit
+kindergarten	2	education	kindergarten	גן ילדים	asilo	детский сад	detskiy sad
+internet	2	technology	internet	אינטרנט	internet	интернет	internet
+website	2	technology	website	אתר	sito web	сайт	sayt
+password	2	technology	password	סיסמה	password	пароль	parol'
+screen	2	technology	screen	מסך	schermo	экран	ekran
+keyboard	2	technology	keyboard	מקלדת	tastiera	клавиатура	klaviatura
+battery	2	technology	battery	סוללה	batteria	аккумулятор	akkumulyator
+charger	2	technology	charger	מטען	caricabatterie	зарядное устройство	zaryadnoye ustroystvo
+message	2	technology	message	הודעה	messaggio	сообщение	soobshcheniye
+app	2	technology	app	אפליקציה	applicazione	приложение	prilozheniye
+file	2	technology	file	קובץ	file	файл	fayl
+video	2	technology	video	סרטון	video	видео	video
+link	2	technology	link	קישור	link	ссылка	ssylka
+user	2	technology	user	משתמש	utente	пользователь	pol'zovatel'
+network	2	technology	network	רשת	rete	сеть	set'
+software	2	technology	software	תוכנה	software	программное обеспечение	programmnoye obespecheniye
+device	2	technology	device	מכשיר	dispositivo	устройство	ustroystvo
+robot	2	technology	robot	רובוט	robot	робот	robot
+electricity	2	technology	electricity	חשמל	elettricità	электричество	elektrichestvo
+headphones	2	technology	headphones	אוזניות	cuffie	наушники	naushniki
+printer	2	technology	printer	מדפסת	stampante	принтер	printer
+artificial_intelligence	2	technology	artificial intelligence	בינה מלאכותית	intelligenza artificiale	искусственный интеллект	iskusstvennyy intellekt
+sport	2	sport	sport	ספורט	sport	спорт	sport
+football	2	sport	football	כדורגל	calcio	футбол	futbol
+basketball	2	sport	basketball	כדורסל	pallacanestro	баскетбол	basketbol
+tennis	2	sport	tennis	טניס	tennis	теннис	tennis
+ball	2	sport	ball	כדור	palla	мяч	myach
+game	2	sport	game	משחק	gioco	игра	igra
+player	2	sport	player	שחקן	giocatore	игрок	igrok
+team	2	sport	team	קבוצה	squadra	команда	komanda
+coach	2	sport	coach	מאמן	allenatore	тренер	trener
+race	2	sport	race	מרוץ	corsa	гонка	gonka
+swimming_pool	2	sport	swimming pool	בריכה	piscina	бассейн	basseyn
+gym	2	sport	gym	חדר כושר	palestra	спортзал	sportzal
+stadium	2	sport	stadium	אצטדיון	stadio	стадион	stadion
+victory	2	sport	victory	ניצחון	vittoria	победа	pobeda
+champion	2	sport	champion	אלוף	campione	чемпион	chempion
+training	2	sport	training	אימון	allenamento	тренировка	trenirovka
+fan	2	sport	fan	אוהד	tifoso	болельщик	bolel'shchik
+competition	2	sport	competition	תחרות	competizione	соревнование	sorevnovaniye
+medal	2	sport	medal	מדליה	medaglia	медаль	medal'
+yoga	2	sport	yoga	יוגה	yoga	йога	yoga
+chess	2	sport	chess	שחמט	scacchi	шахматы	shakhmaty
+hobby	2	sport	hobby	תחביב	hobby	хобби	khobbi
+music	2	culture	music	מוזיקה	musica	музыка	muzyka
+song	2	culture	song	שיר	canzone	песня	pesnya
+movie	2	culture	movie	סרט	film	фильм	fil'm
+art	2	culture	art	אמנות	arte	искусство	iskusstvo
+theater	2	culture	theater	תיאטרון	teatro	театр	teatr
+concert	2	culture	concert	קונצרט	concerto	концерт	kontsert
+painting	2	culture	painting	ציור	dipinto	картина	kartina
+dance_n	2	culture	dance	ריקוד	ballo	танец	tanets
+novel	2	culture	novel	רומן	romanzo	роман	roman
+festival	2	culture	festival	פסטיבל	festival	фестиваль	festival'
+guitar	2	culture	guitar	גיטרה	chitarra	гитара	gitara
+piano	2	culture	piano	פסנתר	pianoforte	пианино	pianino
+singer	2	culture	singer	זמר	cantante	певец	pevets
+audience	2	culture	audience	קהל	pubblico	зрители	zriteli
+culture	2	culture	culture	תרבות	cultura	культура	kul'tura
+magazine	2	culture	magazine	מגזין	rivista	журнал	zhurnal
+news	2	culture	news	חדשות	notizie	новости	novosti
+radio	2	culture	radio	רדיו	radio	радио	radio
+advertisement	2	culture	advertisement	פרסומת	pubblicità	реклама	reklama
+government	2	society	government	ממשלה	governo	правительство	pravitel'stvo
+law	2	society	law	חוק	legge	закон	zakon
+court	2	society	court	בית משפט	tribunale	суд	sud
+election	2	society	election	בחירות	elezioni	выборы	vybory
+president	2	society	president	נשיא	presidente	президент	prezident
+citizen	2	society	citizen	אזרח	cittadino	гражданин	grazhdanin
+country	2	society	country	מדינה	paese	страна	strana
+war	2	society	war	מלחמה	guerra	война	voyna
+army	2	society	army	צבא	esercito	армия	armiya
+crime	2	society	crime	פשע	crimine	преступление	prestupleniye
+justice	2	society	justice	צדק	giustizia	справедливость	spravedlivost'
+freedom	2	society	freedom	חופש	libertà	свобода	svoboda
+right	2	society	right	זכות	diritto	право	pravo
+community	2	society	community	קהילה	comunità	сообщество	soobshchestvo
+population	2	society	population	אוכלוסייה	popolazione	население	naseleniye
+religion	2	society	religion	דת	religione	религия	religiya
+politics	2	society	politics	פוליטיקה	politica	политика	politika
+economy	2	society	economy	כלכלה	economia	экономика	ekonomika
+flag	2	society	flag	דגל	bandiera	флаг	flag
+protest	2	society	protest	הפגנה	protesta	протест	protest
+volunteer	2	society	volunteer	מתנדב	volontario	волонтёр	volontyor
+furniture	2	home	furniture	רהיטים	mobili	мебель	mebel'
+carpet	2	home	carpet	שטיח	tappeto	ковёр	kovyor
+shelf	2	home	shelf	מדף	scaffale	полка	polka
+drawer	2	home	drawer	מגירה	cassetto	ящик	yashchik
+sink	2	home	sink	כיור	lavandino	раковина	rakovina
+balcony	2	home	balcony	מרפסת	balcone	балкон	balkon
+basement	2	home	basement	מרתף	cantina	подвал	podval
+elevator	2	home	elevator	מעלית	ascensore	лифт	lift
+bowl	2	home	bowl	קערה	ciotola	миска	miska
+pot	2	home	pot	סיר	pentola	кастрюля	kastryulya
+pan	2	home	pan	מחבת	padella	сковорода	skovoroda
+trash	2	home	trash	זבל	spazzatura	мусор	musor
+garlic	2	food	garlic	שום	aglio	чеснок	chesnok
+mushroom	2	food	mushroom	פטרייה	fungo	гриб	grib
+cucumber	2	food	cucumber	מלפפון	cetriolo	огурец	ogurets
+bean	2	food	bean	שעועית	fagiolo	фасоль	fasol'
+corn	2	food	corn	תירס	mais	кукуруза	kukuruza
+flour	2	food	flour	קמח	farina	мука	muka
+olive	2	food	olive	זית	oliva	оливка	olivka
+nut	2	food	nut	אגוז	noce	орех	orekh
+watermelon	2	food	watermelon	אבטיח	anguria	арбуз	arbuz
+peach	2	food	peach	אפרסק	pesca	персик	persik
+pear	2	food	pear	אגס	pera	груша	grusha
+cherry	2	food	cherry	דובדבן	ciliegia	вишня	vishnya
+pineapple	2	food	pineapple	אננס	ananas	ананас	ananas
+steak	2	food	steak	סטייק	bistecca	стейк	steyk
+sausage	2	food	sausage	נקניק	salsiccia	колбаса	kolbasa
+yogurt	2	food	yogurt	יוגורט	yogurt	йогурт	yogurt
+dessert	2	food	dessert	קינוח	dessert	десерт	desert
+snack	2	food	snack	חטיף	spuntino	перекус	perekus
+recipe	2	food	recipe	מתכון	ricetta	рецепт блюда	retsept blyuda
+menu	2	food	menu	תפריט	menù	меню	menyu
+meal	2	food	meal	ארוחה	pasto	приём пищи	priyom pishchi
+spice	2	food	spice	תבלין	spezia	специя	spetsiya
+sauce	2	food	sauce	רוטב	salsa	соус	sous
+pizza	2	food	pizza	פיצה	pizza	пицца	pitstsa
+jam	2	food	jam	ריבה	marmellata	варенье	varen'ye
+vinegar	2	food	vinegar	חומץ	aceto	уксус	uksus
+pumpkin	2	food	pumpkin	דלעת	zucca	тыква	tykva
+ocean	2	nature	ocean	אוקיינוס	oceano	океан	okean
+wave	2	nature	wave	גל	onda	волна	volna
+valley	2	nature	valley	עמק	valle	долина	dolina
+cave	2	nature	cave	מערה	grotta	пещера	peshchera
+volcano	2	nature	volcano	הר געש	vulcano	вулкан	vulkan
+earthquake	2	nature	earthquake	רעידת אדמה	terremoto	землетрясение	zemletryaseniye
+soil	2	nature	soil	אדמה	terreno	почва	pochva
+root	2	nature	root	שורש	radice	корень	koren'
+branch	2	nature	branch	ענף	ramo	ветка	vetka
+seed	2	nature	seed	זרע	seme	семя	semya
+waterfall	2	nature	waterfall	מפל	cascata	водопад	vodopad
+planet	2	nature	planet	כוכב לכת	pianeta	планета	planeta
+air	2	nature	air	אוויר	aria	воздух	vozdukh
+smoke	2	nature	smoke	עשן	fumo	дым	dym
+shadow	2	nature	shadow	צל	ombra	тень	ten'
+light	2	nature	light	אור	luce	свет	svet
+darkness	2	nature	darkness	חושך	buio	темнота	temnota
+environment	2	nature	environment	סביבה	ambiente	окружающая среда	okruzhayushchaya sreda
+pollution	2	nature	pollution	זיהום	inquinamento	загрязнение	zagryazneniye
+climate	2	nature	climate	אקלים	clima	климат	klimat
+energy	2	nature	energy	אנרגיה	energia	энергия	energiya
+nature	2	nature	nature	טבע	natura	природа	priroda
+hill	2	nature	hill	גבעה	collina	холм	kholm
+temperature	2	sky	temperature	טמפרטורה	temperatura	температура	temperatura
+thunder	2	sky	thunder	רעם	tuono	гром	grom
+lightning	2	sky	lightning	ברק	fulmine	молния	molniya
+fog	2	sky	fog	ערפל	nebbia	туман	tuman
+wolf	2	animals	wolf	זאב	lupo	волк	volk
+fox	2	animals	fox	שועל	volpe	лиса	lisa
+deer	2	animals	deer	צבי	cervo	олень	olen'
+tiger	2	animals	tiger	נמר	tigre	тигр	tigr
+giraffe	2	animals	giraffe	ג'ירפה	giraffa	жираф	zhiraf
+camel	2	animals	camel	גמל	cammello	верблюд	verblyud
+donkey	2	animals	donkey	חמור	asino	осёл	osyol
+goat	2	animals	goat	עז	capra	коза	koza
+turtle	2	animals	turtle	צב	tartaruga	черепаха	cherepakha
+shark	2	animals	shark	כריש	squalo	акула	akula
+whale	2	animals	whale	לווייתן	balena	кит	kit
+dolphin	2	animals	dolphin	דולפין	delfino	дельфин	del'fin
+owl	2	animals	owl	ינשוף	gufo	сова	sova
+eagle	2	animals	eagle	נשר	aquila	орёл	oryol
+spider	2	animals	spider	עכביש	ragno	паук	pauk
+ant	2	animals	ant	נמלה	formica	муравей	muravey
+mosquito	2	animals	mosquito	יתוש	zanzara	комар	komar
+fly	2	animals	fly	זבוב	mosca	муха	mukha
+squirrel	2	animals	squirrel	סנאי	scoiattolo	белка	belka
+penguin	2	animals	penguin	פינגווין	pinguino	пингвин	pingvin
+pet	2	animals	pet	חיית מחמד	animale domestico	домашнее животное	domashneye zhivotnoye
+frog	2	animals	frog	צפרדע	rana	лягушка	lyagushka
+bee	2	animals	bee	דבורה	ape	пчела	pchela
+tail	2	animals	tail	זנב	coda	хвост	khvost
+wing	2	animals	wing	כנף	ala	крыло	krylo
+nest	2	animals	nest	קן	nido	гнездо	gnezdo
+building	2	city	building	בניין	edificio	здание	zdaniye
+tower	2	city	tower	מגדל	torre	башня	bashnya
+castle	2	city	castle	טירה	castello	замок	zamok
+center	2	city	center	מרכז	centro	центр	tsentr
+sidewalk	2	city	sidewalk	מדרכה	marciapiede	тротуар	trotuar
+parking_lot	2	city	parking lot	חניון	parcheggio	парковка	parkovka
+embassy	2	city	embassy	שגרירות	ambasciata	посольство	posol'stvo
+prison	2	city	prison	כלא	prigione	тюрьма	tyur'ma
+fountain	2	city	fountain	מזרקה	fontana	фонтан	fontan
+mall	2	city	mall	קניון	centro commerciale	торговый центр	torgovyy tsentr
+subway	2	city	subway	רכבת תחתית	metropolitana	метро	metro
+port	2	city	port	נמל	porto	порт	port
+traffic	2	city	traffic	תנועה	traffico	дорожное движение	dorozhnoye dvizheniye
+traffic_jam	2	city	traffic jam	פקק	ingorgo	пробка	probka
+corner	2	city	corner	פינה	angolo	угол	ugol
+traffic_light	2	city	traffic light	רמזור	semaforo	светофор	svetofor
+entrance	2	city	entrance	כניסה	ingresso	вход	vkhod
+exit	2	city	exit	יציאה	uscita	выход	vykhod
+road_sign	2	city	road sign	שלט דרכים	cartello stradale	дорожный знак	dorozhnyy znak
+synagogue	2	city	synagogue	בית כנסת	sinagoga	синагога	sinagoga
+bakery	2	city	bakery	מאפייה	panetteria	пекарня	pekarnya
+neighborhood	2	city	neighborhood	שכונה	quartiere	район	rayon
+decade	2	time	decade	עשור	decennio	десятилетие	desyatiletiye
+moment	2	time	moment	רגע	momento	момент	moment
+past	2	time	past	עבר	passato	прошлое	proshloye
+date	2	time	date	תאריך	data	дата	data
+calendar	2	time	calendar	לוח שנה	calendario	календарь	kalendar'
+january	2	time	January	ינואר	gennaio	январь	yanvar'
+february	2	time	February	פברואר	febbraio	февраль	fevral'
+march_month	2	time	March	מרץ	marzo	март	mart
+april	2	time	April	אפריל	aprile	апрель	aprel'
+may	2	time	May	מאי	maggio	май	may
+june	2	time	June	יוני	giugno	июнь	iyun'
+july	2	time	July	יולי	luglio	июль	iyul'
+august	2	time	August	אוגוסט	agosto	август	avgust
+september	2	time	September	ספטמבר	settembre	сентябрь	sentyabr'
+october	2	time	October	אוקטובר	ottobre	октябрь	oktyabr'
+november	2	time	November	נובמבר	novembre	ноябрь	noyabr'
+december	2	time	December	דצמבר	dicembre	декабрь	dekabr'
+midnight	2	time	midnight	חצות	mezzanotte	полночь	polnoch'
+sunrise	2	time	sunrise	זריחה	alba	рассвет	rassvet
+sunset	2	time	sunset	שקיעה	tramonto	закат	zakat
+age	2	time	age	גיל	età	возраст	vozrast
+season	2	time	season	עונה	stagione	время года	vremya goda
+adult	2	people	adult	מבוגר	adulto	взрослый	vzroslyy
+teenager	2	people	teenager	נער	adolescente	подросток	podrostok
+couple	2	people	couple	זוג	coppia	пара	para
+partner	2	people	partner	בן זוג	partner	партнёр	partnyor
+enemy	2	people	enemy	אויב	nemico	враг	vrag
+hero	2	people	hero	גיבור	eroe	герой	geroy
+leader	2	people	leader	מנהיג	leader	лидер	lider
+owner	2	people	owner	בעלים	proprietario	владелец	vladelets
+generation	2	people	generation	דור	generazione	поколение	pokoleniye
+childhood	2	people	childhood	ילדות	infanzia	детство	detstvo
+wedding	2	people	wedding	חתונה	matrimonio	свадьба	svad'ba
+twins	2	people	twins	תאומים	gemelli	близнецы	bliznetsy
+relatives	2	people	relatives	קרובי משפחה	parenti	родственники	rodstvenniki
+grandchild	2	people	grandchild	נכד	nipote	внук	vnuk
+cousin	2	people	cousin	בן דוד	cugino	двоюродный брат	dvoyurodnyy brat
+guest	2	people	guest	אורח	ospite	гость	gost'
+brain	2	body	brain	מוח	cervello	мозг	mozg
+chest	2	body	chest	חזה	petto	грудь	grud'
+elbow	2	body	elbow	מרפק	gomito	локоть	lokot'
+wrist	2	body	wrist	פרק כף היד	polso	запястье	zapyast'ye
+thumb	2	body	thumb	אגודל	pollice	большой палец	bol'shoy palets
+toe	2	body	toe	אצבע רגל	dito del piede	палец ноги	palets nogi
+eyebrow	2	body	eyebrow	גבה	sopracciglio	бровь	brov'
+lung	2	body	lung	ריאה	polmone	лёгкое	lyogkoye
+muscle	2	body	muscle	שריר	muscolo	мышца	myshtsa
+voice	2	body	voice	קול	voce	голос	golos
+breath	2	body	breath	נשימה	respiro	дыхание	dykhaniye
+cheek	2	body	cheek	לחי	guancia	щека	shcheka
+chin	2	body	chin	סנטר	mento	подбородок	podborodok
+forehead	2	body	forehead	מצח	fronte	лоб	lob
+uniform	2	clothes	uniform	מדים	uniforme	униформа	uniforma
+pajamas	2	clothes	pajamas	פיג'מה	pigiama	пижама	pizhama
+swimsuit	2	clothes	swimsuit	בגד ים	costume da bagno	купальник	kupal'nik
+sandals	2	clothes	sandals	סנדלים	sandali	сандалии	sandalii
+tie	2	clothes	tie	עניבה	cravatta	галстук	galstuk
+button	2	clothes	button	כפתור	bottone	пуговица	pugovitsa
+sleeve	2	clothes	sleeve	שרוול	manica	рукав	rukav
+necklace	2	clothes	necklace	שרשרת	collana	ожерелье	ozherel'ye
+earrings	2	clothes	earrings	עגילים	orecchini	серьги	ser'gi
+fashion	2	clothes	fashion	אופנה	moda	мода	moda
+cotton	2	clothes	cotton	כותנה	cotone	хлопок	khlopok
+wool	2	clothes	wool	צמר	lana	шерсть	sherst'
+cap	2	clothes	cap	כובע מצחייה	berretto	кепка	kepka
+suit	2	clothes	suit	חליפה	completo	костюм	kostyum
+because	2	connectors	because	כי	perché	потому что	potomu chto
+but	2	connectors	but	אבל	ma	но	no
+or	2	connectors	or	או	o	или	ili
+if	2	connectors	if	אם	se	если	yesli
+although	2	connectors	although	למרות ש	anche se	хотя	khotya
+however	2	connectors	however	עם זאת	tuttavia	однако	odnako
+therefore	2	connectors	therefore	לכן	quindi	поэтому	poetomu
+then	2	connectors	then	אחר כך	poi	потом	potom
+before	2	connectors	before	לפני	prima	до	do
+after	2	connectors	after	אחרי	dopo	после	posle
+during	2	connectors	during	במהלך	durante	во время	vo vremya
+without	2	connectors	without	בלי	senza	без	bez
+with	2	connectors	with	עם	con	с	s
+instead	2	connectors	instead	במקום	invece	вместо	vmesto
+almost	2	connectors	almost	כמעט	quasi	почти	pochti
+enough	2	connectors	enough	מספיק	abbastanza	достаточно	dostatochno
+again	2	connectors	again	שוב	di nuovo	снова	snova
+only	2	connectors	only	רק	solo	только	tol'ko
+probably	2	connectors	probably	כנראה	probabilmente	вероятно	veroyatno
+suddenly	2	connectors	suddenly	פתאום	improvvisamente	вдруг	vdrug
+finally	2	connectors	finally	לבסוף	finalmente	наконец	nakonets
+really	2	connectors	really	באמת	davvero	действительно	deystvitel'no
+everywhere	2	connectors	everywhere	בכל מקום	ovunque	везде	vezde
+somewhere	2	connectors	somewhere	איפשהו	da qualche parte	где-то	gde-to
+everything	2	connectors	everything	הכול	tutto	всё	vsyo
+nothing	2	connectors	nothing	כלום	niente	ничего	nichego
+something	2	connectors	something	משהו	qualcosa	что-то	chto-to
+someone	2	connectors	someone	מישהו	qualcuno	кто-то	kto-to
+everyone	2	connectors	everyone	כולם	tutti	все	vse
+nobody	2	connectors	nobody	אף אחד	nessuno	никто	nikto
+usually	2	connectors	usually	בדרך כלל	di solito	обычно	obychno
+especially	2	connectors	especially	במיוחד	soprattutto	особенно	osobenno
+inside	2	connectors	inside	בפנים	dentro	внутри	vnutri
+outside	2	connectors	outside	בחוץ	fuori	снаружи	snaruzhi
+near	2	connectors	near	קרוב	vicino	рядом	ryadom
+far	2	connectors	far	רחוק	lontano	далеко	daleko
+between	2	connectors	between	בין	tra	между	mezhdu
+under	2	connectors	under	מתחת	sotto	под	pod
+above	2	connectors	above	מעל	sopra	над	nad
+in_front_of	2	connectors	in front of	מול	davanti a	перед	pered
+around	2	connectors	around	מסביב	intorno	вокруг	vokrug
+to_the_left	2	connectors	to the left	שמאלה	a sinistra	налево	nalevo
+to_the_right	2	connectors	to the right	ימינה	a destra	направо	napravo
+straight_ahead	2	connectors	straight ahead	ישר	dritto	прямо	pryamo
+opinion	2	ideas	opinion	דעה	opinione	мнение	mneniye
+reason	2	ideas	reason	סיבה	motivo	причина	prichina
+result	2	ideas	result	תוצאה	risultato	результат	rezul'tat
+solution	2	ideas	solution	פתרון	soluzione	решение	resheniye
+choice	2	ideas	choice	בחירה	scelta	выбор	vybor
+chance	2	ideas	chance	סיכוי	possibilità	шанс	shans
+risk	2	ideas	risk	סיכון	rischio	риск	risk
+fact	2	ideas	fact	עובדה	fatto	факт	fakt
+meaning	2	ideas	meaning	משמעות	significato	значение	znacheniye
+difference	2	ideas	difference	הבדל	differenza	разница	raznitsa
+advantage	2	ideas	advantage	יתרון	vantaggio	преимущество	preimushchestvo
+disadvantage	2	ideas	disadvantage	חיסרון	svantaggio	недостаток	nedostatok
+rule	2	ideas	rule	כלל	regola	правило	pravilo
+reality	2	ideas	reality	מציאות	realtà	реальность	real'nost'
+information	2	ideas	information	מידע	informazione	информация	informatsiya
+advice	2	ideas	advice	עצה	consiglio	совет	sovet
+attention	2	ideas	attention	תשומת לב	attenzione	внимание	vnimaniye
+effort	2	ideas	effort	מאמץ	sforzo	усилие	usiliye
+habit	2	ideas	habit	הרגל	abitudine	привычка	privychka
+level	2	ideas	level	רמה	livello	уровень	uroven'
+method	2	ideas	method	שיטה	metodo	метод	metod
+system	2	ideas	system	מערכת	sistema	система	sistema
+quantity	2	ideas	quantity	כמות	quantità	количество	kolichestvo
+detail	2	ideas	detail	פרט	dettaglio	деталь	detal'
+topic	2	ideas	topic	נושא	argomento	тема	tema
+event	2	ideas	event	אירוע	evento	событие	sobytiye
+situation	2	ideas	situation	מצב	situazione	ситуация	situatsiya
+beginning	2	ideas	beginning	התחלה	inizio	начало	nachalo
+end	2	ideas	end	סוף	fine	конец	konets
+part	2	ideas	part	חלק	parte	часть	chast'
+shape	2	ideas	shape	צורה	forma	форма	forma
+number	2	ideas	number	מספר	numero	число	chislo
+thought	2	ideas	thought	מחשבה	pensiero	мысль	mysl'
+belief	2	ideas	belief	אמונה	convinzione	убеждение	ubezhdeniye
+promise	2	ideas	promise	הבטחה	promessa	обещание	obeshchaniye
+permission	2	ideas	permission	רשות	permesso	разрешение	razresheniye
+lie	2	ideas	lie	שקר	bugia	ложь	lozh'
+joke	2	ideas	joke	בדיחה	barzelletta	шутка	shutka
+danger	2	ideas	danger	סכנה	pericolo	опасность	opasnost'
+safety	2	ideas	safety	בטיחות	sicurezza	безопасность	bezopasnost'
+luck	2	ideas	luck	מזל	fortuna	удача	udacha
