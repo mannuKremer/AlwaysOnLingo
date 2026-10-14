@@ -6,16 +6,19 @@
 
 ## Vision
 
-AlwaysOnLingo teaches vocabulary through constant, ambient exposure. Words and their translations appear on the surfaces the user already looks at dozens of times a day, starting with the iPhone Lock Screen. No sessions, no streaks, no obligation. The language is simply always on.
+Your words, everywhere. AI decides which words matter to you; ambient exposure puts them in front of you all day.
 
-The long term direction: every person gets the words that matter to them (their work, their move, their interests), on every screen they own.
+- Which words: personal, made by AI from what the user tells it or gives it (an intent like a new job or a move, a story, an article, a file, a photo), matched against a verified catalog, and adapted over time to what the user already knows.
+- Where: on the surfaces the user already looks at dozens of times a day, starting with the iPhone Lock Screen. No sessions, no streaks, no obligation.
+
+Neither half is unique alone: many apps add AI, and a word list from a chatbot is forgotten the next day. A personal list seen fifty times a day is not. The AI is the heart of the product; ambient exposure is how it is delivered. Active practice (games, quizzes) lives in a separate web app, so the phone stays calm.
 
 ## Where We Are Honestly
 
 The project has two goals, and both are real:
 
 1. A product experiment. Does seeing a word and its translation on the Lock Screen many times a day make words stick? Mannu is the first user and uses it daily.
-2. A learning and portfolio project. Build it the way a company would (content backend, CDN, CI, automated publishing, tests, evals) and use it to practice agentic AI for real, not as toy exercises.
+2. An engineering standard. Build it the way a product company would (content backend, CDN, CI, automated publishing, tests, evals), and build the AI part with the industry's real tools, not toy exercises: structured output, evals, workflows, RAG, agents, LangGraph, observability, in Python, inside a real product with real clients.
 
 The long term goal (personal tool, App Store product, something else) is still open. Do not build for imagined requirements. Build the smallest thing that answers the next question, but keep the data model ready to grow.
 
@@ -104,6 +107,19 @@ Current content: about 5000 concepts. About 1600 everyday words in all four lang
 
 ---
 
+## Architecture
+
+One repository, several places where code runs. A repository is where code lives; where it runs is decided per folder.
+
+- Clients: the iPhone app (Swift), later a web app (TypeScript) and an Android app (Kotlin). Clients hold no secrets and no business logic beyond display; whatever decides (which words fit a request, how a translation is checked, how progress is counted) is written once on the server.
+- Supabase: Postgres (catalog, packs, users, later pgvector), Auth, Storage behind the CDN. Clients read their own data directly, protected by RLS.
+- AI service (`ai/`, Python, FastAPI): every AI endpoint, for example text or a file in, a pack of words out. It calls Claude, retrieves from the catalog, writes packs to Postgres, and checks the Supabase user token on every request. Runs as a container on a serverless platform (Cloud Run or similar, scales to zero). Supabase Edge Functions only run TypeScript, so they are not the home of the AI logic.
+- One contract: request and response shapes are defined once as a schema in the AI service; the web app, Swift and Kotlin models follow it.
+- Long requests: generating a pack can take tens of seconds, so a request creates a job row and the client is told when it is ready, instead of waiting on an open connection.
+- Cost protection: every Claude call costs money. No AI endpoint is open to the public web without a signed in user and a per user quota.
+- Everything as code: the AI service, its prompts, its evals, the database migrations and the deployment workflows live in this repository and deploy from GitHub Actions after merge. Secrets (Claude API key and others) live only in GitHub Secrets and the hosting platform.
+- Two Supabase projects once anything writes: development and production.
+
 ## What Exists Today
 
 iPhone app:
@@ -128,6 +144,7 @@ Backend and automation:
 - `supabase/` config and migrations
 - `.github/workflows/` CI, publishing and release tags
 - `README.md` the public face of the repo: what it is, architecture, how to run
+- Planned: `ai/` (Python AI service), `web/` (web app for active practice), `android/`
 
 ---
 
@@ -140,7 +157,7 @@ Backend and automation:
 - At the end of every feature: tests, a commit, and an update to this file in the same commit.
 - One conversation per feature or topic. Long conversations get summarized and lose detail; this file and the git history are the memory.
 - Secrets never enter the repo or the chat. The Supabase secret key lives only in `content-pipeline/.env` (ignored) and in GitHub Secrets as `SUPABASE_SECRET_KEY`. The same will hold for the Claude API key and the App Store Connect key.
-- The repo is private today but may become public for the portfolio. Nothing here should be a secret, and private business ideas belong in a private document, not in the repo.
+- The repo is private today but may become public. Nothing here should be a secret, and private business ideas belong in a private document, not in the repo.
 - Code comments in English only.
 
 ## Releasing a Version
@@ -183,7 +200,9 @@ Rules:
 - Local Swift package `LingoCore` shared by the app and the widget extension (iOS 17, watchOS 10, macOS 14).
 - App Group `group.com.mannukremer.AlwaysOnLingo` (Dev: `group.com.mannukremer.AlwaysOnLingo.dev`). Bundle id `com.mannukremer.AlwaysOnLingo` (Dev: `com.mannukremer.AlwaysOnLingo.dev`). Never hardcode either in code; LingoCore reads them from Info.plist.
 - One server for both variants for now: the app only reads published content. A separate Supabase project for development comes when the app starts writing (packs, accounts, AI functions).
-- Supabase: Postgres, Storage behind a CDN. Later Auth, Edge Functions, pgvector.
+- Supabase: Postgres, Storage behind a CDN. Later Auth and pgvector.
+- AI service: Python, FastAPI, the Claude SDK, later LangGraph; tests and evals with pytest; a container deployed from GitHub Actions.
+- Web app (later): TypeScript.
 - Content pipeline: Node, TypeScript, tsx, supabase-js.
 - GitHub Actions for tests, publishing and release tags. Xcode Cloud for app builds and TestFlight.
 - Apple Developer Program (paid, active since October 2026): TestFlight, push, Sign in with Apple.
@@ -197,13 +216,9 @@ Candidates in rough order, not commitments. Each one gets its own conversation a
 
 ### 1. Distribution: TestFlight without the Mac
 
-Done: paid team, app in App Store Connect, internal group, and Xcode Cloud (chosen over GitHub Actions for the app build, since it signs by itself and has free build hours in the membership) building every release tag and sending it to TestFlight, started by the Release button in GitHub Actions (see Releasing a Version). A feature requested from the phone reaches the phone without the Mac. Every pull request is built by the Xcode Cloud Check workflow before merging. Later: a public TestFlight link for the portfolio.
+Done: paid team, app in App Store Connect, internal group, and Xcode Cloud (chosen over GitHub Actions for the app build, since it signs by itself and has free build hours in the membership) building every release tag and sending it to TestFlight, started by the Release button in GitHub Actions (see Releasing a Version). A feature requested from the phone reaches the phone without the Mac. Every pull request is built by the Xcode Cloud Check workflow before merging. Later: a public TestFlight link.
 
-### 2. Lock Screen Card push
-
-With a paid account the server can push updates to the Live Activity (for example from a Supabase function on a schedule), so the card rotates exactly like the widget.
-
-### 3. Personal word packs
+### 2. Personal word packs (the next big thing)
 
 Every person gets the words that matter to them.
 
@@ -215,11 +230,11 @@ Pipeline: understand the input and propose candidates (words for the intent, or 
 
 Retrieve first, generate the gap: candidates found in the catalog are reused; missing ones are generated and saved to the shared catalog with a `generated` status, shown to the user at once, and promoted to `approved` after review when many users keep them. The catalog grows exactly where people need it. Concepts are shared; packs are private, and source documents are never stored.
 
-Needs: Claude API through a Supabase Edge Function, tables `packs` and `pack_items`, accounts (Supabase Auth with Sign in with Apple), later embeddings and pgvector for matching by meaning.
+Needs: the AI service (`ai/`) calling the Claude API, tables `packs` and `pack_items`, accounts (Supabase Auth with Sign in with Apple), later embeddings and pgvector for matching by meaning.
 
 First version, for Mannu only and without accounts: one text field in the app (intent or pasted text), one pack of a few dozen words rotating on the Lock Screen, exact matching, generation for the rest.
 
-### 4. Agentic AI, practiced on this product
+### 3. Agentic AI, practiced on this product
 
 Each topic has a real job here. Suggested order:
 
@@ -228,13 +243,21 @@ Each topic has a real job here. Suggested order:
 3. Workflows: the pack builder as a fixed chain. Prompt chaining, routing (intent, text or image), parallel completion, evaluator and optimizer for translations.
 4. RAG with pgvector: embeddings for every concept; retrieve related concepts for an intent and let the model choose and complete. Optionally ground translations in a dictionary such as Wiktionary.
 5. An agent with tools (search the catalog by meaning, get or create a concept, check a dictionary, add to a pack), and learning when an agent is worth it and when a workflow is better.
-6. LangChain and LangGraph (TypeScript): rewrite the pack builder after it works with the plain Claude SDK, including human approval steps.
+6. LangChain and LangGraph (Python): rewrite the pack builder after it works with the plain Claude SDK, including human approval steps.
 7. Multimodal: photos to words.
 8. MCP: an AlwaysOnLingo MCP server (search, add to pack, show pack), so words can be added by asking Claude from anywhere.
 9. Observability and cost: tracing, prompt caching, the Batch API (for example translating the psychometric list to Russian and Italian at half price).
 10. Human in the loop: the review queue for drafts, built on the existing `status` field.
 
-### 5. Every screen
+### 4. Lock Screen Card push
+
+With a paid account the server can push updates to the Live Activity (for example from a Supabase function on a schedule), so the card rotates exactly like the widget.
+
+### 5. Web app for active practice
+
+A browser app for studying the same words actively: games, quizzes, review of the words seen on the Lock Screen this week. It uses the same Supabase data and the same AI service. On the phone the product stays ambient; practice happens here, when the user wants it.
+
+### 6. Every screen
 
 Where a word can appear. Already built: Lock Screen widgets, Lock Screen Card with Dynamic Island, Home Screen widgets.
 
@@ -252,11 +275,11 @@ Android:
 
 Beyond both: a browser new tab extension, Windows widgets, a small always on display at home.
 
-### 6. Android
+### 7. Android
 
-The backend is ready as is (Supabase, CDN, pipeline, AI functions). The app is native: Kotlin, Jetpack Compose, Jetpack Glance, with LingoCore rewritten in Kotlin. A shared set of test vectors (a moment and settings that must give a specific word) keeps both platforms showing the same word. Distribution through a Google Play internal testing track. Start after the iPhone product settles, not in parallel.
+The backend is ready as is (Supabase, CDN, pipeline, AI service). The app is native: Kotlin, Jetpack Compose, Jetpack Glance, with LingoCore rewritten in Kotlin. A shared set of test vectors (a moment and settings that must give a specific word) keeps both platforms showing the same word. Distribution through a Google Play internal testing track. Start after the iPhone product settles, not in parallel.
 
-### 7. Smaller ideas for the app
+### 8. Smaller ideas for the app
 
 - Other meanings: a link from a word to its other senses (`minor`, `minor_2`).
 - Category picker next to Level (only psychometric, or everything but).
