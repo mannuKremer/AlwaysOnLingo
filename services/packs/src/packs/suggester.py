@@ -1,0 +1,70 @@
+"""Asks a language model which words fit what the user wrote.
+
+The model is behind a small protocol, so Gemini today and Claude tomorrow is a change of one class,
+and tests use a fake without any network.
+"""
+
+from typing import Protocol
+
+from .models import ModelAnswer, ModelWord
+
+LEVELS = {1: "basic", 2: "intermediate", 3: "advanced"}
+
+
+def build_prompt(text: str, target: str, helper: str, level: int | None, count: int) -> str:
+    level_line = (
+        f"Choose words at the {LEVELS[level]} level (1 basic, 2 intermediate, 3 advanced)."
+        if level
+        else "Choose words at any level, and rate each one (1 basic, 2 intermediate, 3 advanced)."
+    )
+    return f"""You help a person learn vocabulary in {target}. They already know {helper}.
+
+They wrote the text below. It is either an intent (a situation they are preparing for, like a new job
+or a move) or material (an article, a story, a list). Choose the {count} words that would help them most:
+for an intent, the words they will need in that situation; for material, the important words in it.
+
+Rules:
+- word: in {target}, in its dictionary base form (infinitive for verbs, singular for nouns).
+- translation: the most natural {helper} equivalent of that meaning, in its base form.
+- english: the English base form of the same meaning; verbs start with "to ".
+- level: 1, 2 or 3.
+- reason: a few words in English on why it fits.
+- Content words only: no names, no numbers, no function words like articles or particles.
+- No duplicates, and one meaning per word.
+- {level_line}
+
+Text:
+\"\"\"
+{text}
+\"\"\""""
+
+
+class Suggester(Protocol):
+    model_name: str
+
+    async def suggest(self, prompt: str) -> list[ModelWord]: ...
+
+
+class GeminiSuggester:
+    def __init__(self, api_key: str, model_name: str):
+        from google import genai  # imported here so tests never need the SDK configured
+
+        self._client = genai.Client(api_key=api_key)
+        self.model_name = model_name
+
+    async def suggest(self, prompt: str) -> list[ModelWord]:
+        from google.genai import types
+
+        response = await self._client.aio.models.generate_content(
+            model=self.model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=ModelAnswer,
+                temperature=0.3,
+            ),
+        )
+        answer = response.parsed
+        if not isinstance(answer, ModelAnswer):
+            answer = ModelAnswer.model_validate_json(response.text or "{}")
+        return answer.words

@@ -1,0 +1,115 @@
+"""HTTP entry point. Run locally with: uv run uvicorn packs.main:app --reload"""
+
+import secrets
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+
+from .catalog import Catalog, CatalogSource
+from .config import Settings, get_settings
+from .models import SuggestedWord, SuggestRequest, SuggestResponse
+from .suggester import GeminiSuggester, Suggester, build_prompt
+
+app = FastAPI(
+    title="AlwaysOnLingo packs",
+    description="Turns what a user writes into words to learn, checked against the verified catalog.",
+    version="0.1.0",
+)
+
+_catalog_source: CatalogSource | None = None
+_suggester: Suggester | None = None
+
+
+async def get_catalog(settings: Annotated[Settings, Depends(get_settings)]) -> Catalog:
+    global _catalog_source
+    if _catalog_source is None:
+        _catalog_source = CatalogSource(settings.catalog_base_url, settings.catalog_ttl_seconds)
+    return await _catalog_source.get()
+
+
+def get_suggester(settings: Annotated[Settings, Depends(get_settings)]) -> Suggester:
+    global _suggester
+    if _suggester is None:
+        if not settings.gemini_api_key:
+            raise HTTPException(503, "GEMINI_API_KEY is not set")
+        _suggester = GeminiSuggester(settings.gemini_api_key, settings.gemini_model)
+    return _suggester
+
+
+def check_api_key(
+    settings: Annotated[Settings, Depends(get_settings)],
+    x_api_key: Annotated[str | None, Header()] = None,
+) -> None:
+    if settings.packs_api_key and not secrets.compare_digest(x_api_key or "", settings.packs_api_key):
+        raise HTTPException(401, "Missing or wrong X-API-Key")
+
+
+def clamp_level(level: int) -> int:
+    return min(3, max(1, level))
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/suggest", response_model=SuggestResponse, dependencies=[Depends(check_api_key)])
+async def suggest(
+    request: SuggestRequest,
+    catalog: Annotated[Catalog, Depends(get_catalog)],
+    suggester: Annotated[Suggester, Depends(get_suggester)],
+) -> SuggestResponse:
+    for code in (request.target, request.helper):
+        if code not in catalog.languages:
+            raise HTTPException(422, f"Unknown language: {code}")
+    if request.target == request.helper:
+        raise HTTPException(422, "target and helper must differ")
+
+    prompt = build_prompt(
+        request.text,
+        catalog.language_name(request.target),
+        catalog.language_name(request.helper),
+        request.level,
+        request.count,
+    )
+    candidates = await suggester.suggest(prompt)
+
+    words: list[SuggestedWord] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        # Retrieve first: a word already in the catalog keeps its verified translation.
+        concept = catalog.find(request.target, candidate.word) or catalog.find("en", candidate.english)
+        if concept and request.target in concept.forms and request.helper in concept.forms:
+            target_form = concept.forms[request.target]
+            key = concept.id
+            word = SuggestedWord(
+                word=target_form.text,
+                translation=concept.forms[request.helper].text,
+                transliteration=target_form.transliterations.get(request.helper),
+                level=concept.level or clamp_level(candidate.level),
+                reason=candidate.reason,
+                concept_id=concept.id,
+                verified=True,
+            )
+        else:
+            key = f"{request.target}:{candidate.word.casefold()}"
+            word = SuggestedWord(
+                word=candidate.word,
+                translation=candidate.translation,
+                level=clamp_level(candidate.level),
+                reason=candidate.reason,
+                verified=False,
+            )
+        if key in seen:
+            continue
+        seen.add(key)
+        words.append(word)
+
+    words = words[: request.count]
+    from_catalog = sum(1 for w in words if w.verified)
+    return SuggestResponse(
+        words=words,
+        from_catalog=from_catalog,
+        generated=len(words) - from_catalog,
+        model=suggester.model_name,
+    )

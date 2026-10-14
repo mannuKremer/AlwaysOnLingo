@@ -1,0 +1,27 @@
+# Tests and lint for the packs service, only when its folder changes.
+name: Packs service
+
+on:
+  pull_request:
+    paths: ['services/packs/**', '.github/workflows/packs.yml']
+  push:
+    branches: [main]
+    paths: ['services/packs/**', '.github/workflows/packs.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/packs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Test
+        run: uv run pytest -q
