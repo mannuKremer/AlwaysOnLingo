@@ -30,11 +30,15 @@ async function main(): Promise<void> {
 
   // Existing concepts and the languages they already have, read in chunks to keep URLs short.
   const haveLanguages = new Map<string, Set<string>>();
+  const existingRank = new Map<string, number>();
   for (let i = 0; i < ids.length; i += 200) {
     const chunk = ids.slice(i, i + 200);
-    const { data: concepts, error: conceptsError } = await client.from('concepts').select('id').in('id', chunk);
+    const { data: concepts, error: conceptsError } = await client.from('concepts').select('id, rank').in('id', chunk);
     if (conceptsError) throw conceptsError;
-    for (const c of concepts ?? []) haveLanguages.set(c.id as string, new Set());
+    for (const c of concepts ?? []) {
+      haveLanguages.set(c.id as string, new Set());
+      existingRank.set(c.id as string, c.rank as number);
+    }
     const { data: forms, error: formsError } = await client.from('forms').select('concept_id, language_code').in('concept_id', chunk);
     if (formsError) throw formsError;
     for (const f of forms ?? []) haveLanguages.get(f.concept_id as string)?.add(f.language_code as string);
@@ -68,10 +72,9 @@ async function main(): Promise<void> {
   });
 
   if (merges.length > 0) {
-    for (const { row } of merges) {
-      const { error } = await client.from('concepts').update({ level: row.level, category: row.category }).eq('id', row.id);
-      if (error) throw error;
-    }
+    // One batched upsert instead of a request per concept: hundreds of single updates in a row
+    // were stopped by the rate limit in front of Supabase. The rank stays as it was.
+    await upsertChunked(client, 'concepts', merges.map(({ row }) => ({ id: row.id, rank: existingRank.get(row.id), level: row.level, category: row.category })), 'id');
     const mergeForms = merges.flatMap(({ row, missing }) => missing.map((code) => formOf(row, code)));
     await upsertChunked(client, 'forms', mergeForms, 'concept_id,language_code');
     console.log(`Completed ${merges.length} existing concepts with ${mergeForms.length} new forms.`);
