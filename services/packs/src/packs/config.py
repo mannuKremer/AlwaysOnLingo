@@ -1,0 +1,22 @@
+"""Settings read from the environment (or a local .env file). Secrets never live in code."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-flash-latest"
+    # Shared secret for the X-API-Key header. Empty means no check, for local development only.
+    packs_api_key: str = ""
+    catalog_base_url: str = "https://cvmelcofukynpefksgom.supabase.co/storage/v1/object/public/content/"
+    # How long the downloaded catalog is reused before checking the manifest again.
+    catalog_ttl_seconds: int = 600
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

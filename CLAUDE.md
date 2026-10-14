@@ -113,11 +113,11 @@ One repository, several places where code runs. A repository is where code lives
 
 - Clients: the iPhone app (Swift), later a web app (TypeScript) and an Android app (Kotlin). Clients hold no secrets and no business logic beyond display; whatever decides (which words fit a request, how a translation is checked, how progress is counted) is written once on the server.
 - Supabase: Postgres (catalog, packs, users, later pgvector), Auth, Storage behind the CDN. Clients read their own data directly, protected by RLS.
-- AI service (`ai/`, Python, FastAPI): every AI endpoint, for example text or a file in, a pack of words out. It calls Claude, retrieves from the catalog, writes packs to Postgres, and checks the Supabase user token on every request. Runs as a container on a serverless platform (Cloud Run or similar, scales to zero). Supabase Edge Functions only run TypeScript, so they are not the home of the AI logic.
-- One contract: request and response shapes are defined once as a schema in the AI service; the web app, Swift and Kotlin models follow it.
+- Services (`services/<name>/`, Python, FastAPI): one folder per service, named after its job. The first is `services/packs`: text in, a list of words out. Split a new service only for a real reason (different scaling, deploy rhythm or language); until then one service grows modules. The packs service calls the model (Gemini Flash on the free tier to start, Claude later, behind one `Suggester` protocol), retrieves from the catalog, writes packs to Postgres, and checks the Supabase user token on every request. Runs as a container on a serverless platform (Cloud Run or similar, scales to zero). Supabase Edge Functions only run TypeScript, so they are not the home of the AI logic.
+- One contract: request and response shapes are defined once as Pydantic models in the service (published as OpenAPI); the web app, Swift and Kotlin models follow it.
 - Long requests: generating a pack can take tens of seconds, so a request creates a job row and the client is told when it is ready, instead of waiting on an open connection.
 - Cost protection: every Claude call costs money. No AI endpoint is open to the public web without a signed in user and a per user quota.
-- Everything as code: the AI service, its prompts, its evals, the database migrations and the deployment workflows live in this repository and deploy from GitHub Actions after merge. Secrets (Claude API key and others) live only in GitHub Secrets and the hosting platform.
+- Everything as code: the services, their prompts, its evals, the database migrations and the deployment workflows live in this repository and deploy from GitHub Actions after merge. Secrets (Claude API key and others) live only in GitHub Secrets and the hosting platform.
 - Two Supabase projects once anything writes: development and production.
 
 ## What Exists Today
@@ -133,7 +133,7 @@ Surfaces:
 
 Backend and automation:
 - Supabase schema and migrations in `supabase/`.
-- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight).
+- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight).
 
 ## Repository Map
 
@@ -144,7 +144,8 @@ Backend and automation:
 - `supabase/` config and migrations
 - `.github/workflows/` CI, publishing and release tags
 - `README.md` the public face of the repo: what it is, architecture, how to run
-- Planned: `ai/` (Python AI service), `web/` (web app for active practice), `android/`
+- `services/packs/` the packs service (Python, FastAPI, uv): `POST /suggest` turns text into words, matched against the catalog; tests with pytest and a fake model
+- Planned: `web/` (web app for active practice), `android/`
 
 ---
 
@@ -201,7 +202,7 @@ Rules:
 - App Group `group.com.mannukremer.AlwaysOnLingo` (Dev: `group.com.mannukremer.AlwaysOnLingo.dev`). Bundle id `com.mannukremer.AlwaysOnLingo` (Dev: `com.mannukremer.AlwaysOnLingo.dev`). Never hardcode either in code; LingoCore reads them from Info.plist.
 - One server for both variants for now: the app only reads published content. A separate Supabase project for development comes when the app starts writing (packs, accounts, AI functions).
 - Supabase: Postgres, Storage behind a CDN. Later Auth and pgvector.
-- AI service: Python, FastAPI, the Claude SDK, later LangGraph; tests and evals with pytest; a container deployed from GitHub Actions.
+- Services: Python 3.12, FastAPI, Pydantic, uv for dependencies (`uv.lock` committed), ruff, pytest. Gemini through the google-genai SDK to start; later the Claude SDK, LangGraph and LangSmith. Deployed later as a container from GitHub Actions.
 - Web app (later): TypeScript.
 - Content pipeline: Node, TypeScript, tsx, supabase-js.
 - GitHub Actions for tests, publishing and release tags. Xcode Cloud for app builds and TestFlight.
@@ -230,9 +231,11 @@ Pipeline: understand the input and propose candidates (words for the intent, or 
 
 Retrieve first, generate the gap: candidates found in the catalog are reused; missing ones are generated and saved to the shared catalog with a `generated` status, shown to the user at once, and promoted to `approved` after review when many users keep them. The catalog grows exactly where people need it. Concepts are shared; packs are private, and source documents are never stored.
 
-Needs: the AI service (`ai/`) calling the Claude API, tables `packs` and `pack_items`, accounts (Supabase Auth with Sign in with Apple), later embeddings and pgvector for matching by meaning.
+Needs: the packs service (`services/packs`) calling the Claude API, tables `packs` and `pack_items`, accounts (Supabase Auth with Sign in with Apple), later embeddings and pgvector for matching by meaning.
 
 First version, for Mannu only and without accounts: one text field in the app (intent or pasted text), one pack of a few dozen words rotating on the Lock Screen, exact matching, generation for the rest.
+
+Step 1, done: `services/packs` with `POST /suggest` (model suggestions as structured output, exact catalog matching by target form and English base form, verified or generated per word, nothing stored). Next: run it with a real Gemini key, LangSmith tracing, a first eval set, then deploy and the text field in the app.
 
 ### 3. Agentic AI, practiced on this product
 
@@ -255,7 +258,7 @@ With a paid account the server can push updates to the Live Activity (for exampl
 
 ### 5. Web app for active practice
 
-A browser app for studying the same words actively: games, quizzes, review of the words seen on the Lock Screen this week. It uses the same Supabase data and the same AI service. On the phone the product stays ambient; practice happens here, when the user wants it.
+A browser app for studying the same words actively: games, quizzes, review of the words seen on the Lock Screen this week. It uses the same Supabase data and the same services. On the phone the product stays ambient; practice happens here, when the user wants it.
 
 ### 6. Every screen
 
@@ -277,7 +280,7 @@ Beyond both: a browser new tab extension, Windows widgets, a small always on dis
 
 ### 7. Android
 
-The backend is ready as is (Supabase, CDN, pipeline, AI service). The app is native: Kotlin, Jetpack Compose, Jetpack Glance, with LingoCore rewritten in Kotlin. A shared set of test vectors (a moment and settings that must give a specific word) keeps both platforms showing the same word. Distribution through a Google Play internal testing track. Start after the iPhone product settles, not in parallel.
+The backend is ready as is (Supabase, CDN, pipeline, services). The app is native: Kotlin, Jetpack Compose, Jetpack Glance, with LingoCore rewritten in Kotlin. A shared set of test vectors (a moment and settings that must give a specific word) keeps both platforms showing the same word. Distribution through a Google Play internal testing track. Start after the iPhone product settles, not in parallel.
 
 ### 8. Smaller ideas for the app
 
