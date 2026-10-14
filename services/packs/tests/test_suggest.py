@@ -145,3 +145,22 @@ def test_normalize_ignores_case_and_marks():
 
 def test_prompt_without_level_asks_for_a_rating():
     assert "rate each one" in build_prompt("t", "Russian", "Hebrew", None, 10)
+
+
+class FailingSuggester:
+    model_name = "busy-model"
+
+    async def suggest(self, prompt: str) -> list[ModelWord]:
+        raise RuntimeError("503 UNAVAILABLE")
+
+
+def test_model_failure_is_a_503_not_a_500():
+    app.dependency_overrides[get_catalog] = lambda: CATALOG
+    app.dependency_overrides[get_suggester] = lambda: FailingSuggester()
+    app.dependency_overrides[get_settings] = lambda: Settings()
+    try:
+        response = TestClient(app).post("/suggest", json={"text": "abc", "target": "ru", "helper": "he"})
+        assert response.status_code == 503
+        assert "busy-model" in response.json()["detail"]
+    finally:
+        app.dependency_overrides.clear()
