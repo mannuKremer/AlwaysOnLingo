@@ -114,7 +114,7 @@ One repository, several places where code runs. A repository is where code lives
 
 - Clients: the iPhone app (Swift), later a web app (TypeScript) and an Android app (Kotlin). Clients hold no secrets and no business logic beyond display; whatever decides (which words fit a request, how a translation is checked, how progress is counted) is written once on the server.
 - Supabase: Postgres (catalog, packs, users, later pgvector), Auth, Storage behind the CDN. Clients read their own data directly, protected by RLS.
-- Services (`services/<name>/`, Python, FastAPI): one folder per service, named after its job. The first is `services/packs`: text in, a list of words out. Split a new service only for a real reason (different scaling, deploy rhythm or language); until then one service grows modules. The packs service calls the model (Gemini Flash on the free tier to start, Claude later, behind one `Suggester` protocol), retrieves from the catalog, writes packs to Postgres, and checks the Supabase user token on every request. Runs as a container on a serverless platform (Cloud Run or similar, scales to zero). Supabase Edge Functions only run TypeScript, so they are not the home of the AI logic.
+- Services (`services/<name>/`, Python, FastAPI): one folder per service, named after its job. The first is `services/packs`: text in, a list of words out. Split a new service only for a real reason (different scaling, deploy rhythm or language); until then one service grows modules. The packs service calls the model (Gemini Flash on the free tier to start, Claude later, behind one `Suggester` protocol), retrieves from the catalog, writes packs to Postgres, and checks the Supabase user token on every request. Runs as a container on Google Cloud Run (project `alwaysonlingo`, region `europe-west1`, scales to zero, at most 2 instances). Supabase Edge Functions only run TypeScript, so they are not the home of the AI logic.
 - One contract: request and response shapes are defined once as Pydantic models in the service (published as OpenAPI); the web app, Swift and Kotlin models follow it.
 - Long requests: generating a pack can take tens of seconds, so a request creates a job row and the client is told when it is ready, instead of waiting on an open connection.
 - Cost protection: every Claude call costs money. No AI endpoint is open to the public web without a signed in user and a per user quota.
@@ -135,6 +135,7 @@ Surfaces:
 
 Backend and automation:
 - Supabase schema and migrations in `supabase/`.
+- The packs service on Google Cloud Run: `https://packs-290055998223.europe-west1.run.app`, protected by `X-API-Key`. Its secrets (`gemini-api-key`, `packs-api-key`) live in Secret Manager; a budget alert at 20 ILS a month watches the billing account.
 - GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight).
 
 ## Repository Map
@@ -204,7 +205,7 @@ Rules:
 - App Group `group.com.mannukremer.AlwaysOnLingo` (Dev: `group.com.mannukremer.AlwaysOnLingo.dev`). Bundle id `com.mannukremer.AlwaysOnLingo` (Dev: `com.mannukremer.AlwaysOnLingo.dev`). Never hardcode either in code; LingoCore reads them from Info.plist.
 - One server for both variants for now: the app only reads published content. A separate Supabase project for development comes when the app starts writing (packs, accounts, AI functions).
 - Supabase: Postgres, Storage behind a CDN. Later Auth and pgvector.
-- Services: Python 3.12, FastAPI, Pydantic, uv for dependencies (`uv.lock` committed), ruff, pytest. Gemini through the google-genai SDK to start; later the Claude SDK, LangGraph and LangSmith. Deployed later as a container from GitHub Actions.
+- Services: Python 3.12, FastAPI, Pydantic, uv for dependencies (`uv.lock` committed), ruff, pytest. Gemini through the google-genai SDK to start; later the Claude SDK, LangGraph and LangSmith. Deployed as a container (`services/packs/Dockerfile`) to Cloud Run; for now by hand, automatic deploy from GitHub Actions comes next.
 - Web app (later): TypeScript.
 - Content pipeline: Node, TypeScript, tsx, supabase-js.
 - GitHub Actions for tests, publishing and release tags. Xcode Cloud for app builds and TestFlight.
@@ -241,7 +242,9 @@ Step 1, done: `services/packs` with `POST /suggest` (model suggestions as struct
 
 Running it for the Dev app: start `services/packs/run.py` (PyCharm or `uv run python run.py`), which listens on the whole local network on port 8001. The Dev build points to `http://<Mac local host name>.local:8001` (build setting `PACKS_BASE_URL`, Debug only; `NSAllowsLocalNetworking` lets plain http reach it). The iPhone and the Mac must be on the same Wi‑Fi, without a VPN. If the Mac answers on `localhost` but the iPhone times out, the macOS firewall is blocking Python: allow it in System Settings, Network, Firewall, Options.
 
-Next: match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), LangSmith tracing, a first eval set, then deploy the service so the Create tab can reach the production app, and save a result as a pack that rotates on the Lock Screen.
+Step 3, done: the service runs in a container (`Dockerfile`, dependencies installed from `uv.lock` in their own layer, a non root user, `PORT` from the platform) and is deployed to Cloud Run with its secrets from Secret Manager. Deploying by hand, from `services/packs` with gcloud logged in to the project: `gcloud run deploy packs --source .` with the flags in `services/packs/README.md`. Cloud Build builds the image on Intel, so the Mac's ARM image is only for local tries. The build service account needed the role `roles/run.builder`, and the runtime account `roles/secretmanager.secretAccessor`.
+
+Next: the production app talks to the Cloud Run service (its address in `PACKS_BASE_URL` for Release, the API key from an Xcode Cloud secret, never in the repo), deploy from GitHub Actions with Workload Identity Federation (no Google key stored in GitHub), a Gemini key created inside the `alwaysonlingo` project, then match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), LangSmith tracing, a first eval set, and save a result as a pack that rotates on the Lock Screen.
 
 ### 3. Agentic AI, practiced on this product
 

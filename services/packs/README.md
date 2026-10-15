@@ -24,6 +24,40 @@ Open http://127.0.0.1:8001/docs to try `/suggest` from the browser. In PyCharm, 
 
 When the model provider is busy, `/suggest` answers 503 with the reason, so clients know they may retry. To try a lighter model, change `GEMINI_MODEL` in `.env` and restart.
 
+## Run in a container
+
+The same image that runs in the cloud, built and run on the Mac (needs Docker Desktop or OrbStack running):
+
+```
+docker build -t packs .
+docker run --rm -p 8080:8080 --env-file .env packs
+```
+
+Then open http://localhost:8080/docs. `.env` stays outside the image (see `.dockerignore`); values in it must not be quoted.
+
+## Deploy to Cloud Run
+
+Google Cloud project `alwaysonlingo`, region `europe-west1`. Once: `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder:
+
+```
+gcloud run deploy packs \
+  --source . \
+  --allow-unauthenticated \
+  --set-secrets=GEMINI_API_KEY=gemini-api-key:latest,PACKS_API_KEY=packs-api-key:latest \
+  --set-env-vars=GEMINI_MODEL=gemini-flash-lite-latest \
+  --max-instances=2 \
+  --memory=512Mi
+```
+
+Cloud Build builds the image from the `Dockerfile`, and Cloud Run serves it as a new revision. The secrets come from Secret Manager; the service answers only requests with the right `X-API-Key`. To try it:
+
+```
+curl -X POST https://packs-290055998223.europe-west1.run.app/suggest \
+  -H 'Content-Type: application/json' \
+  -H "X-API-Key: $(gcloud secrets versions access latest --secret=packs-api-key)" \
+  -d '{"text": "moving to Haifa", "target": "en", "helper": "he"}'
+```
+
 ## Test
 
 ```
