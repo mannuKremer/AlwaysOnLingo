@@ -8,6 +8,8 @@
 	<string>$(LINGO_URL_SCHEME)</string>
 	<key>LingoPacksURL</key>
 	<string>$(PACKS_BASE_URL)</string>
+	<key>LingoPacksKey</key>
+	<string></string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

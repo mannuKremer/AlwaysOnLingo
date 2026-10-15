@@ -2,8 +2,10 @@ import Foundation
 import LingoCore
 
 /// Talks to the packs service (`services/packs`): text in, suggested words out.
-/// The address comes from the build configuration (Info.plist key `LingoPacksURL`),
-/// so Lingo Dev can use the Mac on the local network while production waits for a deployed service.
+/// The address comes from the build configuration (Info.plist key `LingoPacksURL`): Lingo Dev uses the
+/// Mac on the local network, production uses the service on Cloud Run.
+/// The API key (Info.plist key `LingoPacksKey`) is empty in the repository; Xcode Cloud fills it in
+/// at build time from a secret (see `ci_scripts/ci_pre_xcodebuild.sh`).
 struct PacksClient {
     struct Request: Encodable {
         let text: String
@@ -46,11 +48,18 @@ struct PacksClient {
         }
     }
 
-    /// Nil when the build has no service address (production, until the service is deployed).
+    /// Nil when the build has no service address; the Create tab is hidden then.
     static let baseURL: URL? = {
         guard let value = Bundle.main.object(forInfoDictionaryKey: "LingoPacksURL") as? String,
               !value.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         return URL(string: value)
+    }()
+
+    /// Sent as `X-API-Key` when present. A local service without a key does not need it.
+    static let apiKey: String? = {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "LingoPacksKey") as? String,
+              !value.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return value
     }()
 
     func suggest(text: String, track: Track, level: LevelFilter, count: Int = 20) async throws -> Response {
@@ -58,6 +67,9 @@ struct PacksClient {
         var request = URLRequest(url: baseURL.appendingPathComponent("suggest"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let apiKey = Self.apiKey {
+            request.setValue(apiKey, forHTTPHeaderField: "X-API-Key")
+        }
         // Generating words can take a while on a busy model.
         request.timeoutInterval = 90
         let body = Request(
