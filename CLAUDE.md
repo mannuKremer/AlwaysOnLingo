@@ -79,7 +79,7 @@ One name per thing, used the same way in the UI, the code and this document.
 | Favorites | Words the user starred, per concept. With Only favorites on, the list, the Word Widget and the Lock Screen Card rotate through them in every level; with none in the track, the level is used | `Favorites` (app), `SharedSettings.favorites` |
 | Content sync | The app checks the CDN manifest when it opens and in background refresh, downloads a newer version, verifies it and stores it in the App Group. The widget only reads it. The bundled file is the fallback, and the newer of the two wins | `ContentSync`, `ContentCache`, `ContentUpdater`, `ContentManifest` |
 | App variants | Two apps side by side on one phone. Dev (Debug, run from Xcode): Lingo Dev, orange icon, its own bundle ids, App Group and link scheme. Production (Release, Archive, TestFlight, App Store): AlwaysOnLingo. Each has its own settings, favorites and widgets | build settings `APP_GROUP_ID`, `LINGO_URL_SCHEME`; Info.plist keys `LingoAppGroupID`, `LingoURLScheme`; `AppIconDev` |
-| Create | The tab where the user writes an intent or pastes a text and gets words for it from the packs service: green seal for a word from the catalog, orange sparkles for a word the model generated. Shown only when a service address is set: today only in the Dev app, against the service running on the Mac | `CreateView`, `PacksClient`; build setting `PACKS_BASE_URL`, Info.plist key `LingoPacksURL` |
+| Create | The tab where the user writes an intent or pastes a text and gets words for it from the packs service: green seal for a word from the catalog, orange sparkles for a word the model generated. Shown only when a service address is set: the Dev app calls the service on the Mac, the production app the service on Cloud Run with an API key | `CreateView`, `PacksClient`; build setting `PACKS_BASE_URL`, Info.plist keys `LingoPacksURL` and `LingoPacksKey` |
 | Content pipeline | The Node and TypeScript tools that write content to Supabase and publish it to the CDN | `content-pipeline/` |
 
 Rules:
@@ -126,7 +126,7 @@ One repository, several places where code runs. A repository is where code lives
 iPhone app:
 - Words tab: the list of the current rotation, with search and swipe to star.
 - Word detail: card, Listen (built in iOS voices, offline), category pages, all languages, star.
-- Create tab (Dev app only for now): text in, words out, through `POST /suggest`. Nothing is saved yet.
+- Create tab: text in, words out, through `POST /suggest` (Dev app: the Mac; production: Cloud Run). Nothing is saved yet.
 - Settings tab: Learn, Translate to, Level, Only favorites, Change every; Lock Screen Card switch; Content (version, words in this track, words in all languages, check for new words); background update log.
 
 Surfaces:
@@ -146,6 +146,7 @@ Backend and automation:
 - `content-pipeline/` Node and TypeScript: `add`, `import-pairs`, `check`, `publish`
 - `supabase/` config and migrations
 - `.github/workflows/` CI, publishing and release tags
+- `ci_scripts/` scripts Xcode Cloud runs during a build: `ci_pre_xcodebuild.sh` writes the packs API key into Info.plist from a workflow secret
 - `README.md` the public face of the repo: what it is, architecture, how to run
 - `services/packs/` the packs service (Python, FastAPI, uv): `POST /suggest` turns text into words, matched against the catalog; tests with pytest and a fake model; `run.py` starts it on port 8001 for the Dev app
 - Planned: `web/` (web app for active practice), `android/`
@@ -184,7 +185,7 @@ Rules:
 - App Store Connect: app AlwaysOnLingo, bundle id `com.mannukremer.AlwaysOnLingo`, team Emanuel Kremer (`AJ5U5AXC75`), internal testing group Mannu with automatic distribution. Xcode Cloud reads only the AlwaysOnLingo repository. A TestFlight build expires after 90 days; a new build restarts the count.
 - The App Store page stays a draft (Prepare for Submission) until a deliberate decision to publish.
 - Xcode Cloud settings live in App Store Connect (Xcode Cloud > AlwaysOnLingo > Workflows), not in the repo. Two workflows:
-  - `Release`: start on tags beginning with `release`; Archive iOS, scheme AlwaysOnLingo, App Store Connect distribution; post actions TestFlight Internal Testing (group Mannu) and Notify.
+  - `Release`: start on tags beginning with `release`; Archive iOS, scheme AlwaysOnLingo, App Store Connect distribution; post actions TestFlight Internal Testing (group Mannu) and Notify. Environment: the secret variable `PACKS_API_KEY` (the value of `packs-api-key` in Secret Manager), which `ci_scripts/ci_pre_xcodebuild.sh` writes into the app.
   - `Check`: start on every pull request (any source, any target, any file), auto cancel on new pushes; Build iOS, scheme AlwaysOnLingo; no TestFlight. Its result shows as a check in the pull request. Merge only when it is green.
 - Xcode Cloud has 25 free compute hours a month (see Usage). A check build takes about 5 minutes.
 
@@ -244,7 +245,9 @@ Running it for the Dev app: start `services/packs/run.py` (PyCharm or `uv run py
 
 Step 3, done: the service runs in a container (`Dockerfile`, dependencies installed from `uv.lock` in their own layer, a non root user, `PORT` from the platform) and is deployed to Cloud Run with its secrets from Secret Manager. Deploying by hand, from `services/packs` with gcloud logged in to the project: `gcloud run deploy packs --source .` with the flags in `services/packs/README.md`. Cloud Build builds the image on Intel, so the Mac's ARM image is only for local tries. The build service account needed the role `roles/run.builder`, and the runtime account `roles/secretmanager.secretAccessor`.
 
-Next: the production app talks to the Cloud Run service (its address in `PACKS_BASE_URL` for Release, the API key from an Xcode Cloud secret, never in the repo), deploy from GitHub Actions with Workload Identity Federation (no Google key stored in GitHub), a Gemini key created inside the `alwaysonlingo` project, then match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), LangSmith tracing, a first eval set, and save a result as a pack that rotates on the Lock Screen.
+Step 4: the production app talks to the Cloud Run service: its address is `PACKS_BASE_URL` for Release, and the API key comes from the Xcode Cloud secret `PACKS_API_KEY` at build time, never from the repo. A key inside an app can be extracted by a determined person, so it only stops casual use; the real protection is accounts with a per user quota.
+
+Next: deploy from GitHub Actions with Workload Identity Federation (no Google key stored in GitHub), a Gemini key created inside the `alwaysonlingo` project, then match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), LangSmith tracing, a first eval set, and save a result as a pack that rotates on the Lock Screen.
 
 ### 3. Agentic AI, practiced on this product
 
