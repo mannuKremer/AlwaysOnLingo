@@ -67,6 +67,19 @@ uv run ruff check .
 
 Tests use a fake model and a small in memory catalog, so they need no network and no keys.
 
+## Evals
+
+Unit tests check our code with a fake model; evals measure how well the real model does. `evals/suggest_eval.py` runs the real pipeline over a fixed dataset of eight requests kept in LangSmith (`packs-suggest-v1`) and scores every response with the evaluators in `src/packs/evaluators.py`:
+
+- `level_match`: share of words at or below the requested level.
+- `catalog_rate`: share of words that came from the verified catalog.
+
+```
+uv run python -m evals.suggest_eval --name baseline
+```
+
+It needs `LANGSMITH_EVAL_API_KEY` (a Personal Access Token) and `GEMINI_API_KEY` in `.env`, and costs about eight model calls. Each run is an experiment in LangSmith (Datasets & Experiments); run again after a change with another `--name` and compare the two side by side.
+
 ## Configuration
 
 All settings come from the environment (or `.env`, which git ignores). See `.env.example`.
@@ -79,3 +92,4 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
 | `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the Gemini call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
 | `LANGSMITH_PROJECT` | LangSmith project for the traces, default `alwaysonlingo`. |
+| `LANGSMITH_EVAL_API_KEY` | For evals only: a LangSmith Personal Access Token, since evals read and write datasets. Never set in the cloud service. |

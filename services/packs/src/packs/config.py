@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # LangSmith tracing; empty key means tracing is off. A tracing only (write only) key is enough.
     langsmith_api_key: str = ""
     langsmith_project: str = "alwaysonlingo"
+    # For evals only (evals/): a Personal Access Token, since evals read and write datasets.
+    langsmith_eval_api_key: str = ""
 
 
 @lru_cache
