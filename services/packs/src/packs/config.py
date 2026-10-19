@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     catalog_base_url: str = "https://cvmelcofukynpefksgom.supabase.co/storage/v1/object/public/content/"
     # How long the downloaded catalog is reused before checking the manifest again.
     catalog_ttl_seconds: int = 600
+    # LangSmith tracing; empty key means tracing is off. A tracing only (write only) key is enough.
+    langsmith_api_key: str = ""
+    langsmith_project: str = "alwaysonlingo"
 
 
 @lru_cache

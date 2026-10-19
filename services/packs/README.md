@@ -77,3 +77,5 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `GEMINI_MODEL` | Model name, default `gemini-flash-latest`. |
 | `PACKS_API_KEY` | Shared secret clients send in `X-API-Key`. Empty disables the check, for local development only. |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
+| `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the Gemini call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
+| `LANGSMITH_PROJECT` | LangSmith project for the traces, default `alwaysonlingo`. |

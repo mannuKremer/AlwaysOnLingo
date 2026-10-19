@@ -48,8 +48,11 @@ class Suggester(Protocol):
 class GeminiSuggester:
     def __init__(self, api_key: str, model_name: str):
         from google import genai  # imported here so tests never need the SDK configured
+        from langsmith.wrappers import wrap_gemini
 
-        self._client = genai.Client(api_key=api_key)
+        # The wrapper records each model call (prompt, answer, tokens, latency) when tracing is on,
+        # and does nothing otherwise.
+        self._client = wrap_gemini(genai.Client(api_key=api_key), chat_name="gemini")
         self.model_name = model_name
 
     async def suggest(self, prompt: str) -> list[ModelWord]:
