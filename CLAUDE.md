@@ -247,7 +247,9 @@ Step 3, done: the service runs in a container (`Dockerfile`, dependencies instal
 
 Step 4: the production app talks to the Cloud Run service: its address is `PACKS_BASE_URL` for Release, and the API key comes from the Xcode Cloud secret `PACKS_API_KEY` at build time, never from the repo. A key inside an app can be extracted by a determined person, so it only stops casual use; the real protection is accounts with a per user quota.
 
-Next: deploy from GitHub Actions with Workload Identity Federation (no Google key stored in GitHub), a Gemini key created inside the `alwaysonlingo` project, then match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), LangSmith tracing, a first eval set, and save a result as a pack that rotates on the Lock Screen.
+Step 5: LangSmith tracing (`tracing.py`). With `LANGSMITH_API_KEY` set (a Tracing Only key, write only), every `/suggest` becomes a trace in the project `alwaysonlingo`: the request, the Gemini call through `wrap_gemini` (prompt, JSON answer, tokens, latency) and `match_catalog`. Without the key nothing is sent; tests force `LANGSMITH_TRACING=false`. Local first; the key goes to Secret Manager when the cloud service should trace too.
+
+Next: deploy from GitHub Actions with Workload Identity Federation (no Google key stored in GitHub), a Gemini key created inside the `alwaysonlingo` project, then match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), tracing in the cloud service, a first eval set, and save a result as a pack that rotates on the Lock Screen.
 
 ### 3. Agentic AI, practiced on this product
 

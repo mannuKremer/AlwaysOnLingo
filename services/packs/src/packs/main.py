@@ -1,19 +1,31 @@
 """HTTP entry point. Run locally with: uv run uvicorn packs.main:app --reload"""
 
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from langsmith import traceable
 
 from .catalog import Catalog, CatalogSource
 from .config import Settings, get_settings
-from .models import SuggestedWord, SuggestRequest, SuggestResponse
+from .models import ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
 from .suggester import GeminiSuggester, Suggester, build_prompt
+from .tracing import configure_tracing
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    configure_tracing(get_settings())
+    yield
+
 
 app = FastAPI(
     title="AlwaysOnLingo packs",
     description="Turns what a user writes into words to learn, checked against the verified catalog.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 _catalog_source: CatalogSource | None = None
@@ -68,7 +80,17 @@ async def suggest(
             raise HTTPException(422, f"Unknown language: {code}")
     if request.target == request.helper:
         raise HTTPException(422, "target and helper must differ")
+    return await run_suggest(request, catalog, suggester)
 
+
+def _request_only(inputs: dict) -> dict:
+    # The catalog and the model client are big objects with nothing to read in a trace.
+    return {"request": inputs.get("request")}
+
+
+@traceable(name="suggest", process_inputs=_request_only)
+async def run_suggest(request: SuggestRequest, catalog: Catalog, suggester: Suggester) -> SuggestResponse:
+    """One traced request: build the prompt, ask the model, match its candidates against the catalog."""
     prompt = build_prompt(
         request.text,
         catalog.language_name(request.target),
@@ -82,25 +104,43 @@ async def suggest(
         # The model provider is busy or failed: a 503 tells the client it may retry, unlike a 500.
         raise HTTPException(503, f"Language model unavailable ({suggester.model_name}): {error}") from error
 
+    words = match_catalog(candidates, catalog, request.target, request.helper)[: request.count]
+    from_catalog = sum(1 for w in words if w.verified)
+    return SuggestResponse(
+        words=words,
+        from_catalog=from_catalog,
+        generated=len(words) - from_catalog,
+        model=suggester.model_name,
+    )
+
+
+def _without_catalog(inputs: dict) -> dict:
+    return {k: v for k, v in inputs.items() if k != "catalog"}
+
+
+@traceable(name="match_catalog", process_inputs=_without_catalog)
+def match_catalog(
+    candidates: list[ModelWord], catalog: Catalog, target: str, helper: str
+) -> list[SuggestedWord]:
+    """Retrieve first: a word already in the catalog keeps its verified translation."""
     words: list[SuggestedWord] = []
     seen: set[str] = set()
     for candidate in candidates:
-        # Retrieve first: a word already in the catalog keeps its verified translation.
-        concept = catalog.find(request.target, candidate.word) or catalog.find("en", candidate.english)
-        if concept and request.target in concept.forms and request.helper in concept.forms:
-            target_form = concept.forms[request.target]
+        concept = catalog.find(target, candidate.word) or catalog.find("en", candidate.english)
+        if concept and target in concept.forms and helper in concept.forms:
+            target_form = concept.forms[target]
             key = concept.id
             word = SuggestedWord(
                 word=target_form.text,
-                translation=concept.forms[request.helper].text,
-                transliteration=target_form.transliterations.get(request.helper),
+                translation=concept.forms[helper].text,
+                transliteration=target_form.transliterations.get(helper),
                 level=concept.level or clamp_level(candidate.level),
                 reason=candidate.reason,
                 concept_id=concept.id,
                 verified=True,
             )
         else:
-            key = f"{request.target}:{candidate.word.casefold()}"
+            key = f"{target}:{candidate.word.casefold()}"
             word = SuggestedWord(
                 word=candidate.word,
                 translation=candidate.translation,
@@ -112,12 +152,4 @@ async def suggest(
             continue
         seen.add(key)
         words.append(word)
-
-    words = words[: request.count]
-    from_catalog = sum(1 for w in words if w.verified)
-    return SuggestResponse(
-        words=words,
-        from_catalog=from_catalog,
-        generated=len(words) - from_catalog,
-        model=suggester.model_name,
-    )
+    return words
