@@ -251,7 +251,14 @@ Step 5: LangSmith tracing (`tracing.py`). With `LANGSMITH_API_KEY` set (a Tracin
 
 Step 6: the first eval (`evals/suggest_eval.py`, run by hand on the Mac). Eight fixed requests across tracks and levels in the LangSmith dataset `packs-suggest-v1`, the real pipeline as the target, and two code evaluators in `src/packs/evaluators.py`: `level_match` (share of words at or below the requested level) and `catalog_rate` (share from the catalog). It uses its own key, `LANGSMITH_EVAL_API_KEY` (Personal Access Token). Why: the first trace showed basic level requests returning level 2 words, both because the model rates honestly against a prompt that asks for relevance and a level at once, and because catalog words keep the catalog's level. Measure first, then fix, then measure again. Next evaluator: relevance, with a model as judge.
 
-Next: deploy from GitHub Actions with Workload Identity Federation (no Google key stored in GitHub), a Gemini key created inside the `alwaysonlingo` project, then match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), tracing in the cloud service, a baseline run of the eval and a fix for the level, and save a result as a pack that rotates on the Lock Screen.
+Baseline (October 31, experiment `baseline-bbbf7305`, `gemini-flash-lite-latest`, 10 words per request): `level_match` 0.65, `catalog_rate` 0.70, median latency about 1.8 seconds. What it showed:
+- The level problem is in level 1 requests: doctor in Moscow 0.30, cafe in Rome 0.40, restaurant in Milan 0.50. Level 2 requests scored 0.50 to 1.00.
+- `level_match` is blind at level 3: it counts words at or below the requested level, and no word is above 3, so a level 3 request always scores 1.00. The average is flattered by the two level 3 requests. Fix the evaluator too (for example score only requests below level 3, or penalize words far below the level).
+- `catalog_rate` was lowest for the Haifa apartment (en with ru, 0.30) and the job interview (it with en, 0.40). Suspected cause for Haifa: the known matching bug (a concept without one of the track languages); not yet checked in the traces.
+- Not yet checked: whether the words above the level come from the model or from the catalog. Open the doctor in Moscow row and look at each word's level and source; that decides the fix.
+Paused here to build the web app; resume from this point.
+
+Next: deploy from GitHub Actions with Workload Identity Federation (no Google key stored in GitHub), a Gemini key created inside the `alwaysonlingo` project, then match a concept that has both languages of the track (today an English match can land on a concept without the target form, so a catalog word shows as generated), tracing in the cloud service, a fix for the level (and for `level_match` at level 3) measured against the baseline, and save a result as a pack that rotates on the Lock Screen.
 
 ### 3. Agentic AI, practiced on this product
 
