@@ -10,6 +10,8 @@
     "auth.title": " Your words, everywhere ",
     "auth.body": " Sign in to get the words that matter for your situations. The site is invite only for now. ",
     "auth.google": "Continue with Google",
+    "auth.refused": "The word service did not accept this sign in. Sign in again.",
+    "auth.refused_dev": "In development: is the packs service running with SUPABASE_URL and SUPABASE_SECRET_KEY?",
     "auth.dev_title": " Local test user (development only) ",
     "auth.email": "Email",
     "auth.password": "Password",

@@ -39,3 +39,12 @@ test('an invited user reaches the chat and can sign out', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/sign-in$/);
 });
+
+test('says why when the service refuses a fresh sign in', async ({ page }) => {
+  // For example a service started without SUPABASE_URL, which accepts no token.
+  await signIn(page, 'mannu@example.com', 401);
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByTestId('sign-in-refused')).toContainText('did not accept this sign in');
+});

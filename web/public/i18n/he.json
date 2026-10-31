@@ -51,6 +51,8 @@
     "auth.password": "סיסמה",
     "auth.dev_submit": " כניסה ",
     "reply.quota_until": "השתמשתם בכל הבקשות של היום. בקשות חדשות ב-{$INTERPOLATION}.",
-    "reply.quota": "השתמשתם בכל הבקשות של היום. בקשות חדשות מחר."
+    "reply.quota": "השתמשתם בכל הבקשות של היום. בקשות חדשות מחר.",
+    "auth.refused": "שירות המילים לא קיבל את ההתחברות. נסו להתחבר שוב.",
+    "auth.refused_dev": "בפיתוח: האם שירות ה-packs רץ עם SUPABASE_URL ו-SUPABASE_SECRET_KEY?"
   }
 }

@@ -75,4 +75,5 @@ test('goes to the sign in page when the service no longer accepts the session', 
   await page.getByTestId('send-button').click();
 
   await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByTestId('sign-in-refused')).toBeVisible();
 });

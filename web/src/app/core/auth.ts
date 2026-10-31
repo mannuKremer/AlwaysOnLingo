@@ -35,6 +35,8 @@ export class Auth {
   readonly access = signal<Access>('unknown');
   /** Why the last sign in failed, shown on the sign in page. */
   readonly error = signal<string | null>(null);
+  /** Supabase accepted the sign in but the service did not (401): shown on the sign in page. */
+  readonly refused = signal(false);
 
   constructor() {
     this.started = this.client.initialize().then(({ error }) => {
@@ -74,7 +76,7 @@ export class Auth {
       if (error instanceof HttpErrorResponse && error.status === 403) {
         this.access.set('not_invited');
       } else if (error instanceof HttpErrorResponse && error.status === 401) {
-        await this.signOut();
+        await this.refuse();
       }
     }
     return this.access();
@@ -83,6 +85,7 @@ export class Auth {
   /** Leaves for Google and comes back to the chat with a code that the client exchanges for a session. */
   async signInWithGoogle(): Promise<void> {
     this.error.set(null);
+    this.refused.set(false);
     const { error } = await this.client.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${location.origin}/` },
@@ -95,11 +98,18 @@ export class Auth {
   /** Development only: the local test user. */
   async signInWithPassword(email: string, password: string): Promise<boolean> {
     this.error.set(null);
+    this.refused.set(false);
     const { error } = await this.client.signInWithPassword({ email, password });
     if (error) {
       this.error.set(error.message);
     }
     return !error;
+  }
+
+  /** The service did not accept the session: sign out and say why on the sign in page. */
+  async refuse(): Promise<void> {
+    await this.signOut();
+    this.refused.set(true);
   }
 
   /** Signs out of this browser only; other devices keep their sessions. */

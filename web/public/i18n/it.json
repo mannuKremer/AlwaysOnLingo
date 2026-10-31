@@ -51,6 +51,8 @@
     "auth.password": "Password",
     "auth.dev_submit": " Accedi ",
     "reply.quota_until": "Hai usato le richieste di oggi. Nuove richieste alle {$INTERPOLATION}.",
-    "reply.quota": "Hai usato le richieste di oggi. Nuove richieste domani."
+    "reply.quota": "Hai usato le richieste di oggi. Nuove richieste domani.",
+    "auth.refused": "Il servizio delle parole non ha accettato questo accesso. Accedi di nuovo.",
+    "auth.refused_dev": "In sviluppo: il servizio packs è avviato con SUPABASE_URL e SUPABASE_SECRET_KEY?"
   }
 }

@@ -24,7 +24,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       // /me is asked by the guards, which decide the screen themselves.
       if (error instanceof HttpErrorResponse && !request.url.endsWith('/me')) {
         if (error.status === 401) {
-          auth.signOut().then(() => router.navigateByUrl('/sign-in'));
+          auth.refuse().then(() => router.navigateByUrl('/sign-in'));
         } else if (error.status === 403) {
           auth.access.set('not_invited');
           router.navigateByUrl('/not-invited');

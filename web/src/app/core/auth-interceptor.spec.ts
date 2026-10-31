@@ -9,7 +9,7 @@ import { authInterceptor } from './auth-interceptor';
 function setup(token: string | null) {
   const auth = {
     accessToken: vi.fn(async () => token),
-    signOut: vi.fn(async () => undefined),
+    refuse: vi.fn(async () => undefined),
     access: { set: vi.fn() },
   };
   const router = { navigateByUrl: vi.fn() };
@@ -62,7 +62,7 @@ describe('authInterceptor', () => {
     backend.expectOne('/api/suggest').flush(null, { status: 401, statusText: 'Unauthorized' });
     expect((await answer).status).toBe(401);
     await tick();
-    expect(auth.signOut).toHaveBeenCalled();
+    expect(auth.refuse).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/sign-in');
   });
 

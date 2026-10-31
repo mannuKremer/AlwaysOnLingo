@@ -49,6 +49,23 @@ import { Auth } from '../core/auth';
       </button>
     }
 
+    @if (auth.refused()) {
+      <p
+        class="mt-6 max-w-md rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+        role="alert"
+        data-testid="sign-in-refused"
+      >
+        <ng-container i18n="@@auth.refused"
+          >The word service did not accept this sign in. Sign in again.</ng-container
+        >
+        @if (devSignIn) {
+          <span class="mt-1 block" i18n="@@auth.refused_dev"
+            >In development: is the packs service running with SUPABASE_URL and
+            SUPABASE_SECRET_KEY?</span
+          >
+        }
+      </p>
+    }
     @if (auth.error(); as error) {
       <p
         class="mt-4 max-w-md rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
