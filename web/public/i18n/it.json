@@ -53,6 +53,9 @@
     "reply.quota_until": "Hai usato le richieste di oggi. Nuove richieste alle {$INTERPOLATION}.",
     "reply.quota": "Hai usato le richieste di oggi. Nuove richieste domani.",
     "auth.refused": "Il servizio delle parole non ha accettato questo accesso. Accedi di nuovo.",
-    "auth.refused_dev": "In sviluppo: il servizio packs è avviato con SUPABASE_URL e SUPABASE_SECRET_KEY?"
+    "auth.refused_dev": "In sviluppo: il servizio packs è avviato con SUPABASE_URL e SUPABASE_SECRET_KEY?",
+    "auth.wrong_method_title": " Accedi con Google ",
+    "auth.wrong_method_body": " AlwaysOnLingo accetta solo account Google, e questo account ha effettuato l’accesso in un altro modo: ",
+    "auth.wrong_method_dev": " In sviluppo: avvia il servizio packs con SIGN_IN_PROVIDERS che include google ed email. "
   }
 }

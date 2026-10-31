@@ -69,6 +69,7 @@ export async function signIn(
   page: Page,
   email = 'mannu@example.com',
   meStatus = 200,
+  meDetail = 'This account is not invited',
 ): Promise<void> {
   await page.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [
     'alwaysonlingo.auth',
@@ -78,6 +79,6 @@ export async function signIn(
   await page.route('**/api/me', (route) =>
     meStatus === 200
       ? route.fulfill({ json: { caller: 'user:user-1', daily_limit: 50 } })
-      : route.fulfill({ status: meStatus, json: { detail: 'This account is not invited' } }),
+      : route.fulfill({ status: meStatus, json: { detail: meDetail } }),
   );
 }

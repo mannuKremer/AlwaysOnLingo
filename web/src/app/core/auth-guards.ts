@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Auth } from './auth';
+import { Auth, isBlocked } from './auth';
 
 /** The chat: signed in and invited. */
 export const invitedGuard: CanActivateFn = async () => {
@@ -13,7 +13,7 @@ export const invitedGuard: CanActivateFn = async () => {
   if (!auth.session()) {
     return router.parseUrl('/sign-in');
   }
-  return access === 'not_invited' ? router.parseUrl('/not-invited') : true;
+  return isBlocked(access) ? router.parseUrl('/not-invited') : true;
 };
 
 /** The sign in page, only while signed out. */
@@ -29,5 +29,5 @@ export const notInvitedGuard: CanActivateFn = async () => {
   if (!(await auth.ready())) {
     return router.parseUrl('/sign-in');
   }
-  return (await auth.checkAccess()) === 'not_invited' ? true : router.parseUrl('/');
+  return isBlocked(await auth.checkAccess()) ? true : router.parseUrl('/');
 };

@@ -18,7 +18,7 @@ import { ThemeToggle } from './theme-toggle';
         <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
       </a>
       <div class="ms-auto flex items-center gap-2">
-        @if (auth.session() && auth.access() !== 'not_invited') {
+        @if (auth.session() && !auth.blocked()) {
           <button
             type="button"
             class="flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium hover:border-accent/50"

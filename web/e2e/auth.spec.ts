@@ -48,3 +48,11 @@ test('says why when the service refuses a fresh sign in', async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByTestId('sign-in-refused')).toContainText('did not accept this sign in');
 });
+
+test('an account that signed in the wrong way is told to use Google', async ({ page }) => {
+  await signIn(page, 'tester@example.com', 403, 'Sign in with Google');
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/not-invited$/);
+  await expect(page.getByRole('heading', { name: 'Sign in with Google' })).toBeVisible();
+});

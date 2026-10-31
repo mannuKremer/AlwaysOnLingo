@@ -53,6 +53,9 @@
     "reply.quota_until": "השתמשתם בכל הבקשות של היום. בקשות חדשות ב-{$INTERPOLATION}.",
     "reply.quota": "השתמשתם בכל הבקשות של היום. בקשות חדשות מחר.",
     "auth.refused": "שירות המילים לא קיבל את ההתחברות. נסו להתחבר שוב.",
-    "auth.refused_dev": "בפיתוח: האם שירות ה-packs רץ עם SUPABASE_URL ו-SUPABASE_SECRET_KEY?"
+    "auth.refused_dev": "בפיתוח: האם שירות ה-packs רץ עם SUPABASE_URL ו-SUPABASE_SECRET_KEY?",
+    "auth.wrong_method_title": " התחברו עם Google ",
+    "auth.wrong_method_body": " AlwaysOnLingo מקבל רק חשבונות Google, והחשבון הזה התחבר בדרך אחרת: ",
+    "auth.wrong_method_dev": " בפיתוח: הפעילו את שירות ה-packs עם SIGN_IN_PROVIDERS שכולל google ו-email. "
   }
 }

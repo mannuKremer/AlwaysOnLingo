@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subscription, TimeoutError, timeout } from 'rxjs';
 import { SuggestResponse } from '../api/types';
 import { config } from '../config';
+import { Auth } from '../core/auth';
 import { Track } from '../core/catalog';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
@@ -41,11 +42,25 @@ export class ChatSession {
   private readonly settingsStore = inject(SettingsStore);
   private request?: Subscription;
   private nextId = 1;
+  private userId?: string;
 
   readonly messages = signal<ChatMessage[]>([]);
   readonly busy = computed(() =>
     this.messages().some((message) => message.role === 'assistant' && message.status === 'pending'),
   );
+
+  constructor() {
+    // A conversation belongs to one user: any sign out or switch of account clears it,
+    // whether the user chose it or the service refused the session.
+    const auth = inject(Auth);
+    effect(() => {
+      const userId = auth.session()?.user.id;
+      if (userId !== this.userId) {
+        this.userId = userId;
+        untracked(() => this.reset());
+      }
+    });
+  }
 
   send(text: string): boolean {
     const clean = text.trim();
