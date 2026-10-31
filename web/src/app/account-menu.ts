@@ -1,7 +1,6 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ChatSession } from './chat/chat-session';
 import { Auth } from './core/auth';
 
 /** The signed in account: its initial in the top bar, and a menu with the email and Sign out. */
@@ -43,12 +42,10 @@ import { Auth } from './core/auth';
 })
 export class AccountMenu {
   protected readonly auth = inject(Auth);
-  private readonly session = inject(ChatSession);
   private readonly router = inject(Router);
   protected readonly initial = computed(() => this.auth.email().charAt(0) || '?');
 
   protected async signOut(): Promise<void> {
-    this.session.reset();
     await this.auth.signOut();
     this.router.navigateByUrl('/sign-in');
   }

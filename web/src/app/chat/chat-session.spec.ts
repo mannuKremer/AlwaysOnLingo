@@ -1,21 +1,27 @@
 import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { SuggestResponse } from '../api/types';
+import { Auth } from '../core/auth';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
 import { AssistantMessage, ChatSession } from './chat-session';
+
+const session = signal<{ user: { id: string } } | null>({ user: { id: 'user-1' } });
 
 const response: SuggestResponse = { words: [], from_catalog: 0, generated: 0, model: 'fake' };
 
 function setup(suggest: PacksApi['suggest']): ChatSession {
   localStorage.clear();
+  session.set({ user: { id: 'user-1' } });
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: PacksApi, useValue: { suggest } },
+      { provide: Auth, useValue: { session } },
     ],
   });
   TestBed.inject(SettingsStore).settings.set({ target: 'ru', helper: 'he', level: 1 });
@@ -86,6 +92,26 @@ describe('ChatSession', () => {
       resetsAt: new Date('2026-11-02T00:00:00Z'),
     });
     vi.useRealTimers();
+  });
+
+  it('forgets the conversation when the user signs out or changes', () => {
+    const chat = setup(() => of(response));
+    TestBed.tick();
+    chat.send('a job interview');
+    expect(chat.messages()).toHaveLength(2);
+
+    session.set({ user: { id: 'user-1' } });
+    TestBed.tick();
+    expect(chat.messages()).toHaveLength(2);
+
+    session.set(null);
+    TestBed.tick();
+    expect(chat.messages()).toEqual([]);
+
+    chat.send('a job interview');
+    session.set({ user: { id: 'user-2' } });
+    TestBed.tick();
+    expect(chat.messages()).toEqual([]);
   });
 
   it('stops a pending request and drops the answer that comes later', () => {

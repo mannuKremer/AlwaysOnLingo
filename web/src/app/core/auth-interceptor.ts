@@ -3,7 +3,8 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { config } from '../config';
-import { Auth } from './auth';
+import { Auth, refusal } from './auth';
+import { ANSWERED_BY_CALLER } from './packs-api';
 
 /**
  * Adds the Supabase access token to every request to the packs service (never to the CDN), and
@@ -21,12 +22,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       next(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request),
     ),
     catchError((error: unknown) => {
-      // /me is asked by the guards, which decide the screen themselves.
-      if (error instanceof HttpErrorResponse && !request.url.endsWith('/me')) {
+      if (error instanceof HttpErrorResponse && !request.context.get(ANSWERED_BY_CALLER)) {
         if (error.status === 401) {
           auth.refuse().then(() => router.navigateByUrl('/sign-in'));
         } else if (error.status === 403) {
-          auth.access.set('not_invited');
+          auth.access.set(refusal(error));
           router.navigateByUrl('/not-invited');
         }
       }

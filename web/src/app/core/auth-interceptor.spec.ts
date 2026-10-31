@@ -1,10 +1,11 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from './auth';
 import { authInterceptor } from './auth-interceptor';
+import { ANSWERED_BY_CALLER } from './packs-api';
 
 function setup(token: string | null) {
   const auth = {
@@ -77,9 +78,22 @@ describe('authInterceptor', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/not-invited');
   });
 
-  it('leaves the answers of /me to the guards', async () => {
+  it('tells a wrong sign in method from an account that is not invited', async () => {
+    const { http, backend, auth } = setup('token-1');
+    const answer = firstValueFrom(http.post('/api/suggest', {})).catch((error) => error);
+    await tick();
+
+    backend
+      .expectOne('/api/suggest')
+      .flush({ detail: 'Sign in with Google' }, { status: 403, statusText: 'Forbidden' });
+    await answer;
+    expect(auth.access.set).toHaveBeenCalledWith('wrong_method');
+  });
+
+  it('leaves the answers of a request marked ANSWERED_BY_CALLER to its caller', async () => {
     const { http, backend, auth, router } = setup('token-1');
-    const answer = firstValueFrom(http.get('/api/me')).catch((error) => error);
+    const context = new HttpContext().set(ANSWERED_BY_CALLER, true);
+    const answer = firstValueFrom(http.get('/api/me', { context })).catch((error) => error);
     await tick();
 
     backend.expectOne('/api/me').flush(null, { status: 403, statusText: 'Forbidden' });
