@@ -10,7 +10,7 @@ from langsmith import traceable
 from .access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from .catalog import Catalog, CatalogSource
 from .config import Settings, get_settings
-from .models import ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
+from .models import MeResponse, ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
 from .suggester import GeminiSuggester, Suggester, build_prompt
 from .tracing import configure_tracing
 
@@ -59,6 +59,13 @@ def clamp_level(level: int) -> int:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/me", response_model=MeResponse)
+async def me(caller: Annotated[Caller, Depends(get_caller)]) -> MeResponse:
+    """The same checks as /suggest, without the quota: the web app asks it after sign in,
+    so someone who is not invited learns it at once (403) instead of after their first message."""
+    return MeResponse(caller=caller.id, daily_limit=caller.daily_limit)
 
 
 @app.post("/suggest", response_model=SuggestResponse)

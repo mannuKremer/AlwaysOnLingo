@@ -21,6 +21,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Me
+     * @description The same checks as /suggest, without the quota: the web app asks it after sign in,
+     *     so someone who is not invited learns it at once (403) instead of after their first message.
+     */
+    get: operations['me_me_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/suggest': {
     parameters: {
       query?: never;
@@ -46,6 +67,19 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components['schemas']['ValidationError'][];
+    };
+    /** MeResponse */
+    MeResponse: {
+      /**
+       * Caller
+       * @description Who the quota counts: 'user:<id>', 'app:ios', or 'local'.
+       */
+      caller: string;
+      /**
+       * Daily Limit
+       * @description Requests a day for this caller; none when not counted.
+       */
+      daily_limit: number | null;
     };
     /** SuggestRequest */
     SuggestRequest: {
@@ -165,6 +199,38 @@ export interface operations {
           'application/json': {
             [key: string]: string;
           };
+        };
+      };
+    };
+  };
+  me_me_get: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MeResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
         };
       };
     };

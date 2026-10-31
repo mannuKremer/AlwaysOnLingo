@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { currentLocale } from '../../i18n';
 import { AssistantMessage } from './chat-session';
 import { WordCard } from './word-card';
 
@@ -48,6 +49,17 @@ import { WordCard } from './word-card';
             @case ('timeout') {
               <ng-container i18n="@@reply.timeout">No answer for too long. Try again.</ng-container>
             }
+            @case ('quota') {
+              @if (renewsAt(); as time) {
+                <ng-container i18n="@@reply.quota_until"
+                  >You have used today's requests. More at {{ time }}.</ng-container
+                >
+              } @else {
+                <ng-container i18n="@@reply.quota"
+                  >You have used today's requests. More tomorrow.</ng-container
+                >
+              }
+            }
             @case ('invalid') {
               <ng-container i18n="@@reply.invalid"
                 >The service could not read this request.</ng-container
@@ -79,4 +91,14 @@ import { WordCard } from './word-card';
 })
 export class AssistantReply {
   readonly message = input.required<AssistantMessage>();
+
+  /** The renewal time in the user's clock and interface language, like 02:00. */
+  protected readonly renewsAt = computed(() => {
+    const resetsAt = this.message().resetsAt;
+    return resetsAt
+      ? new Intl.DateTimeFormat(currentLocale(), { hour: '2-digit', minute: '2-digit' }).format(
+          resetsAt,
+        )
+      : null;
+  });
 }

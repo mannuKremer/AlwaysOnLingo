@@ -28,6 +28,69 @@
         }
       }
     },
+    "/me": {
+      "get": {
+        "summary": "Me",
+        "description": "The same checks as /suggest, without the quota: the web app asks it after sign in,\nso someone who is not invited learns it at once (403) instead of after their first message.",
+        "operationId": "me_me_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/suggest": {
       "post": {
         "summary": "Suggest",
@@ -115,6 +178,33 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "MeResponse": {
+        "properties": {
+          "caller": {
+            "type": "string",
+            "title": "Caller",
+            "description": "Who the quota counts: 'user:<id>', 'app:ios', or 'local'."
+          },
+          "daily_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Limit",
+            "description": "Requests a day for this caller; none when not counted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "caller",
+          "daily_limit"
+        ],
+        "title": "MeResponse"
       },
       "SuggestRequest": {
         "properties": {

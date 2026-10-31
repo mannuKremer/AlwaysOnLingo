@@ -19,7 +19,9 @@ Nothing is stored yet. Saving packs, jobs for long requests, tracing with LangSm
 2. `X-API-Key`: the iPhone app, until it has accounts.
 3. Then the daily quota, through the database function `consume_quota`, which checks and counts in one step. 429 with `Retry-After` when a limit is reached. Only a valid request about to reach the model is counted, and when the model then fails the request is given back (`refund_quota`).
 
-To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, set `SIGN_IN_PROVIDERS=["google","email"]`, create a user with a password in the local Studio (Authentication), add its email to `invites`, and get a token with a password sign in to `/auth/v1/token?grant_type=password`.
+`GET /me` runs the same checks without the quota and answers who the caller is. The web app asks it right after sign in, so someone who is not invited sees it at once instead of after a first message.
+
+To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, set `SIGN_IN_PROVIDERS=["google","email"]`, and sign in as the local test user from `supabase/seed.sql` (created and invited by `supabase db reset`): in the web app's development form, or with a password sign in to `/auth/v1/token?grant_type=password` for a raw token.
 
 ## Run locally
 

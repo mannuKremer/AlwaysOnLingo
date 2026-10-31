@@ -44,3 +44,40 @@ export async function fakeCatalog(page: Page): Promise<void> {
     }),
   );
 }
+
+/** A Supabase session as the auth client stores it. The token is never checked: the service is a fixture too. */
+function fakeSession(email: string) {
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+  const payload = Buffer.from(JSON.stringify({ sub: 'user-1', email, exp: expiresAt })).toString(
+    'base64url',
+  );
+  return {
+    access_token: `eyJhbGciOiJFUzI1NiJ9.${payload}.signature`,
+    refresh_token: 'refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: expiresAt,
+    user: { id: 'user-1', aud: 'authenticated', email, app_metadata: { provider: 'google' } },
+  };
+}
+
+/**
+ * Starts the page signed in as `email`, with the service answering /me with `meStatus`
+ * (200 invited, 403 not invited). Supabase Auth itself is never reached.
+ */
+export async function signIn(
+  page: Page,
+  email = 'mannu@example.com',
+  meStatus = 200,
+): Promise<void> {
+  await page.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [
+    'alwaysonlingo.auth',
+    fakeSession(email),
+  ] as const);
+  await page.route('**/auth/v1/**', (route) => route.fulfill({ status: 204 }));
+  await page.route('**/api/me', (route) =>
+    meStatus === 200
+      ? route.fulfill({ json: { caller: 'user:user-1', daily_limit: 50 } })
+      : route.fulfill({ status: meStatus, json: { detail: 'This account is not invited' } }),
+  );
+}

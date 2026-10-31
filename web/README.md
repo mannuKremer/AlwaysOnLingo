@@ -8,11 +8,27 @@ Angular (standalone components, signals), Tailwind with Angular CDK, `@angular/l
 
 ## Run it
 
-1. Start the packs service on port 8001: from `services/packs`, `uv run python run.py`.
-2. From `web`: `npm ci`, then `npm start`, and open http://localhost:4200.
+1. Start the local Supabase from the repository root: `supabase start` (Docker). The first time, or to start
+   clean, `supabase db reset` applies the migrations and `supabase/seed.sql`, which creates an invited test user.
+2. Start the packs service on port 8001 against it: in `services/packs/.env` set `SUPABASE_URL=http://127.0.0.1:54321`,
+   `SUPABASE_SECRET_KEY` from `supabase status -o env` and `SIGN_IN_PROVIDERS=["google","email"]`, then
+   `uv run python run.py`.
+3. From `web`: `npm ci`, then `npm start`, open http://localhost:4200 and sign in with the local test user
+   (its email and password are in `supabase/seed.sql`). Google is not set up locally.
 
 `ng serve` proxies `/api` to port 8001 (`proxy.conf.json`), so there is no CORS and no secret in the browser.
 The languages and the default track come from the published catalog on the CDN, like the iPhone app.
+
+## Sign in
+
+Supabase Auth (`@supabase/auth-js` only: the browser never reads tables), in `src/app/core/auth.ts`.
+Production signs in with Google; development (`ng serve`) uses the local Supabase and shows only a password form for
+the test user, because Google is not set up locally (the button would only reach "provider is not enabled"). The addresses and the publishable key (public by design) are in `src/environments/`.
+
+- `authInterceptor` adds `Authorization: Bearer <access token>` to requests to `/api`, never to the CDN.
+- The guards ask `GET /api/me` once after sign in: 403 shows the not invited page.
+- The service decides everything; the browser only follows its answers: 401 signs out, 403 shows the not invited
+  page, 429 says when the quota renews (from `Retry-After`).
 
 ## Commands
 
