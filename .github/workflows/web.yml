@@ -1,0 +1,43 @@
+# Lint, tests and build for the web app, only when it changes
+# (or when the packs service changes, since the web app's types come from its OpenAPI).
+name: Web
+
+on:
+  pull_request:
+    paths: ['web/**', 'services/packs/src/**', '.github/workflows/web.yml']
+  push:
+    branches: [main]
+    paths: ['web/**', 'services/packs/src/**', '.github/workflows/web.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: API types match the packs service
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/app/api || (echo "::error::Run npm run api:types in web and commit the result." && exit 1)
+      - name: Lint
+        run: npm run lint && npm run format:check
+      - name: Unit tests
+        run: npm test -- --watch=false
+      - name: Build
+        run: npm run build
+      - name: End to end
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e

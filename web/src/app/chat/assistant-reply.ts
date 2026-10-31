@@ -1,0 +1,72 @@
+import { Component, input } from '@angular/core';
+import { AssistantMessage } from './chat-session';
+import { WordCard } from './word-card';
+
+/** The answer to one message: a waiting line, the words as cards, or what went wrong. */
+@Component({
+  selector: 'app-assistant-reply',
+  imports: [WordCard],
+  template: `
+    @let reply = message();
+    @switch (reply.status) {
+      @case ('pending') {
+        <div class="flex items-center gap-2 text-muted" role="status" data-testid="reply-pending">
+          <span class="size-2 animate-pulse rounded-full bg-accent"></span>
+          <span i18n="@@reply.pending">Looking for words…</span>
+        </div>
+      }
+      @case ('stopped') {
+        <p class="text-sm text-muted" i18n="@@reply.stopped">Stopped.</p>
+      }
+      @case ('error') {
+        <p
+          class="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"
+          role="alert"
+          data-testid="reply-error"
+        >
+          @switch (reply.problem) {
+            @case ('unreachable') {
+              <ng-container i18n="@@reply.unreachable"
+                >Cannot reach the word service. Is it running on port 8001?</ng-container
+              >
+            }
+            @case ('busy') {
+              <ng-container i18n="@@reply.busy"
+                >The word service is busy. Try again in a moment.</ng-container
+              >
+            }
+            @case ('timeout') {
+              <ng-container i18n="@@reply.timeout">No answer for too long. Try again.</ng-container>
+            }
+            @case ('invalid') {
+              <ng-container i18n="@@reply.invalid"
+                >The service could not read this request.</ng-container
+              >
+            }
+            @default {
+              <ng-container i18n="@@reply.failed">Something went wrong. Try again.</ng-container>
+            }
+          }
+        </p>
+      }
+      @case ('done') {
+        @if (reply.result; as result) {
+          <div class="flex flex-col gap-3" data-testid="reply-words">
+            <p class="text-sm text-muted" i18n="@@reply.summary">
+              {{ result.words.length }} words: {{ result.from_catalog }} from the catalog,
+              {{ result.generated }} generated
+            </p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              @for (word of result.words; track $index) {
+                <app-word-card [word]="word" [track]="reply.track" />
+              }
+            </div>
+          </div>
+        }
+      }
+    }
+  `,
+})
+export class AssistantReply {
+  readonly message = input.required<AssistantMessage>();
+}

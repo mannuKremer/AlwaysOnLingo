@@ -129,6 +129,9 @@ iPhone app:
 - Create tab: text in, words out, through `POST /suggest` (Dev app: the Mac; production: Cloud Run). Nothing is saved yet.
 - Settings tab: Learn, Translate to, Level, Only favorites, Change every; Lock Screen Card switch; Content (version, words in this track, words in all languages, check for new words); background update log.
 
+Web app (`web/`, run locally with `npm start`):
+- One chat screen: describe a situation, get the words as cards (green Catalog seal or orange Generated sparkles, level, reason, transliteration), through `POST /suggest` behind the `/api` proxy. Settings line above the input (Learn, Translate to, Level, kept in the browser), example prompts, a stop button, clear errors when the service is down or busy. Nothing is saved and there is no memory between messages yet.
+
 Surfaces:
 - Word Widget: Lock Screen (rectangular, inline, circular) and Home Screen (small, medium). Rotates on a timeline built ahead, up to 12 hours.
 - Lock Screen Card with Dynamic Island, refreshed by the app in the foreground, every slot while open, and in background refresh.
@@ -136,7 +139,7 @@ Surfaces:
 Backend and automation:
 - Supabase schema and migrations in `supabase/`.
 - The packs service on Google Cloud Run: `https://packs-290055998223.europe-west1.run.app`, protected by `X-API-Key`. Its secrets (`gemini-api-key`, `packs-api-key`) live in Secret Manager; a budget alert at 20 ILS a month watches the billing account.
-- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight), `Supabase keepalive` (Monday and Thursday, one small database query, because the free plan pauses a project after 7 days without activity and the CDN keeps most traffic away from it).
+- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight), `Web` (lint, Prettier, Vitest, build, Playwright, and a check that the API types match the service; when `web/` or the service code changes), `Supabase keepalive` (Monday and Thursday, one small database query, because the free plan pauses a project after 7 days without activity and the CDN keeps most traffic away from it).
 
 ## Repository Map
 
@@ -149,7 +152,8 @@ Backend and automation:
 - `ci_scripts/` scripts Xcode Cloud runs during a build: `ci_pre_xcodebuild.sh` writes the packs API key into Info.plist from a workflow secret
 - `README.md` the public face of the repo: what it is, architecture, how to run
 - `services/packs/` the packs service (Python, FastAPI, uv): `POST /suggest` turns text into words, matched against the catalog; tests with pytest and a fake model; `run.py` starts it on port 8001 for the Dev app
-- Planned: `web/` (web app for active practice), `android/`
+- `web/` the web app (Angular): the chat, word cards and settings; `src/app/api/schema.ts` is generated from the service's OpenAPI (`npm run api:types`); unit tests with Vitest, end to end with Playwright against fixtures. See `web/README.md`
+- Planned: `android/`
 
 ---
 
@@ -207,7 +211,7 @@ Rules:
 - One server for both variants for now: the app only reads published content. A separate Supabase project for development comes when the app starts writing (packs, accounts, AI functions).
 - Supabase: Postgres, Storage behind a CDN. Later Auth and pgvector.
 - Services: Python 3.12, FastAPI, Pydantic, uv for dependencies (`uv.lock` committed), ruff, pytest. Gemini through the google-genai SDK to start; later the Claude SDK, LangGraph and LangSmith. Deployed as a container (`services/packs/Dockerfile`) to Cloud Run; for now by hand, automatic deploy from GitHub Actions comes next.
-- Web app (later): TypeScript.
+- Web app: Angular 21 (standalone, zoneless, signals), Tailwind 4, Angular CDK, `@angular/localize`, Vitest, Playwright, ESLint and Prettier. npm 11 for installs (npm 10.9 fails to resolve this tree; `npm ci` from the lockfile works with either).
 - Content pipeline: Node, TypeScript, tsx, supabase-js.
 - GitHub Actions for tests, publishing and release tags. Xcode Cloud for app builds and TestFlight.
 - Apple Developer Program (paid, active since October 2026): TestFlight, push, Sign in with Apple.
@@ -279,9 +283,24 @@ Each topic has a real job here. Suggested order:
 
 With a paid account the server can push updates to the Live Activity (for example from a Supabase function on a schedule), so the card rotates exactly like the widget.
 
-### 5. Web app for active practice
+### 5. Web app: the AI workbench, later also practice
 
-A browser app for studying the same words actively: games, quizzes, review of the words seen on the Lock Screen this week. It uses the same Supabase data and the same services. On the phone the product stays ambient; practice happens here, when the user wants it.
+The web app (`web/`, Angular) comes before the rest of the roadmap, because it is where the agentic work is practiced: workflows, LangGraph, several agents, and later a live view of how an agent thinks. A browser gives a much faster loop than the iPhone (no Xcode, no TestFlight, no shared Wi‑Fi) and room to show an agent's steps. It is not a copy of the iPhone app: it starts as one chat screen, and other screens come only when the bot needs them (for example to show a pack it built). Active practice (games, quizzes) comes later, in the same app.
+
+The product idea: Create becomes a conversation. The user describes a need, the bot proposes words, and they refine the list together (I already know caffè, give me something more spoken) before it is saved as a pack that rotates on the Lock Screen.
+
+Decisions (October 31):
+- Angular, latest version: standalone components, `@if` and `@for`, signals for screen state, RxJS for the stream of events from the agent. Style: single quotes, pipes, logic kept in one method.
+- Tailwind with Angular CDK; components written by hand. The visual language follows the iPhone app (card, palette, violet), so both feel like one family.
+- Talking to the agent: Server Sent Events (the same approach ChatGPT and Claude use), wrapped in an Observable. TypeScript types are generated from the service's OpenAPI, never written by hand.
+- First version features: answers streamed word by word, the agent's steps in a collapsible line, a stop button, Markdown, and words shown as cards (the agent returns data, the interface decides how to show it). With conversation memory: a list of conversations. Later: regenerate and edit, files and images, a live graph of the agent.
+- Languages: the interface is in English, prepared for translation with `@angular/localize` (one build, translations loaded at runtime from JSON in assets before the app starts; changing the language reloads the page, which also flips the direction). The conversation works in any language: every message has `dir="auto"`, and inside word cards the direction comes from the catalog's language data, never from a guess.
+- Settings like the iPhone: Learn, Translate to, Level, picked by the user, kept in the browser and sent with every message. The bot does not change them.
+- Layout: the chat in the center with the input fixed at the bottom; a narrow column on the left (logo and New chat now, the list of conversations later); the settings as a small line above the input that opens the picker; on a phone the column folds into a menu. Routes: `/` for a new chat and `/c/:id` for a conversation, from the start.
+- Development: `ng serve` on port 4200 with a proxy from `/api` to the packs service on port 8001, so there is no CORS and the code always calls `/api`. No secret ever lives in the browser; before the site is public it needs sign in and a per user quota.
+- Tooling: npm, Vitest for unit tests, one Playwright test against a fake API, ESLint (angular eslint) and Prettier with single quotes, and a `Web` workflow in GitHub Actions that runs only when `web/` changes.
+- Step 1, done: the browser alone, talking to `POST /suggest` as a plain request and response (see What Exists Today). The languages and the default track come from the published catalog on the CDN.
+- Step 2, next: a chat endpoint in the service that streams events and keeps the conversation, with steps and stop in the browser.
 
 ### 6. Every screen
 

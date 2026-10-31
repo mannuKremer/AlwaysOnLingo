@@ -1,0 +1,299 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AlwaysOnLingo packs",
+    "description": "Turns what a user writes into words to learn, checked against the verified catalog.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/suggest": {
+      "post": {
+        "summary": "Suggest",
+        "operationId": "suggest_suggest_post",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "SuggestRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Text",
+            "description": "An intent or a piece of text, in any language."
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 2,
+            "title": "Target",
+            "description": "Language being learned, e.g. 'ru'."
+          },
+          "helper": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 2,
+            "title": "Helper",
+            "description": "Language already known, e.g. 'he'."
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "1 basic, 2 intermediate, 3 advanced; none for any."
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 5.0,
+            "title": "Count",
+            "description": "How many words to return.",
+            "default": 20
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "target",
+          "helper"
+        ],
+        "title": "SuggestRequest"
+      },
+      "SuggestResponse": {
+        "properties": {
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedWord"
+            },
+            "type": "array",
+            "title": "Words"
+          },
+          "from_catalog": {
+            "type": "integer",
+            "title": "From Catalog"
+          },
+          "generated": {
+            "type": "integer",
+            "title": "Generated"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "words",
+          "from_catalog",
+          "generated",
+          "model"
+        ],
+        "title": "SuggestResponse"
+      },
+      "SuggestedWord": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word",
+            "description": "The word in the target language, in its base form."
+          },
+          "translation": {
+            "type": "string",
+            "title": "Translation",
+            "description": "The word in the helper language."
+          },
+          "transliteration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transliteration",
+            "description": "Only from the catalog, for now."
+          },
+          "level": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "title": "Level"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why this word fits the request, in a few words."
+          },
+          "concept_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Id",
+            "description": "Set when the word was found in the catalog."
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "description": "True when it comes from the reviewed catalog, false when generated."
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "translation",
+          "level",
+          "reason",
+          "verified"
+        ],
+        "title": "SuggestedWord"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
