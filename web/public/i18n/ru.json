@@ -56,6 +56,8 @@
     "auth.refused_dev": "В разработке: запущен ли сервис packs с SUPABASE_URL и SUPABASE_SECRET_KEY?",
     "auth.wrong_method_title": " Войдите через Google ",
     "auth.wrong_method_body": " AlwaysOnLingo принимает только аккаунты Google, а этот аккаунт вошёл другим способом: ",
-    "auth.wrong_method_dev": " В разработке: запустите сервис packs с SIGN_IN_PROVIDERS, где есть google и email. "
+    "auth.wrong_method_dev": " В разработке: запустите сервис packs с SIGN_IN_PROVIDERS, где есть google и email. ",
+    "auth.privacy": "Конфиденциальность",
+    "privacy.back": "Вернуться в AlwaysOnLingo"
   }
 }

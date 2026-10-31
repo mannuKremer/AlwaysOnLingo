@@ -323,3 +323,12 @@ def test_me_refuses_like_suggest(setup):
     client, _, _ = setup()
     assert client.get("/me").status_code == 401
     assert client.get("/me", headers=bearer(token(email="stranger@example.com"))).status_code == 403
+
+
+def test_the_same_routes_answer_under_api(setup):
+    # Firebase Hosting forwards /api/... to the service with the prefix kept.
+    client, _, _ = setup()
+    assert client.get("/api/me", headers=bearer(token())).json()["caller"] == "user:user-1"
+    assert client.post("/api/suggest", json=REQUEST, headers=bearer(token())).status_code == 200
+    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/apiary").status_code == 404

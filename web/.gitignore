@@ -46,3 +46,7 @@ Thumbs.db
 # Playwright
 /test-results
 /playwright-report
+
+# Firebase
+/.firebase
+firebase-debug.log

@@ -56,3 +56,11 @@ test('an account that signed in the wrong way is told to use Google', async ({ p
   await expect(page).toHaveURL(/\/not-invited$/);
   await expect(page.getByRole('heading', { name: 'Sign in with Google' })).toBeVisible();
 });
+
+test('the privacy page is open to everyone, from the sign in page', async ({ page }) => {
+  await fakeCatalog(page);
+  await page.goto('/sign-in');
+  await page.getByTestId('privacy-link').click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+});

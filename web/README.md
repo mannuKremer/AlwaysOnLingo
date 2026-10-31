@@ -30,6 +30,17 @@ the test user, because Google is not set up locally (the button would only reach
 - The service decides everything; the browser only follows its answers: 401 signs out, 403 shows the not invited
   page, 429 says when the quota renews (from `Retry-After`).
 
+## Online
+
+https://alwaysonlingo.web.app, on Firebase Hosting (`firebase.json`, `.firebaserc`). A merge to main that changes
+`web/` deploys the tested build by itself (the `Web` workflow); Run workflow does the same by hand. Firebase sends every
+path to `index.html` and `/api/**` to the packs service on Cloud Run, so the site calls `/api` exactly as in
+development. To try the production build with Firebase's headers locally: `npm run build`, then
+`npx firebase-tools@14 emulators:start --only hosting` and open http://localhost:5050 (port 5000 is taken by AirPlay
+on macOS; `/api` is not forwarded there).
+
+`/privacy` says what is kept and sent; it is open to everyone and linked from the sign in page.
+
 ## Commands
 
 | Command | What it does |
