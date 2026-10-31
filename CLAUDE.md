@@ -279,9 +279,23 @@ Each topic has a real job here. Suggested order:
 
 With a paid account the server can push updates to the Live Activity (for example from a Supabase function on a schedule), so the card rotates exactly like the widget.
 
-### 5. Web app for active practice
+### 5. Web app: the AI workbench, later also practice
 
-A browser app for studying the same words actively: games, quizzes, review of the words seen on the Lock Screen this week. It uses the same Supabase data and the same services. On the phone the product stays ambient; practice happens here, when the user wants it.
+The web app (`web/`, Angular) comes before the rest of the roadmap, because it is where the agentic work is practiced: workflows, LangGraph, several agents, and later a live view of how an agent thinks. A browser gives a much faster loop than the iPhone (no Xcode, no TestFlight, no shared Wi‑Fi) and room to show an agent's steps. It is not a copy of the iPhone app: it starts as one chat screen, and other screens come only when the bot needs them (for example to show a pack it built). Active practice (games, quizzes) comes later, in the same app.
+
+The product idea: Create becomes a conversation. The user describes a need, the bot proposes words, and they refine the list together (I already know caffè, give me something more spoken) before it is saved as a pack that rotates on the Lock Screen.
+
+Decisions (October 31):
+- Angular, latest version: standalone components, `@if` and `@for`, signals for screen state, RxJS for the stream of events from the agent. Style: single quotes, pipes, logic kept in one method.
+- Tailwind with Angular CDK; components written by hand. The visual language follows the iPhone app (card, palette, violet), so both feel like one family.
+- Talking to the agent: Server Sent Events (the same approach ChatGPT and Claude use), wrapped in an Observable. TypeScript types are generated from the service's OpenAPI, never written by hand.
+- First version features: answers streamed word by word, the agent's steps in a collapsible line, a stop button, Markdown, and words shown as cards (the agent returns data, the interface decides how to show it). With conversation memory: a list of conversations. Later: regenerate and edit, files and images, a live graph of the agent.
+- Languages: the interface is in English, prepared for translation with `@angular/localize` (one build, translations loaded at runtime from JSON in assets before the app starts; changing the language reloads the page, which also flips the direction). The conversation works in any language: every message has `dir="auto"`, and inside word cards the direction comes from the catalog's language data, never from a guess.
+- Settings like the iPhone: Learn, Translate to, Level, picked by the user, kept in the browser and sent with every message. The bot does not change them.
+- Layout: the chat in the center with the input fixed at the bottom; a narrow column on the left (logo and New chat now, the list of conversations later); the settings as a small line above the input that opens the picker; on a phone the column folds into a menu. Routes: `/` for a new chat and `/c/:id` for a conversation, from the start.
+- Development: `ng serve` on port 4200 with a proxy from `/api` to the packs service on port 8001, so there is no CORS and the code always calls `/api`. No secret ever lives in the browser; before the site is public it needs sign in and a per user quota.
+- Tooling: npm, Vitest for unit tests, one Playwright test against a fake API, ESLint (angular eslint) and Prettier with single quotes, and a `Web` workflow in GitHub Actions that runs only when `web/` changes.
+- Steps: first the browser alone, talking to the existing `POST /suggest` as a plain request and response and showing word cards; then a chat endpoint in the service that streams events and keeps the conversation, with steps and stop in the browser.
 
 ### 6. Every screen
 
