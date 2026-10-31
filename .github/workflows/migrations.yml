@@ -1,0 +1,36 @@
+# Database migrations for the production Supabase project, only by hand (Run workflow on main).
+# The one deploy step that cannot be undone with a click, so it takes two runs:
+# first without "apply" to see which migrations are pending, then with it to apply them.
+# Order when the database changes: this first, then the service, then the site.
+name: Migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the pending migrations (unchecked only lists them)
+        type: boolean
+        default: false
+
+concurrency:
+  group: migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The session pooler connection string (Connect, Session pooler), with the database password.
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Pending migrations
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+      - name: Apply
+        if: inputs.apply
+        run: supabase db push --db-url "$SUPABASE_DB_URL"

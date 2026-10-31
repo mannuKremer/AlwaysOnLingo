@@ -1,11 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { Auth } from '../core/auth';
 
 /** The door: Google in production, and in development a password form for the local test user. */
 @Component({
   selector: 'app-sign-in-page',
+  imports: [RouterLink],
   host: { class: 'flex h-full flex-col items-center overflow-y-auto px-4 pt-[10vh] text-center' },
   template: `
     <img src="icon-192.png" alt="" class="size-20 drop-shadow-lg" />
@@ -119,6 +120,14 @@ import { Auth } from '../core/auth';
         </button>
       </form>
     }
+
+    <a
+      routerLink="/privacy"
+      class="mt-auto pt-10 pb-6 text-sm text-muted underline"
+      data-testid="privacy-link"
+      i18n="@@auth.privacy"
+      >Privacy</a
+    >
   `,
 })
 export class SignInPage {

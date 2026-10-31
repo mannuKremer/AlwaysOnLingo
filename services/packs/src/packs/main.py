@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from langsmith import traceable
 
 from .access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
@@ -27,6 +27,17 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def strip_api_prefix(request: Request, call_next):
+    """The web app calls /api/...: in development a proxy drops the prefix, but Firebase Hosting
+    forwards the path unchanged. Both reach the same routes."""
+    path = request.scope["path"]
+    if path == "/api" or path.startswith("/api/"):
+        request.scope["path"] = path[len("/api") :] or "/"
+    return await call_next(request)
+
 
 _catalog_source: CatalogSource | None = None
 _suggester: Suggester | None = None

@@ -56,6 +56,8 @@
     "auth.refused_dev": "בפיתוח: האם שירות ה-packs רץ עם SUPABASE_URL ו-SUPABASE_SECRET_KEY?",
     "auth.wrong_method_title": " התחברו עם Google ",
     "auth.wrong_method_body": " AlwaysOnLingo מקבל רק חשבונות Google, והחשבון הזה התחבר בדרך אחרת: ",
-    "auth.wrong_method_dev": " בפיתוח: הפעילו את שירות ה-packs עם SIGN_IN_PROVIDERS שכולל google ו-email. "
+    "auth.wrong_method_dev": " בפיתוח: הפעילו את שירות ה-packs עם SIGN_IN_PROVIDERS שכולל google ו-email. ",
+    "auth.privacy": "פרטיות",
+    "privacy.back": "חזרה ל-AlwaysOnLingo"
   }
 }

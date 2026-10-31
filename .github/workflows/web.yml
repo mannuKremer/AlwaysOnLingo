@@ -1,8 +1,10 @@
 # Lint, tests and build for the web app, only when it changes
-# (or when the packs service changes, since the web app's types come from its OpenAPI).
+# (or when the packs service changes, since the web app's types come from its OpenAPI);
+# on main, after they pass, the tested build goes to Firebase Hosting (also by hand with Run workflow).
 name: Web
 
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['web/**', 'services/packs/src/**', '.github/workflows/web.yml']
   push:
@@ -43,3 +45,41 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run e2e
+      - name: Keep the build for the deploy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: web/dist/web/browser
+          retention-days: 7
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # a GitHub token that Google trusts instead of a stored key
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      # Exactly the files the tests ran against.
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: web/dist/web/browser
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/290055998223/locations/global/workloadIdentityPools/github/providers/alwaysonlingo
+          service_account: github-deploy@alwaysonlingo.iam.gserviceaccount.com
+      - name: Deploy to Firebase Hosting
+        run: npx --yes firebase-tools@14 deploy --only hosting --project alwaysonlingo --non-interactive

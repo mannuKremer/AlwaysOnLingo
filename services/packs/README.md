@@ -49,7 +49,11 @@ Then open http://localhost:8080/docs. `.env` stays outside the image (see `.dock
 
 ## Deploy to Cloud Run
 
-Google Cloud project `alwaysonlingo`, region `europe-west1`. Once: `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder:
+Google Cloud project `alwaysonlingo`, region `europe-west1`. A merge to main that changes this folder deploys by itself: the `Packs service` workflow runs the tests, builds the image, pushes it to Artifact Registry and deploys it with every setting listed in the workflow (Run workflow in GitHub Actions does the same by hand). It signs in to Google through Workload Identity Federation (`infra/setup-github-deploy.sh`), so no Google key is stored in GitHub.
+
+Behind the site, Firebase Hosting forwards `/api/...` with the prefix, so every route also answers under `/api`.
+
+By hand, as a fallback: once `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder (the workflow also sets `SUPABASE_URL` and the secret `SUPABASE_SECRET_KEY=supabase-secret-key:latest`):
 
 ```
 gcloud run deploy packs \

@@ -1,7 +1,9 @@
-# Tests and lint for the packs service, only when its folder changes.
+# Tests and lint for the packs service, only when its folder changes;
+# on main, after they pass, a deploy to Cloud Run (also by hand with Run workflow).
 name: Packs service
 
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['services/packs/**', '.github/workflows/packs.yml']
   push:
@@ -25,3 +27,46 @@ jobs:
         run: uv run ruff check . && uv run ruff format --check .
       - name: Test
         run: uv run pytest -q
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deploy at a time; a newer one waits instead of cancelling a deploy halfway.
+    concurrency:
+      group: deploy-packs
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # a GitHub token that Google trusts instead of a stored key
+    env:
+      IMAGE: europe-west1-docker.pkg.dev/alwaysonlingo/cloud-run-source-deploy/packs:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/290055998223/locations/global/workloadIdentityPools/github/providers/alwaysonlingo
+          service_account: github-deploy@alwaysonlingo.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
+          docker build -t "$IMAGE" services/packs
+          docker push "$IMAGE"
+      # Every setting is listed here, so the service is exactly what this file says.
+      # Secrets come from Secret Manager; the service stays open to the web (it checks every caller itself).
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy packs \
+            --image="$IMAGE" \
+            --region=europe-west1 \
+            --project=alwaysonlingo \
+            --set-secrets=GEMINI_API_KEY=gemini-api-key:latest,PACKS_API_KEY=packs-api-key:latest,SUPABASE_SECRET_KEY=supabase-secret-key:latest \
+            --set-env-vars=GEMINI_MODEL=gemini-flash-lite-latest,SUPABASE_URL=https://cvmelcofukynpefksgom.supabase.co \
+            --max-instances=2 \
+            --memory=512Mi
+      - name: Health check
+        run: |
+          url=$(gcloud run services describe packs --region=europe-west1 --project=alwaysonlingo --format='value(status.url)')
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$url/health"
