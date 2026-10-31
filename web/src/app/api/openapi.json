@@ -127,7 +127,11 @@
             "anyOf": [
               {
                 "type": "integer",
-                "enum": [1, 2, 3]
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
               },
               {
                 "type": "null"
@@ -146,7 +150,11 @@
           }
         },
         "type": "object",
-        "required": ["text", "target", "helper"],
+        "required": [
+          "text",
+          "target",
+          "helper"
+        ],
         "title": "SuggestRequest"
       },
       "SuggestResponse": {
@@ -172,7 +180,12 @@
           }
         },
         "type": "object",
-        "required": ["words", "from_catalog", "generated", "model"],
+        "required": [
+          "words",
+          "from_catalog",
+          "generated",
+          "model"
+        ],
         "title": "SuggestResponse"
       },
       "SuggestedWord": {
@@ -201,7 +214,11 @@
           },
           "level": {
             "type": "integer",
-            "enum": [1, 2, 3],
+            "enum": [
+              1,
+              2,
+              3
+            ],
             "title": "Level"
           },
           "reason": {
@@ -228,7 +245,13 @@
           }
         },
         "type": "object",
-        "required": ["word", "translation", "level", "reason", "verified"],
+        "required": [
+          "word",
+          "translation",
+          "level",
+          "reason",
+          "verified"
+        ],
         "title": "SuggestedWord"
       },
       "ValidationError": {
@@ -264,7 +287,11 @@
           }
         },
         "type": "object",
-        "required": ["loc", "msg", "type"],
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
         "title": "ValidationError"
       }
     }
