@@ -1,13 +1,13 @@
 """HTTP entry point. Run locally with: uv run uvicorn packs.main:app --reload"""
 
-import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from langsmith import traceable
 
+from .access import AccessStore, Caller, charge_quota, get_access_store, get_caller
 from .catalog import Catalog, CatalogSource
 from .config import Settings, get_settings
 from .models import ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
@@ -52,14 +52,6 @@ def get_suggester(settings: Annotated[Settings, Depends(get_settings)]) -> Sugge
     return _suggester
 
 
-def check_api_key(
-    settings: Annotated[Settings, Depends(get_settings)],
-    x_api_key: Annotated[str | None, Header()] = None,
-) -> None:
-    if settings.packs_api_key and not secrets.compare_digest(x_api_key or "", settings.packs_api_key):
-        raise HTTPException(401, "Missing or wrong X-API-Key")
-
-
 def clamp_level(level: int) -> int:
     return min(3, max(1, level))
 
@@ -69,9 +61,13 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/suggest", response_model=SuggestResponse, dependencies=[Depends(check_api_key)])
+@app.post("/suggest", response_model=SuggestResponse)
 async def suggest(
     request: SuggestRequest,
+    # The caller comes first, so a stranger is refused before anything else runs.
+    caller: Annotated[Caller, Depends(get_caller)],
+    store: Annotated[AccessStore | None, Depends(get_access_store)],
+    settings: Annotated[Settings, Depends(get_settings)],
     catalog: Annotated[Catalog, Depends(get_catalog)],
     suggester: Annotated[Suggester, Depends(get_suggester)],
 ) -> SuggestResponse:
@@ -80,6 +76,8 @@ async def suggest(
             raise HTTPException(422, f"Unknown language: {code}")
     if request.target == request.helper:
         raise HTTPException(422, "target and helper must differ")
+    # Counted only when the request is valid and about to reach the model.
+    await charge_quota(caller, store, settings.system_daily_limit)
     return await run_suggest(request, catalog, suggester)
 
 

@@ -11,6 +11,16 @@ The first AlwaysOnLingo service. It turns what a user writes (an intent like "I 
 
 Nothing is stored yet. Saving packs, jobs for long requests, tracing with LangSmith, evals, RAG with embeddings and LangGraph come next.
 
+## Who may call
+
+`src/packs/access.py` decides, before anything else runs:
+
+1. `Authorization: Bearer <token>`: a Supabase access token from the web app. Its signature is checked against the project's public keys (fetched once from `/auth/v1/.well-known/jwks.json` and cached), then its email must be in the `invites` table. 401 for a missing or bad token, 403 when not invited.
+2. `X-API-Key`: the iPhone app, until it has accounts.
+3. Then the daily quota, through the database function `consume_quota`, which checks and counts in one step. 429 with `Retry-After` when a limit is reached. Only a valid request about to reach the model is counted.
+
+To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, create a user in the local Studio (Authentication), add its email to `invites`, and get a token with a password sign in to `/auth/v1/token?grant_type=password`.
+
 ## Run locally
 
 ```
@@ -88,7 +98,10 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 |---|---|
 | `GEMINI_API_KEY` | Google AI Studio key. Never commit it. |
 | `GEMINI_MODEL` | Model name, default `gemini-flash-latest`. |
-| `PACKS_API_KEY` | Shared secret clients send in `X-API-Key`. Empty disables the check, for local development only. |
+| `PACKS_API_KEY` | Shared secret the iPhone app sends in `X-API-Key`. Empty with no `SUPABASE_URL` disables every check, for local development only. |
+| `SUPABASE_URL` | Supabase project, for signed in users and the quota. Empty: only the API key, no quota. |
+| `SUPABASE_SECRET_KEY` | Supabase secret key (`sb_secret_...`): reads the invite list and counts usage. Never commit it. |
+| `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
 | `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the Gemini call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
 | `LANGSMITH_PROJECT` | LangSmith project for the traces, default `alwaysonlingo`. |
