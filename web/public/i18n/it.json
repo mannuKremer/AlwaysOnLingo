@@ -33,6 +33,6 @@
     "word_card.verified": "Catalogo",
     "word_card.generated_title": "Suggerita dal modello e non ancora verificata",
     "word_card.generated": "Generata",
-    "settings.interface": "Lingua dell’interfaccia"
+    "nav.interface_language": "Lingua dell’interfaccia"
   }
 }

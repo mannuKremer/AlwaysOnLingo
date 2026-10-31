@@ -33,6 +33,6 @@
     "word_card.verified": "Каталог",
     "word_card.generated_title": "Предложено моделью и ещё не проверено",
     "word_card.generated": "Создано",
-    "settings.interface": "Язык интерфейса"
+    "nav.interface_language": "Язык интерфейса"
   }
 }

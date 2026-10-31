@@ -27,11 +27,11 @@
     "settings.learn": "Learn",
     "settings.helper": "Translate to",
     "settings.level": "Level",
-    "settings.interface": "Interface language",
     "settings.summary": "{$target} from {$helper}",
     "word_card.verified_title": "This word is in the reviewed catalog",
     "word_card.verified": "Catalog",
     "word_card.generated_title": "Suggested by the model and not reviewed yet",
-    "word_card.generated": "Generated"
+    "word_card.generated": "Generated",
+    "nav.interface_language": "Interface language"
   }
 }

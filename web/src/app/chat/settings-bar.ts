@@ -3,8 +3,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Level } from '../api/types';
 import { Catalog } from '../core/catalog';
 import { SettingsStore } from '../core/settings';
-import { config } from '../config';
-import { currentLocale, nativeLocaleName, setLocale } from '../../i18n';
 import { LevelLabelPipe } from './level-label.pipe';
 
 const ABOVE: ConnectedPosition[] = [
@@ -101,23 +99,6 @@ const ABOVE: ConnectedPosition[] = [
             <option [value]="level">{{ level | levelLabel }}</option>
           }
         </select>
-
-        <label
-          class="mt-4 block border-t border-ink/10 pt-3 text-xs font-medium text-muted"
-          for="settings-locale"
-          i18n="@@settings.interface"
-          >Interface language</label
-        >
-        <select
-          id="settings-locale"
-          class="mt-1 w-full rounded-lg border border-ink/10 bg-white px-2 py-1.5 text-ink"
-          [value]="locale"
-          (change)="pickLocale($event)"
-        >
-          @for (option of locales; track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
-          }
-        </select>
       </div>
     </ng-template>
   `,
@@ -130,11 +111,6 @@ export class SettingsBar {
   protected readonly open = signal(false);
   protected readonly positions = ABOVE;
   protected readonly levels: Level[] = [1, 2, 3];
-  protected readonly locale = currentLocale();
-  protected readonly locales = config.interfaceLocales.map((code) => ({
-    code,
-    name: nativeLocaleName(code),
-  }));
 
   protected readonly summary = computed(() => {
     const { target, helper } = this.settings();
@@ -150,10 +126,5 @@ export class SettingsBar {
     } else {
       this.store.update({ [field]: value });
     }
-  }
-
-  /** The interface language loads before the app starts, so changing it reloads the page. */
-  protected pickLocale(event: Event): void {
-    setLocale((event.target as HTMLSelectElement).value);
   }
 }

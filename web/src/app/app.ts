@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { ChatSession } from './chat/chat-session';
+import { LocalePicker } from './locale-picker';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, LocalePicker],
   host: { class: 'flex h-dvh bg-canvas text-ink' },
   template: `
     <aside
@@ -26,6 +27,9 @@ import { ChatSession } from './chat/chat-session';
         <ng-container i18n="@@nav.new_chat">New chat</ng-container>
       </button>
       <!-- Saved conversations will be listed here once the service keeps them. -->
+      <div class="mt-auto">
+        <app-locale-picker />
+      </div>
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
@@ -36,17 +40,20 @@ import { ChatSession } from './chat/chat-session';
           <span class="size-6 rounded-md bg-gradient-to-br from-accent to-accent-warm"></span>
           <span class="font-semibold tracking-tight">AlwaysOnLingo</span>
         </a>
-        <button
-          type="button"
-          class="grid size-9 place-items-center rounded-full hover:bg-ink/5"
-          (click)="newChat()"
-          i18n-aria-label="@@nav.new_chat"
-          aria-label="New chat"
-        >
-          <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 fill-current">
-            <path d="M9 4h2v5h5v2h-5v5H9v-5H4V9h5z" />
-          </svg>
-        </button>
+        <div class="flex items-center gap-1">
+          <app-locale-picker />
+          <button
+            type="button"
+            class="grid size-9 place-items-center rounded-full hover:bg-ink/5"
+            (click)="newChat()"
+            i18n-aria-label="@@nav.new_chat"
+            aria-label="New chat"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 fill-current">
+              <path d="M9 4h2v5h5v2h-5v5H9v-5H4V9h5z" />
+            </svg>
+          </button>
+        </div>
       </header>
       <main class="min-h-0 flex-1">
         <router-outlet />

@@ -33,6 +33,6 @@
     "word_card.verified": "קטלוג",
     "word_card.generated_title": "הוצעה על ידי המודל ועוד לא נבדקה",
     "word_card.generated": "נוצרה",
-    "settings.interface": "שפת הממשק"
+    "nav.interface_language": "שפת הממשק"
   }
 }
