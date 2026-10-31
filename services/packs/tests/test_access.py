@@ -309,3 +309,17 @@ async def test_the_store_talks_to_postgrest():
     assert json.loads(rpc.content) == {"caller_id": "user:1", "caller_limit": 50, "system_limit": 500}
     assert json.loads(refund.content) == {"caller_id": "user:1"}
     assert all(r.headers["apikey"] == "sb_secret_x" for r in seen)
+
+
+def test_me_names_an_invited_user_without_counting(setup):
+    client, store, _ = setup()
+    response = client.get("/me", headers=bearer(token()))
+    assert response.status_code == 200
+    assert response.json() == {"caller": "user:user-1", "daily_limit": 50}
+    assert store.charged == []
+
+
+def test_me_refuses_like_suggest(setup):
+    client, _, _ = setup()
+    assert client.get("/me").status_code == 401
+    assert client.get("/me", headers=bearer(token(email="stranger@example.com"))).status_code == 403

@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+import { fakeCatalog, signIn } from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  await fakeCatalog(page);
+});
+
+test('a visitor who is not signed in sees the sign in page', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByTestId('google-sign-in')).toBeVisible();
+  await expect(page.getByTestId('new-chat')).toHaveCount(0);
+  await expect(page.getByTestId('account-menu')).toHaveCount(0);
+});
+
+test('an account that is not invited sees why and can switch', async ({ page }) => {
+  await signIn(page, 'stranger@example.com', 403);
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/not-invited$/);
+  await expect(page.getByTestId('not-invited-email')).toHaveText('stranger@example.com');
+  await expect(page.getByTestId('new-chat')).toHaveCount(0);
+
+  await page.getByTestId('switch-account').click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test('an invited user reaches the chat and can sign out', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/sign-in');
+
+  await expect(page).toHaveURL('/');
+  await page.getByTestId('account-menu').click();
+  await expect(page.getByTestId('account-email')).toHaveText('mannu@example.com');
+  await page.getByTestId('sign-out').click();
+
+  await expect(page).toHaveURL(/\/sign-in$/);
+});

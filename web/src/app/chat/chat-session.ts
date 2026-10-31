@@ -7,7 +7,7 @@ import { Track } from '../core/catalog';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
 
-export type ReplyProblem = 'unreachable' | 'busy' | 'invalid' | 'timeout' | 'failed';
+export type ReplyProblem = 'unreachable' | 'busy' | 'invalid' | 'quota' | 'timeout' | 'failed';
 
 export interface UserMessage {
   id: number;
@@ -23,6 +23,8 @@ export interface AssistantMessage {
   track: Track;
   result?: SuggestResponse;
   problem?: ReplyProblem;
+  /** When the daily quota renews, for a 'quota' problem. */
+  resetsAt?: Date;
 }
 
 export type ChatMessage = UserMessage | AssistantMessage;
@@ -65,22 +67,7 @@ export class ChatSession {
       .pipe(timeout(config.requestTimeoutMs))
       .subscribe({
         next: (result) => this.finish(replyId, { status: 'done', result }),
-        error: (error: unknown) => {
-          let problem: ReplyProblem = 'failed';
-          if (error instanceof TimeoutError) {
-            problem = 'timeout';
-          } else if (error instanceof HttpErrorResponse) {
-            problem =
-              error.status === 0 || error.status === 502 || error.status === 504
-                ? 'unreachable'
-                : error.status === 503
-                  ? 'busy'
-                  : error.status === 422
-                    ? 'invalid'
-                    : 'failed';
-          }
-          this.finish(replyId, { status: 'error', problem });
-        },
+        error: (error: unknown) => this.finish(replyId, { status: 'error', ...describe(error) }),
       });
     return true;
   }
@@ -108,5 +95,38 @@ export class ChatSession {
         message.id === id && message.role === 'assistant' ? { ...message, ...patch } : message,
       ),
     );
+  }
+}
+
+/** What went wrong, in the words of the reply. 401 and 403 also change the page (authInterceptor). */
+function describe(error: unknown): Pick<AssistantMessage, 'problem' | 'resetsAt'> {
+  if (error instanceof TimeoutError) {
+    return { problem: 'timeout' };
+  }
+  if (!(error instanceof HttpErrorResponse)) {
+    return { problem: 'failed' };
+  }
+  switch (error.status) {
+    case 0:
+    case 502:
+    case 504:
+      return { problem: 'unreachable' };
+    case 503:
+      return { problem: 'busy' };
+    case 422:
+      return { problem: 'invalid' };
+    case 429: {
+      // Seconds until the next midnight UTC, rounded down by the service: round up to the minute,
+      // so the user reads 02:00, not 01:59.
+      const seconds = Number(error.headers.get('Retry-After'));
+      const minute = 60_000;
+      const resetsAt =
+        Number.isFinite(seconds) && seconds > 0
+          ? new Date(Math.ceil((Date.now() + seconds * 1000) / minute) * minute)
+          : undefined;
+      return { problem: 'quota', resetsAt };
+    }
+    default:
+      return { problem: 'failed' };
   }
 }

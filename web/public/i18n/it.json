@@ -37,6 +37,20 @@
     "theme.light": "Tema chiaro",
     "theme.dark": "Tema scuro",
     "theme.system": "Come il sistema",
-    "theme.label": "Tema"
+    "theme.label": "Tema",
+    "nav.account": "Account",
+    "nav.sign_out": " Esci ",
+    "auth.not_invited_title": " Non sei ancora nella lista ",
+    "auth.not_invited_body": " Per ora AlwaysOnLingo è solo su invito, e questo account non è invitato: ",
+    "auth.switch_account": " Usa un altro account ",
+    "auth.title": " Le tue parole, ovunque ",
+    "auth.body": " Accedi per avere le parole che contano per le tue situazioni. Per ora il sito è solo su invito. ",
+    "auth.google": "Continua con Google",
+    "auth.dev_title": " Utente di prova locale (solo sviluppo) ",
+    "auth.email": "Email",
+    "auth.password": "Password",
+    "auth.dev_submit": " Accedi ",
+    "reply.quota_until": "Hai usato le richieste di oggi. Nuove richieste alle {$INTERPOLATION}.",
+    "reply.quota": "Hai usato le richieste di oggi. Nuove richieste domani."
   }
 }

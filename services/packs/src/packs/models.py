@@ -39,6 +39,11 @@ class SuggestResponse(BaseModel):
     model: str
 
 
+class MeResponse(BaseModel):
+    caller: str = Field(description="Who the quota counts: 'user:<id>', 'app:ios', or 'local'.")
+    daily_limit: int | None = Field(description="Requests a day for this caller; none when not counted.")
+
+
 class ModelWord(BaseModel):
     """One word as the language model returns it, before it is checked against the catalog."""
 

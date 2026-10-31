@@ -1,4 +1,4 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, of, throwError } from 'rxjs';
@@ -71,6 +71,21 @@ describe('ChatSession', () => {
       session.send('renting an apartment');
       expect(lastReply(session)).toMatchObject({ status: 'error', problem });
     }
+  });
+
+  it('tells when the daily quota renews', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-01T21:00:00Z') });
+    const headers = new HttpHeaders({ 'Retry-After': '10799' });
+    const session = setup(() => throwError(() => new HttpErrorResponse({ status: 429, headers })));
+
+    session.send('ordering at a cafe');
+
+    expect(lastReply(session)).toMatchObject({
+      status: 'error',
+      problem: 'quota',
+      resetsAt: new Date('2026-11-02T00:00:00Z'),
+    });
+    vi.useRealTimers();
   });
 
   it('stops a pending request and drops the answer that comes later', () => {

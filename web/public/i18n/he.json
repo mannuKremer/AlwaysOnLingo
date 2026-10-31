@@ -37,6 +37,20 @@
     "theme.light": "מצב בהיר",
     "theme.dark": "מצב כהה",
     "theme.system": "לפי המערכת",
-    "theme.label": "מצב תצוגה"
+    "theme.label": "מצב תצוגה",
+    "nav.account": "חשבון",
+    "nav.sign_out": " התנתקות ",
+    "auth.not_invited_title": " עדיין לא ברשימה ",
+    "auth.not_invited_body": " AlwaysOnLingo פתוח כרגע בהזמנה בלבד, והחשבון הזה לא הוזמן: ",
+    "auth.switch_account": " כניסה עם חשבון אחר ",
+    "auth.title": " המילים שלכם, בכל מקום ",
+    "auth.body": " התחברו כדי לקבל את המילים שחשובות למצבים שלכם. האתר פתוח כרגע בהזמנה בלבד. ",
+    "auth.google": "המשך עם Google",
+    "auth.dev_title": " משתמש בדיקה מקומי (פיתוח בלבד) ",
+    "auth.email": "אימייל",
+    "auth.password": "סיסמה",
+    "auth.dev_submit": " כניסה ",
+    "reply.quota_until": "השתמשתם בכל הבקשות של היום. בקשות חדשות ב-{$INTERPOLATION}.",
+    "reply.quota": "השתמשתם בכל הבקשות של היום. בקשות חדשות מחר."
   }
 }
