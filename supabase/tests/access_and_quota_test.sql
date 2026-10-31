@@ -2,7 +2,10 @@
 -- Everything runs in one transaction and is rolled back at the end.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(24);
+
+-- Start from an empty count, whatever the local database holds; the rollback at the end restores it.
+delete from public.usage;
 
 -- Two limits: 2 per caller, 3 for the whole system.
 select results_eq(
@@ -80,11 +83,40 @@ select throws_ok(
   'a mixed case email is refused'
 );
 
+-- A refund gives the request back to the caller and to the system, never below zero.
+delete from public.usage;
+do $$ begin
+  perform public.consume_quota('user:r', 5, 10);
+  perform public.consume_quota('user:r', 5, 10);
+end $$;
+select lives_ok($$ select public.refund_quota('user:r') $$, 'a refund runs');
+select results_eq(
+  $$ select caller, requests from public.usage order by caller $$,
+  $$ values ('*', 1), ('user:r', 1) $$,
+  'a refund takes one request off the caller and the system'
+);
+do $$ begin
+  perform public.refund_quota('user:r');
+  perform public.refund_quota('user:r');
+end $$;
+select results_eq(
+  $$ select caller, requests from public.usage order by caller $$,
+  $$ values ('*', 0), ('user:r', 0) $$,
+  'a refund never goes below zero'
+);
+select throws_ok(
+  $$ select public.refund_quota('*') $$,
+  'P0001',
+  'caller id * is reserved for the system total',
+  'the system caller cannot be refunded directly'
+);
+
 -- Only the service may read, write or call any of it.
 set local role anon;
 select throws_ok($$ select * from public.invites $$, '42501', null, 'anon cannot read invites');
 select throws_ok($$ select * from public.usage $$, '42501', null, 'anon cannot read usage');
 select throws_ok($$ select * from public.consume_quota('user:x', 2, 3) $$, '42501', null, 'anon cannot call consume_quota');
+select throws_ok($$ select public.refund_quota('user:x') $$, '42501', null, 'anon cannot call refund_quota');
 reset role;
 
 set local role authenticated;

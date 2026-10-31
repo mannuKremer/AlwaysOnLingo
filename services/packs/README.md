@@ -15,11 +15,11 @@ Nothing is stored yet. Saving packs, jobs for long requests, tracing with LangSm
 
 `src/packs/access.py` decides, before anything else runs:
 
-1. `Authorization: Bearer <token>`: a Supabase access token from the web app. Its signature is checked against the project's public keys (fetched once from `/auth/v1/.well-known/jwks.json` and cached), then its email must be in the `invites` table. 401 for a missing or bad token, 403 when not invited.
+1. `Authorization: Bearer <token>`: a Supabase access token from the web app. Its signature is checked against the project's public keys (fetched once from `/auth/v1/.well-known/jwks.json` and cached, 30 seconds of clock leeway), the sign in method (`app_metadata.provider`, set only by Supabase) must be one of `SIGN_IN_PROVIDERS` (Google in production, so nobody can claim an email they do not own), and its email must be in the `invites` table. 401 for a missing or bad token, 403 for another sign in method or when not invited, 503 when the keys cannot be fetched.
 2. `X-API-Key`: the iPhone app, until it has accounts.
-3. Then the daily quota, through the database function `consume_quota`, which checks and counts in one step. 429 with `Retry-After` when a limit is reached. Only a valid request about to reach the model is counted.
+3. Then the daily quota, through the database function `consume_quota`, which checks and counts in one step. 429 with `Retry-After` when a limit is reached. Only a valid request about to reach the model is counted, and when the model then fails the request is given back (`refund_quota`).
 
-To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, create a user in the local Studio (Authentication), add its email to `invites`, and get a token with a password sign in to `/auth/v1/token?grant_type=password`.
+To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, set `SIGN_IN_PROVIDERS=["google","email"]`, create a user with a password in the local Studio (Authentication), add its email to `invites`, and get a token with a password sign in to `/auth/v1/token?grant_type=password`.
 
 ## Run locally
 
@@ -101,6 +101,7 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `PACKS_API_KEY` | Shared secret the iPhone app sends in `X-API-Key`. Empty with no `SUPABASE_URL` disables every check, for local development only. |
 | `SUPABASE_URL` | Supabase project, for signed in users and the quota. Empty: only the API key, no quota. |
 | `SUPABASE_SECRET_KEY` | Supabase secret key (`sb_secret_...`): reads the invite list and counts usage. Never commit it. |
+| `SIGN_IN_PROVIDERS` | Sign in methods whose email counts for the invite list, as JSON. Default `["google"]`; add `"email"` only locally. |
 | `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
 | `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the Gemini call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |

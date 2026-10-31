@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, HTTPException
 from langsmith import traceable
 
-from .access import AccessStore, Caller, charge_quota, get_access_store, get_caller
+from .access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from .catalog import Catalog, CatalogSource
 from .config import Settings, get_settings
 from .models import ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
@@ -78,7 +78,12 @@ async def suggest(
         raise HTTPException(422, "target and helper must differ")
     # Counted only when the request is valid and about to reach the model.
     await charge_quota(caller, store, settings.system_daily_limit)
-    return await run_suggest(request, catalog, suggester)
+    try:
+        return await run_suggest(request, catalog, suggester)
+    except Exception:
+        # The model failed after the request was counted: the caller got nothing, so give it back.
+        await refund_quota(caller, store)
+        raise
 
 
 def _request_only(inputs: dict) -> dict:

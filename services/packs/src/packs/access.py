@@ -9,6 +9,7 @@ An allowed request then goes through the daily quota, which Supabase checks and 
 (`consume_quota`). Without SUPABASE_URL there is no sign in and no quota: only the API key, as before.
 """
 
+import contextlib
 import secrets
 import time
 from dataclasses import dataclass
@@ -41,6 +42,8 @@ class AccessStore(Protocol):
 
     async def consume_quota(self, caller_id: str, caller_limit: int, system_limit: int) -> QuotaResult: ...
 
+    async def refund_quota(self, caller_id: str) -> None: ...
+
 
 class SupabaseAccessStore:
     """The invite list and the usage counts, through Supabase's REST API with the secret key."""
@@ -72,9 +75,19 @@ class SupabaseAccessStore:
             resets_at=datetime.fromisoformat(row["resets_at"]),
         )
 
+    async def refund_quota(self, caller_id: str) -> None:
+        response = await self._client.post(
+            f"{self._rest}/rpc/refund_quota", json={"caller_id": caller_id}, headers=self._headers
+        )
+        response.raise_for_status()
+
 
 class InvalidToken(Exception):
     pass
+
+
+class KeysUnavailable(Exception):
+    """The public keys could not be fetched or read: a problem on our side, not the caller's."""
 
 
 class TokenVerifier:
@@ -84,6 +97,8 @@ class TokenVerifier:
     """
 
     refetch_seconds = 60
+    # Tolerates small clock differences between Supabase and this server (iat a second in the future).
+    leeway_seconds = 30
 
     def __init__(self, supabase_url: str, client: httpx.AsyncClient | None = None):
         self.issuer = f"{supabase_url.rstrip('/')}/auth/v1"
@@ -92,7 +107,7 @@ class TokenVerifier:
         self._fetched_at: float | None = None
 
     async def verify(self, token: str) -> dict:
-        """Returns the token's claims, or raises InvalidToken. A failure to fetch the keys is not caught."""
+        """Returns the token's claims, or raises InvalidToken (or KeysUnavailable)."""
         try:
             key = await self._key(jwt.get_unverified_header(token).get("kid"))
             # Only the key's own algorithm, so a token cannot choose a weaker one.
@@ -102,6 +117,7 @@ class TokenVerifier:
                 algorithms=[key.algorithm_name],
                 audience="authenticated",
                 issuer=self.issuer,
+                leeway=self.leeway_seconds,
                 options={"require": ["exp", "sub"]},
             )
         except jwt.PyJWTError as error:
@@ -110,12 +126,26 @@ class TokenVerifier:
     async def _key(self, kid: str | None) -> jwt.PyJWK:
         stale = self._fetched_at is None or time.monotonic() - self._fetched_at > self.refetch_seconds
         if kid not in self._keys and stale:
-            response = await self._client.get(f"{self.issuer}/.well-known/jwks.json")
-            self._keys = {k["kid"]: jwt.PyJWK(k) for k in response.raise_for_status().json()["keys"]}
+            self._keys = await self._fetch_keys()
             self._fetched_at = time.monotonic()
         if kid not in self._keys:
             raise jwt.InvalidTokenError("Token signed with an unknown key")
         return self._keys[kid]
+
+    async def _fetch_keys(self) -> dict[str, jwt.PyJWK]:
+        try:
+            response = await self._client.get(f"{self.issuer}/.well-known/jwks.json")
+            entries = response.raise_for_status().json()["keys"]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+            raise KeysUnavailable(f"{type(error).__name__}: {error}") from error
+        keys: dict[str, jwt.PyJWK] = {}
+        for entry in entries:
+            # A key we cannot use (no id, a type this library does not know) must not block the others.
+            try:
+                keys[entry["kid"]] = jwt.PyJWK(entry)
+            except (KeyError, TypeError, jwt.PyJWTError):
+                continue
+        return keys
 
 
 _store: SupabaseAccessStore | None = None
@@ -156,11 +186,16 @@ async def get_caller(
             raise HTTPException(401, "Sign in is required", headers={"WWW-Authenticate": "Bearer"})
         try:
             claims = await verifier.verify(token)
+            # app_metadata is set by Supabase, never by the user, so the sign in method can be trusted;
+            # the email is checked only for methods that prove the person owns it (Google in production).
+            provider = (claims.get("app_metadata") or {}).get("provider")
+            if provider not in settings.sign_in_providers:
+                raise HTTPException(403, f"Sign in with {settings.sign_in_providers[0].capitalize()}")
             email = (claims.get("email") or "").lower()
             invited = bool(email) and await store.is_invited(email)
         except InvalidToken as error:
             raise HTTPException(401, "Sign in again", headers={"WWW-Authenticate": "Bearer"}) from error
-        except httpx.HTTPError as error:
+        except (httpx.HTTPError, KeysUnavailable) as error:
             raise HTTPException(503, f"Sign in service unavailable: {type(error).__name__}") from error
         if not invited:
             raise HTTPException(403, "This account is not invited")
@@ -189,3 +224,12 @@ async def charge_quota(caller: Caller, store: AccessStore | None, system_limit: 
             f"{whose} daily limit is reached. It renews at {result.resets_at.isoformat()}.",
             headers={"Retry-After": str(retry_after)},
         )
+
+
+async def refund_quota(caller: Caller, store: AccessStore | None) -> None:
+    """Gives the request back when the service could not answer it. Best effort: the original error matters
+    more than a lost refund."""
+    if caller.daily_limit is None or store is None:
+        return
+    with contextlib.suppress(httpx.HTTPError):
+        await store.refund_quota(caller.id)

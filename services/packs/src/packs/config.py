@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # quota, only the API key above. The secret key (sb_secret_...) reads the invite list and counts usage.
     supabase_url: str = ""
     supabase_secret_key: str = ""
+    # Sign in methods whose email is trusted for the invite list. Production: Google only. Locally a test
+    # user may sign in with a password: SIGN_IN_PROVIDERS=["google","email"].
+    sign_in_providers: list[str] = ["google"]
     # Requests a day. Every limit lives here; the database only applies them.
     user_daily_limit: int = 50
     app_daily_limit: int = 100

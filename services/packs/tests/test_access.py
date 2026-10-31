@@ -10,7 +10,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
-from test_suggest import CATALOG, FakeSuggester, word
+from test_suggest import CATALOG, FailingSuggester, FakeSuggester, word
 
 from packs.access import QuotaResult, SupabaseAccessStore, TokenVerifier, get_access_store, get_token_verifier
 from packs.config import Settings, get_settings
@@ -39,6 +39,7 @@ def token(key: ec.EllipticCurvePrivateKey = SIGNING_KEY, kid: str = "key-1", **c
         "aud": "authenticated",
         "iss": ISSUER,
         "exp": int(time.time()) + 3600,
+        "app_metadata": {"provider": "google", "providers": ["google"]},
     }
     payload = {k: v for k, v in (defaults | claims).items() if v is not None}
     return jwt.encode(payload, key, algorithm="ES256", headers={"kid": kid})
@@ -53,6 +54,7 @@ class FakeStore:
         self.invited = invited
         self.used = used
         self.charged: list[tuple[str, int, int]] = []
+        self.refunded: list[str] = []
 
     async def is_invited(self, email: str) -> bool:
         return email in self.invited
@@ -64,6 +66,10 @@ class FakeStore:
             return QuotaResult(allowed=False, reason="caller", used=self.used, resets_at=tomorrow)
         self.used += 1
         return QuotaResult(allowed=True, reason=None, used=self.used, resets_at=tomorrow)
+
+    async def refund_quota(self, caller_id: str) -> None:
+        self.refunded.append(caller_id)
+        self.used -= 1
 
 
 class JwksServer:
@@ -123,7 +129,7 @@ def test_a_user_who_is_not_invited_gets_403(setup):
 @pytest.mark.parametrize(
     "bad_token",
     [
-        token(exp=int(time.time()) - 10),
+        token(exp=int(time.time()) - 60),
         token(aud="anon"),
         token(iss="https://other.supabase.test/auth/v1"),
         token(sub=None),
@@ -139,6 +145,32 @@ def test_a_bad_token_gets_401(setup, bad_token):
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
     assert store.charged == [] and fake.prompts == []
+
+
+def test_a_small_clock_difference_is_tolerated(setup):
+    client, _, _ = setup()
+    issued_in_the_future = token(iat=int(time.time()) + 10)
+    assert client.post("/suggest", json=REQUEST, headers=bearer(issued_in_the_future)).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "app_metadata",
+    [{"provider": "email"}, {"provider": "phone"}, None],
+    ids=["password", "phone", "no provider"],
+)
+def test_only_trusted_sign_in_methods_count_for_the_invite_list(setup, app_metadata):
+    # Someone signs up with a password as an invited email they do not own.
+    client, store, _ = setup()
+    response = client.post("/suggest", json=REQUEST, headers=bearer(token(app_metadata=app_metadata)))
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Sign in with Google"
+    assert store.charged == []
+
+
+def test_password_sign_in_can_be_allowed_for_local_development(setup):
+    client, _, _ = setup(sign_in_providers=["google", "email"])
+    password_user = token(app_metadata={"provider": "email"})
+    assert client.post("/suggest", json=REQUEST, headers=bearer(password_user)).status_code == 200
 
 
 def test_only_a_bearer_token_is_accepted(setup):
@@ -197,6 +229,40 @@ def test_keys_are_fetched_once_and_again_after_a_rotation(setup, monkeypatch):
     assert jwks.requests == 2
 
 
+def test_an_unusable_key_does_not_block_the_others(setup):
+    odd_keys = [
+        {"kty": "oct", "kid": "symmetric", "k": "c2VjcmV0"},
+        {"kty": "EC", "crv": "P-256"},  # no kid
+        {"kty": "unknown", "kid": "future"},
+        public_jwk(SIGNING_KEY, "key-1"),
+    ]
+    client, _, _ = setup(jwks=JwksServer(odd_keys))
+    assert client.post("/suggest", json=REQUEST, headers=bearer(token())).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [httpx.Response(200, text="<html>"), httpx.Response(200, json={"no": "keys"}), httpx.Response(500)],
+    ids=["not json", "no keys", "server error"],
+)
+def test_a_broken_key_set_is_503_not_401(setup, answer):
+    client, _, _ = setup()
+    app.dependency_overrides[get_token_verifier] = lambda: TokenVerifier(
+        SUPABASE_URL, client=httpx.AsyncClient(transport=httpx.MockTransport(lambda _: answer))
+    )
+    assert client.post("/suggest", json=REQUEST, headers=bearer(token())).status_code == 503
+
+
+def test_a_model_failure_gives_the_request_back(setup):
+    client, store, _ = setup()
+    app.dependency_overrides[get_suggester] = lambda: FailingSuggester()
+    response = client.post("/suggest", json=REQUEST, headers=bearer(token()))
+    assert response.status_code == 503
+    assert store.charged == [("user:user-1", 50, 500)]
+    assert store.refunded == ["user:user-1"]
+    assert store.used == 0
+
+
 def test_supabase_down_is_503(setup):
     def down(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
@@ -224,6 +290,8 @@ async def test_the_store_talks_to_postgrest():
         seen.append(request)
         if request.url.path == "/rest/v1/invites":
             return httpx.Response(200, json=[{"email": "mannu@example.com"}])
+        if request.url.path == "/rest/v1/rpc/refund_quota":
+            return httpx.Response(204)
         row = {"allowed": False, "reason": "system", "used": 3, "resets_at": "2026-11-01T00:00:00+00:00"}
         return httpx.Response(200, json=[row])
 
@@ -232,10 +300,12 @@ async def test_the_store_talks_to_postgrest():
     )
     assert await store.is_invited("mannu@example.com")
     result = await store.consume_quota("user:1", 50, 500)
+    await store.refund_quota("user:1")
 
     assert result == QuotaResult(False, "system", 3, datetime(2026, 11, 1, tzinfo=UTC))
-    invites, rpc = seen
+    invites, rpc, refund = seen
     assert invites.url.params["email"] == "eq.mannu@example.com"
     assert rpc.url.path == "/rest/v1/rpc/consume_quota"
     assert json.loads(rpc.content) == {"caller_id": "user:1", "caller_limit": 50, "system_limit": 500}
+    assert json.loads(refund.content) == {"caller_id": "user:1"}
     assert all(r.headers["apikey"] == "sb_secret_x" for r in seen)
