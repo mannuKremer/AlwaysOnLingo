@@ -55,8 +55,21 @@ export class Catalog {
     return language.isRightToLeft ? 'rtl' : 'ltr';
   }
 
-  name(code: string): string {
-    return this.language(code)?.englishName ?? code;
+  /** The language's name in the interface language, from the browser (Intl), so no name is written in the code. */
+  name(code: string, capitalized = false): string {
+    const fallback = this.language(code)?.englishName ?? code;
+    if (!code) {
+      return fallback;
+    }
+    try {
+      const names = new Intl.DisplayNames([document.documentElement.lang || 'en'], {
+        type: 'language',
+      });
+      const name = names.of(code) ?? fallback;
+      return capitalized ? name.charAt(0).toLocaleUpperCase() + name.slice(1) : name;
+    } catch {
+      return fallback;
+    }
   }
 
   private load(): Observable<CatalogInfo> {

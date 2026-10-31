@@ -44,6 +44,21 @@ export function setLocale(locale: string): void {
   location.reload();
 }
 
+/** The interface language now in use. */
+export function currentLocale(): string {
+  return document.documentElement.lang || SOURCE_LOCALE;
+}
+
+/** A language's name in itself (English, עברית), for the language picker. */
+export function nativeLocaleName(locale: string): string {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  } catch {
+    return locale;
+  }
+}
+
 function readStoredLocale(): string {
   try {
     return localStorage.getItem(LOCALE_KEY) ?? SOURCE_LOCALE;

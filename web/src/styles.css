@@ -1,21 +1,98 @@
 @import 'tailwindcss';
 
-/* The palette of the iPhone app (AlwaysOnLingoWidget/Palette.swift). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * AlwaysOnLingo: the colors of the app icon (violet to magenta, a mint dot) on lavender paper.
+ * One typeface, Rubik (self hosted from npm), because it draws Latin, Cyrillic and Hebrew with the same voice.
+ */
 @theme {
-  --color-ink: #171a33;
-  --color-muted: #8a8ca3;
-  --color-accent: #5c4ff2;
-  --color-accent-soft: #ededff;
-  --color-accent-warm: #c44fd9;
-  --color-canvas: #f6f6fb;
-  --color-verified: #1f8f4e;
-  --color-generated: #d9622b;
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', sans-serif;
+  --color-ink: #1d1745;
+  --color-muted: #6f6a92;
+  --color-line: #e3e0f5;
+  --color-paper: #f4f2ff;
+  --color-surface: #ffffff;
+  --color-accent: #5b4cf0;
+  --color-accent-soft: #e9e6ff;
+  --color-magenta: #c04fd8;
+  --color-mint: #2fc99a;
+  --color-ember: #e8743b;
+  --font-sans: 'Rubik Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Dark mode: the same names, night values, so components need no dark: classes. */
+.dark {
+  --color-ink: #efedff;
+  --color-muted: #a19cc7;
+  --color-line: #2c2756;
+  --color-paper: #110e2b;
+  --color-surface: #1b1740;
+  --color-accent: #8478ff;
+  --color-accent-soft: #2a2462;
+  --color-magenta: #d872ee;
+  --color-mint: #45dcae;
+  --color-ember: #f39360;
 }
 
 html,
 body {
   height: 100%;
-  background: var(--color-canvas);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The signature: speech bubbles shaped like the ones in the app icon, with a tail at the bottom corner. */
+.bubble {
+  position: relative;
+  border-radius: 1.5rem;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -0.55rem;
+  inset-inline-end: 1.4rem;
+  border-inline-start: 1.1rem solid transparent;
+  border-top: 0.75rem solid var(--bubble-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* A thin scrollbar in the palette instead of the system one; it appears only while it can be used. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-accent) 35%, transparent) transparent;
+}
+*:hover {
+  scrollbar-color: color-mix(in srgb, var(--color-accent) 60%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-accent) 60%, transparent) padding-box;
 }

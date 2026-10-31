@@ -24,3 +24,6 @@ DerivedData/
 
 # Git worktrees
 AlwaysOnLingo-*/
+
+# JetBrains IDEs (PyCharm, WebStorm)
+.idea/

@@ -28,6 +28,7 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/rubik/index.css",
               "@angular/cdk/overlay-prebuilt.css",
               "src/styles.css"
             ],

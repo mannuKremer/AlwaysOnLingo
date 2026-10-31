@@ -1,10 +1,10 @@
 <div #scroller class="min-h-0 flex-1 overflow-y-auto">
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+  <div class="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6">
     @for (message of session.messages(); track message.id) {
       @if (message.role === 'user') {
-        <div class="flex justify-end">
+        <div class="flex justify-end pb-2">
           <p
-            class="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-ink px-4 py-2.5 text-white"
+            class="bubble rise max-w-[85%] whitespace-pre-wrap bg-gradient-to-br from-accent to-magenta px-5 py-3 text-white [--bubble-color:var(--color-magenta)]"
             dir="auto"
             data-testid="user-message"
           >
@@ -15,22 +15,23 @@
         <app-assistant-reply [message]="message" />
       }
     } @empty {
-      <div class="flex flex-col items-center pt-[12vh] text-center">
-        <div
-          class="mb-5 size-14 rounded-2xl bg-gradient-to-br from-accent to-accent-warm shadow-md"
-        ></div>
-        <h1 class="text-2xl font-semibold tracking-tight text-ink" i18n="@@chat.empty_title">
+      <div class="flex flex-col items-center pt-[8vh] text-center">
+        <img src="icon-192.png" alt="" class="size-20 drop-shadow-lg" />
+        <h1
+          class="mt-6 max-w-xl text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl"
+          i18n="@@chat.empty_title"
+        >
           What do you need words for?
         </h1>
-        <p class="mt-2 max-w-md text-muted" i18n="@@chat.empty_body">
+        <p class="mt-4 max-w-md text-lg text-muted" i18n="@@chat.empty_body">
           Describe a situation or paste a text. You will get the words that matter for it, from the
           catalog when they are there.
         </p>
-        <div class="mt-6 flex flex-wrap justify-center gap-2">
+        <div class="mt-8 flex max-w-2xl flex-wrap justify-center gap-3">
           @for (example of examples; track example) {
             <button
               type="button"
-              class="rounded-full bg-white px-3.5 py-1.5 text-sm text-ink shadow-sm ring-1 ring-ink/10 hover:ring-accent/40"
+              class="rounded-full border-2 border-line bg-surface px-4 py-2 text-sm hover:border-accent"
               (click)="useExample(example)"
             >
               {{ example }}
@@ -42,16 +43,16 @@
   </div>
 </div>
 
-<div class="shrink-0 px-4 pb-4">
+<div class="shrink-0 px-4 pb-4 sm:px-6">
   <div class="mx-auto w-full max-w-3xl">
     <app-settings-bar />
     <form
-      class="mt-1 flex items-end gap-2 rounded-3xl bg-white p-2 pl-4 shadow-sm ring-1 ring-ink/10 focus-within:ring-accent/50"
+      class="mt-2 flex items-end gap-2 rounded-[1.75rem] border-2 border-line bg-surface p-2 ps-5 transition-colors focus-within:border-accent"
       (submit)="$event.preventDefault(); submit()"
     >
       <textarea
         rows="1"
-        class="max-h-48 min-h-10 flex-1 resize-none bg-transparent py-2 text-ink outline-none placeholder:text-muted field-sizing-content"
+        class="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent py-2 text-lg outline-none placeholder:text-muted focus-visible:outline-none"
         dir="auto"
         i18n-placeholder="@@chat.input_placeholder"
         placeholder="A situation, a plan or a text…"
@@ -65,25 +66,34 @@
       @if (session.busy()) {
         <button
           type="button"
-          class="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-white"
+          class="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-paper"
           (click)="session.stop()"
           i18n-aria-label="@@chat.stop"
           aria-label="Stop"
           data-testid="stop-button"
         >
-          <span class="size-3 rounded-sm bg-white"></span>
+          <span class="size-3 rounded-sm bg-current"></span>
         </button>
       } @else {
         <button
           type="submit"
-          class="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-white transition disabled:bg-ink/15"
+          class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-magenta text-white transition-opacity disabled:opacity-30"
           [disabled]="!canSend()"
           i18n-aria-label="@@chat.send"
           aria-label="Send"
           data-testid="send-button"
         >
-          <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 fill-current">
-            <path d="M10 3l6 6-1.4 1.4L11 6.8V17H9V6.8L5.4 10.4 4 9l6-6z" />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            class="size-5 rtl:-scale-x-100"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 19V5M5 12l7-7 7 7" />
           </svg>
         </button>
       }

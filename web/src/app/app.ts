@@ -1,57 +1,47 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { ChatSession } from './chat/chat-session';
+import { LocalePicker } from './locale-picker';
+import { ThemeToggle } from './theme-toggle';
 
+/** The frame: one top bar for the whole site (new chat, language, theme) and the page under it. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink],
-  host: { class: 'flex h-dvh bg-canvas text-ink' },
+  imports: [RouterOutlet, RouterLink, LocalePicker, ThemeToggle],
+  host: { class: 'flex h-dvh flex-col bg-paper text-ink' },
   template: `
-    <aside
-      class="hidden w-64 shrink-0 flex-col gap-4 border-r border-ink/5 bg-white/70 p-4 md:flex"
-    >
-      <a routerLink="/" class="flex items-center gap-2.5 px-2 py-1">
-        <span class="size-7 rounded-lg bg-gradient-to-br from-accent to-accent-warm"></span>
-        <span class="font-semibold tracking-tight">AlwaysOnLingo</span>
+    <header class="flex shrink-0 items-center gap-3 px-4 pt-3 pb-2 sm:px-6">
+      <a routerLink="/" class="flex items-center gap-2.5 rounded-xl" (click)="newChat()">
+        <img src="logo.png" alt="" class="size-9" />
+        <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
       </a>
-      <button
-        type="button"
-        class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-ink/5"
-        (click)="newChat()"
-        data-testid="new-chat"
-      >
-        <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 fill-current">
-          <path d="M9 4h2v5h5v2h-5v5H9v-5H4V9h5z" />
-        </svg>
-        <ng-container i18n="@@nav.new_chat">New chat</ng-container>
-      </button>
-      <!-- Saved conversations will be listed here once the service keeps them. -->
-    </aside>
-
-    <div class="flex min-w-0 flex-1 flex-col">
-      <header
-        class="flex items-center justify-between border-b border-ink/5 bg-white/70 px-4 py-2.5 md:hidden"
-      >
-        <a routerLink="/" class="flex items-center gap-2">
-          <span class="size-6 rounded-md bg-gradient-to-br from-accent to-accent-warm"></span>
-          <span class="font-semibold tracking-tight">AlwaysOnLingo</span>
-        </a>
+      <div class="ms-auto flex items-center gap-2">
         <button
           type="button"
-          class="grid size-9 place-items-center rounded-full hover:bg-ink/5"
+          class="flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium hover:border-accent/50"
           (click)="newChat()"
-          i18n-aria-label="@@nav.new_chat"
-          aria-label="New chat"
+          data-testid="new-chat"
         >
-          <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 fill-current">
-            <path d="M9 4h2v5h5v2h-5v5H9v-5H4V9h5z" />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            class="size-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          >
+            <path d="M12 5v14M5 12h14" />
           </svg>
+          <span class="hidden sm:inline" i18n="@@nav.new_chat">New chat</span>
         </button>
-      </header>
-      <main class="min-h-0 flex-1">
-        <router-outlet />
-      </main>
-    </div>
+        <app-locale-picker />
+        <app-theme-toggle />
+      </div>
+    </header>
+    <main class="min-h-0 flex-1">
+      <router-outlet />
+    </main>
   `,
 })
 export class App {

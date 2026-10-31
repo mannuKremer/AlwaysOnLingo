@@ -6,11 +6,16 @@ import { SettingsStore } from '../core/settings';
 import { LevelLabelPipe } from './level-label.pipe';
 
 const ABOVE: ConnectedPosition[] = [
-  { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -8 },
-  { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 8 },
+  { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -10 },
+  { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 10 },
 ];
 
-/** The track and level as one small line above the input; a tap opens the picker. */
+const PILL =
+  'rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent';
+const PILL_ON = 'border-accent bg-accent text-white';
+const PILL_OFF = 'border-line bg-surface text-ink hover:border-accent/50';
+
+/** What the user is learning, as a chip above the input; a tap opens the choices as buttons. */
 @Component({
   selector: 'app-settings-bar',
   imports: [CdkConnectedOverlay, CdkOverlayOrigin, LevelLabelPipe],
@@ -20,17 +25,15 @@ const ABOVE: ConnectedPosition[] = [
       cdkOverlayOrigin
       #origin="cdkOverlayOrigin"
       (click)="open.set(!open())"
-      class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm text-muted hover:bg-ink/5 hover:text-ink"
+      class="inline-flex items-center gap-2 rounded-full bg-accent-soft py-1.5 ps-2.5 pe-3 text-sm font-medium text-accent hover:bg-accent/15"
       [attr.aria-expanded]="open()"
       aria-haspopup="dialog"
       data-testid="settings-button"
     >
+      <span class="size-2 rounded-full bg-mint"></span>
       <span>{{ summary() }}</span>
-      <span aria-hidden="true">·</span>
+      <span class="text-accent/50">/</span>
       <span>{{ settings().level | levelLabel }}</span>
-      <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 fill-current">
-        <path d="M5.5 7.5L10 12l4.5-4.5 1 1L10 14 4.5 8.5z" />
-      </svg>
     </button>
 
     <ng-template
@@ -45,86 +48,81 @@ const ABOVE: ConnectedPosition[] = [
         role="dialog"
         i18n-aria-label="@@settings.title"
         aria-label="Settings"
-        class="w-72 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-ink/10"
+        class="w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-line bg-surface p-4 shadow-xl shadow-accent/10"
         (keydown.escape)="open.set(false)"
       >
-        <label
-          class="block text-xs font-medium text-muted"
-          for="settings-target"
-          i18n="@@settings.learn"
-          >Learn</label
-        >
-        <select
-          id="settings-target"
-          class="mt-1 mb-3 w-full rounded-lg border border-ink/10 bg-white px-2 py-1.5 text-ink"
-          [value]="settings().target"
-          (change)="pick('target', $event)"
+        <p id="settings-learn" class="mb-2 text-sm font-semibold" i18n="@@settings.learn">Learn</p>
+        <div role="radiogroup" aria-labelledby="settings-learn" class="mb-4 flex flex-wrap gap-1.5">
+          @for (language of catalog.languages(); track language.code) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="settings().target === language.code"
+              [class]="pill(settings().target === language.code)"
+              (click)="store.update({ target: language.code })"
+            >
+              {{ catalog.name(language.code, true) }}
+            </button>
+          }
+        </div>
+
+        <p id="settings-helper" class="mb-2 text-sm font-semibold" i18n="@@settings.helper">
+          Translate to
+        </p>
+        <div
+          role="radiogroup"
+          aria-labelledby="settings-helper"
+          class="mb-4 flex flex-wrap gap-1.5"
         >
           @for (language of catalog.languages(); track language.code) {
-            <option [value]="language.code">{{ language.englishName }}</option>
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="settings().helper === language.code"
+              [class]="pill(settings().helper === language.code)"
+              (click)="store.update({ helper: language.code })"
+            >
+              {{ catalog.name(language.code, true) }}
+            </button>
           }
-        </select>
+        </div>
 
-        <label
-          class="block text-xs font-medium text-muted"
-          for="settings-helper"
-          i18n="@@settings.helper"
-          >Translate to</label
-        >
-        <select
-          id="settings-helper"
-          class="mt-1 mb-3 w-full rounded-lg border border-ink/10 bg-white px-2 py-1.5 text-ink"
-          [value]="settings().helper"
-          (change)="pick('helper', $event)"
-        >
-          @for (language of catalog.languages(); track language.code) {
-            <option [value]="language.code">{{ language.englishName }}</option>
-          }
-        </select>
-
-        <label
-          class="block text-xs font-medium text-muted"
-          for="settings-level"
-          i18n="@@settings.level"
-          >Level</label
-        >
-        <select
-          id="settings-level"
-          class="mt-1 w-full rounded-lg border border-ink/10 bg-white px-2 py-1.5 text-ink"
-          [value]="settings().level ?? ''"
-          (change)="pick('level', $event)"
-        >
-          <option value="">{{ null | levelLabel }}</option>
+        <p id="settings-level" class="mb-2 text-sm font-semibold" i18n="@@settings.level">Level</p>
+        <div role="radiogroup" aria-labelledby="settings-level" class="flex flex-wrap gap-1.5">
           @for (level of levels; track level) {
-            <option [value]="level">{{ level | levelLabel }}</option>
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="settings().level === level"
+              [class]="pill(settings().level === level)"
+              (click)="store.update({ level })"
+              [attr.data-testid]="'level-' + (level ?? 'all')"
+            >
+              {{ level | levelLabel }}
+            </button>
           }
-        </select>
+        </div>
       </div>
     </ng-template>
   `,
 })
 export class SettingsBar {
   protected readonly catalog = inject(Catalog);
-  private readonly store = inject(SettingsStore);
+  protected readonly store = inject(SettingsStore);
 
   protected readonly settings = this.store.settings;
   protected readonly open = signal(false);
   protected readonly positions = ABOVE;
-  protected readonly levels: Level[] = [1, 2, 3];
+  protected readonly levels: (Level | null)[] = [null, 1, 2, 3];
 
   protected readonly summary = computed(() => {
     const { target, helper } = this.settings();
-    const targetName = this.catalog.name(target);
+    const targetName = this.catalog.name(target, true);
     const helperName = this.catalog.name(helper);
     return $localize`:@@settings.summary:${targetName}:target: from ${helperName}:helper:`;
   });
 
-  protected pick(field: 'target' | 'helper' | 'level', event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    if (field === 'level') {
-      this.store.update({ level: value ? (Number(value) as Level) : null });
-    } else {
-      this.store.update({ [field]: value });
-    }
+  protected pill(selected: boolean): string {
+    return `${PILL} ${selected ? PILL_ON : PILL_OFF}`;
   }
 }
