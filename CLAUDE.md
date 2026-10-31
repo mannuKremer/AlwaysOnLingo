@@ -136,7 +136,7 @@ Surfaces:
 Backend and automation:
 - Supabase schema and migrations in `supabase/`.
 - The packs service on Google Cloud Run: `https://packs-290055998223.europe-west1.run.app`, protected by `X-API-Key`. Its secrets (`gemini-api-key`, `packs-api-key`) live in Secret Manager; a budget alert at 20 ILS a month watches the billing account.
-- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight).
+- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight), `Supabase keepalive` (Monday and Thursday, one small database query, because the free plan pauses a project after 7 days without activity and the CDN keeps most traffic away from it).
 
 ## Repository Map
 
