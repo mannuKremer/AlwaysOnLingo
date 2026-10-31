@@ -14,7 +14,7 @@ import { ThemeToggle } from './theme-toggle';
       class="flex shrink-0 items-center justify-between gap-2 border-b border-ink/5 bg-surface/70 px-4 py-2"
     >
       <a routerLink="/" class="flex items-center gap-2.5 py-1">
-        <span class="size-7 rounded-lg bg-gradient-to-br from-accent to-accent-warm"></span>
+        <img src="logo.png" alt="" class="size-7" />
         <span class="font-semibold tracking-tight">AlwaysOnLingo</span>
       </a>
       <div class="flex items-center gap-1">

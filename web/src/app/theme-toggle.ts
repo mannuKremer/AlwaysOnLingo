@@ -15,25 +15,33 @@ const NEXT: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'syst
       (click)="cycle()"
       data-testid="theme-toggle"
     >
-      @switch (theme()) {
-        @case ('light') {
-          <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 fill-current">
+      <!-- Icons: Lucide (ISC license). -->
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="size-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        @switch (theme()) {
+          @case ('light') {
+            <circle cx="12" cy="12" r="4" />
             <path
-              d="M10 6.5a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM9 1h2v3H9zm0 15h2v3H9zM1 9h3v2H1zm15 0h3v2h-3zM3.5 4.9l1.4-1.4 2.1 2.1L5.6 7zm9.5 9.5l1.4-1.4 2.1 2.1-1.4 1.4zM3.5 15.1l2.1-2.1L7 14.4l-2.1 2.1zm9.5-9.5l2.1-2.1 1.4 1.4L14.4 7z"
+              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
             />
-          </svg>
+          }
+          @case ('dark') {
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          }
+          @default {
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          }
         }
-        @case ('dark') {
-          <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 fill-current">
-            <path d="M8 2a7 7 0 108.9 8.9A6 6 0 018 2z" />
-          </svg>
-        }
-        @default {
-          <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 fill-current">
-            <path d="M2 4h16v10H2zm2 2v6h12V6zm3 10h6v2H7z" />
-          </svg>
-        }
-      }
+      </svg>
     </button>
   `,
 })
