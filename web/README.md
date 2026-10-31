@@ -22,8 +22,8 @@ The languages and the default track come from the published catalog on the CDN, 
 ## Sign in
 
 Supabase Auth (`@supabase/auth-js` only: the browser never reads tables), in `src/app/core/auth.ts`.
-Production signs in with Google; development (`ng serve`) uses the local Supabase and adds a password form for the
-test user. The addresses and the publishable key (public by design) are in `src/environments/`.
+Production signs in with Google; development (`ng serve`) uses the local Supabase and shows only a password form for
+the test user, because Google is not set up locally (the button would only reach "provider is not enabled"). The addresses and the publishable key (public by design) are in `src/environments/`.
 
 - `authInterceptor` adds `Authorization: Bearer <access token>` to requests to `/api`, never to the CDN.
 - The guards ask `GET /api/me` once after sign in: 403 shows the not invited page.

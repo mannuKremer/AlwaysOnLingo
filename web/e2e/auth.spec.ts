@@ -9,7 +9,9 @@ test('a visitor who is not signed in sees the sign in page', async ({ page }) =>
   await page.goto('/');
 
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByTestId('google-sign-in')).toBeVisible();
+  // `ng serve` is the development build: the local test user's form, no Google (not set up locally).
+  await expect(page.getByTestId('dev-sign-in')).toBeVisible();
+  await expect(page.getByTestId('google-sign-in')).toHaveCount(0);
   await expect(page.getByTestId('new-chat')).toHaveCount(0);
   await expect(page.getByTestId('account-menu')).toHaveCount(0);
 });
