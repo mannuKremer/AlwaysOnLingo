@@ -17,7 +17,7 @@ test('sends a message with the settings and shows the words as cards', async ({ 
   await expect(page.getByTestId('settings-button')).toContainText('Russian from Hebrew');
 
   await page.getByTestId('settings-button').click();
-  await page.getByLabel('Level').selectOption('1');
+  await page.getByTestId('level-1').click();
   await page.keyboard.press('Escape');
 
   await page.getByTestId('chat-input').fill('I need to see a doctor, I have a fever');

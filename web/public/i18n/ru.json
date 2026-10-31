@@ -36,6 +36,7 @@
     "nav.interface_language": "Язык интерфейса",
     "theme.light": "Светлая тема",
     "theme.dark": "Тёмная тема",
-    "theme.system": "Как в системе"
+    "theme.system": "Как в системе",
+    "theme.label": "Тема"
   }
 }

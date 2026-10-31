@@ -1,42 +1,71 @@
+import { CdkMenu, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component } from '@angular/core';
 import { config } from './config';
 import { currentLocale, nativeLocaleName, setLocale } from '../i18n';
 
-/** The interface language, kept apart from the learning settings. Choosing one reloads the page. */
+/** The interface language, for the whole site. Choosing one reloads the page. */
 @Component({
   selector: 'app-locale-picker',
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItemRadio],
   template: `
-    <label
-      class="relative flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted hover:bg-ink/5 hover:text-ink"
+    <button
+      type="button"
+      [cdkMenuTriggerFor]="menu"
+      class="flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium hover:border-accent/50"
+      i18n-aria-label="@@nav.interface_language"
+      aria-label="Interface language"
+      data-testid="locale-picker"
     >
-      <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 shrink-0 fill-current">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="size-4 text-accent"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="12" cy="12" r="9" />
         <path
-          d="M10 2a8 8 0 100 16 8 8 0 000-16zm5.9 7h-2.5a12 12 0 00-1-4.6A6 6 0 0115.9 9zM10 4c.8 1 1.4 2.9 1.5 5h-3C8.6 6.9 9.2 5 10 4zM7.6 4.4a12 12 0 00-1 4.6H4.1a6 6 0 013.5-4.6zM4.1 11h2.5a12 12 0 001 4.6A6 6 0 014.1 11zM10 16c-.8-1-1.4-2.9-1.5-5h3c-.1 2.1-.7 4-1.5 5zm2.4-.4a12 12 0 001-4.6h2.5a6 6 0 01-3.5 4.6z"
+          d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"
         />
       </svg>
-      <span class="sr-only" i18n="@@nav.interface_language">Interface language</span>
-      <select
-        class="min-w-0 flex-1 cursor-pointer appearance-none bg-transparent outline-none"
-        (change)="pick($event)"
-        data-testid="locale-picker"
+      {{ currentName }}
+    </button>
+
+    <ng-template #menu>
+      <div
+        cdkMenu
+        class="mt-2 min-w-44 rounded-2xl border border-line bg-surface p-1.5 shadow-xl shadow-accent/10"
       >
         @for (option of locales; track option.code) {
-          <option [value]="option.code" [selected]="option.code === locale">
-            {{ option.name }}
-          </option>
+          <button
+            cdkMenuItemRadio
+            [cdkMenuItemChecked]="option.code === locale"
+            (cdkMenuItemTriggered)="pick(option.code)"
+            [attr.lang]="option.code"
+            class="flex w-full items-center justify-between gap-6 rounded-xl px-3 py-2 text-start text-sm hover:bg-accent-soft focus:bg-accent-soft focus:outline-none"
+          >
+            <span [class.font-semibold]="option.code === locale">{{ option.name }}</span>
+            @if (option.code === locale) {
+              <span class="size-2 rounded-full bg-mint"></span>
+            }
+          </button>
         }
-      </select>
-    </label>
+      </div>
+    </ng-template>
   `,
 })
 export class LocalePicker {
   protected readonly locale = currentLocale();
+  protected readonly currentName = nativeLocaleName(this.locale);
   protected readonly locales = config.interfaceLocales.map((code) => ({
     code,
     name: nativeLocaleName(code),
   }));
 
-  protected pick(event: Event): void {
-    setLocale((event.target as HTMLSelectElement).value);
+  protected pick(code: string): void {
+    if (code !== this.locale) {
+      setLocale(code);
+    }
   }
 }

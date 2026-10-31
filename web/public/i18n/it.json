@@ -36,6 +36,7 @@
     "nav.interface_language": "Lingua dell’interfaccia",
     "theme.light": "Tema chiaro",
     "theme.dark": "Tema scuro",
-    "theme.system": "Come il sistema"
+    "theme.system": "Come il sistema",
+    "theme.label": "Tema"
   }
 }

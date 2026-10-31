@@ -2,38 +2,73 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The palette of the iPhone app (AlwaysOnLingoWidget/Palette.swift). */
+/*
+ * AlwaysOnLingo: the colors of the app icon (violet to magenta, a mint dot) on lavender paper.
+ * One typeface, Rubik (self hosted from npm), because it draws Latin, Cyrillic and Hebrew with the same voice.
+ */
 @theme {
-  --color-ink: #171a33;
-  --color-muted: #8a8ca3;
-  --color-accent: #5c4ff2;
-  --color-accent-soft: #ededff;
-  --color-accent-warm: #c44fd9;
-  --color-canvas: #f6f6fb;
+  --color-ink: #1d1745;
+  --color-muted: #6f6a92;
+  --color-line: #e3e0f5;
+  --color-paper: #f4f2ff;
   --color-surface: #ffffff;
-  --color-bubble: #171a33;
-  --color-verified: #1f8f4e;
-  --color-generated: #d9622b;
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', sans-serif;
+  --color-accent: #5b4cf0;
+  --color-accent-soft: #e9e6ff;
+  --color-magenta: #c04fd8;
+  --color-mint: #2fc99a;
+  --color-ember: #e8743b;
+  --font-sans: 'Rubik Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Dark mode: the same names, darker values, so components need no dark: classes. */
+/* Dark mode: the same names, night values, so components need no dark: classes. */
 .dark {
-  --color-ink: #e8e8f3;
-  --color-muted: #9597b0;
-  --color-accent: #7b70ff;
-  --color-accent-soft: #26244d;
-  --color-accent-warm: #cf6be3;
-  --color-canvas: #0e0f1a;
-  --color-surface: #181a2b;
-  --color-bubble: #2d2f4d;
-  --color-verified: #4ccb83;
-  --color-generated: #f08a55;
+  --color-ink: #efedff;
+  --color-muted: #a19cc7;
+  --color-line: #2c2756;
+  --color-paper: #110e2b;
+  --color-surface: #1b1740;
+  --color-accent: #8478ff;
+  --color-accent-soft: #2a2462;
+  --color-magenta: #d872ee;
+  --color-mint: #45dcae;
+  --color-ember: #f39360;
 }
 
 html,
 body {
   height: 100%;
-  background: var(--color-canvas);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The signature: speech bubbles shaped like the ones in the app icon, with a tail at the bottom corner. */
+.bubble {
+  position: relative;
+  border-radius: 1.5rem;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -0.55rem;
+  inset-inline-end: 1.4rem;
+  border-inline-start: 1.1rem solid transparent;
+  border-top: 0.75rem solid var(--bubble-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
 }

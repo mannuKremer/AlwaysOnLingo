@@ -25,7 +25,7 @@
     "level.all": "All levels",
     "settings.title": "Settings",
     "settings.learn": "Learn",
-    "settings.helper": "Translate to",
+    "settings.helper": " Translate to ",
     "settings.level": "Level",
     "settings.summary": "{$target} from {$helper}",
     "word_card.verified_title": "This word is in the reviewed catalog",
@@ -33,6 +33,7 @@
     "word_card.generated_title": "Suggested by the model and not reviewed yet",
     "word_card.generated": "Generated",
     "nav.interface_language": "Interface language",
+    "theme.label": "Theme",
     "theme.light": "Light theme",
     "theme.dark": "Dark theme",
     "theme.system": "Theme as the system"

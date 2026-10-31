@@ -10,8 +10,18 @@ import { WordCard } from './word-card';
     @let reply = message();
     @switch (reply.status) {
       @case ('pending') {
-        <div class="flex items-center gap-2 text-muted" role="status" data-testid="reply-pending">
-          <span class="size-2 animate-pulse rounded-full bg-accent"></span>
+        <div
+          class="flex items-center gap-3 text-sm text-muted"
+          role="status"
+          data-testid="reply-pending"
+        >
+          <span class="flex gap-1" aria-hidden="true">
+            <span class="size-2 animate-bounce rounded-full bg-accent"></span>
+            <span
+              class="size-2 animate-bounce rounded-full bg-magenta [animation-delay:120ms]"
+            ></span>
+            <span class="size-2 animate-bounce rounded-full bg-mint [animation-delay:240ms]"></span>
+          </span>
           <span i18n="@@reply.pending">Looking for words…</span>
         </div>
       }
@@ -20,7 +30,7 @@ import { WordCard } from './word-card';
       }
       @case ('error') {
         <p
-          class="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200"
+          class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
           role="alert"
           data-testid="reply-error"
         >
@@ -56,7 +66,7 @@ import { WordCard } from './word-card';
               {{ result.words.length }} words: {{ result.from_catalog }} from the catalog,
               {{ result.generated }} generated
             </p>
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               @for (word of result.words; track $index) {
                 <app-word-card [word]="word" [track]="reply.track" />
               }

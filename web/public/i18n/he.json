@@ -36,6 +36,7 @@
     "nav.interface_language": "שפת הממשק",
     "theme.light": "מצב בהיר",
     "theme.dark": "מצב כהה",
-    "theme.system": "לפי המערכת"
+    "theme.system": "לפי המערכת",
+    "theme.label": "מצב תצוגה"
   }
 }
