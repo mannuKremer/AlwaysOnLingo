@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* The palette of the iPhone app (AlwaysOnLingoWidget/Palette.swift). */
 @theme {
   --color-ink: #171a33;
@@ -8,10 +10,26 @@
   --color-accent-soft: #ededff;
   --color-accent-warm: #c44fd9;
   --color-canvas: #f6f6fb;
+  --color-surface: #ffffff;
+  --color-bubble: #171a33;
   --color-verified: #1f8f4e;
   --color-generated: #d9622b;
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', sans-serif;
+}
+
+/* Dark mode: the same names, darker values, so components need no dark: classes. */
+.dark {
+  --color-ink: #e8e8f3;
+  --color-muted: #9597b0;
+  --color-accent: #7b70ff;
+  --color-accent-soft: #26244d;
+  --color-accent-warm: #cf6be3;
+  --color-canvas: #0e0f1a;
+  --color-surface: #181a2b;
+  --color-bubble: #2d2f4d;
+  --color-verified: #4ccb83;
+  --color-generated: #f08a55;
 }
 
 html,

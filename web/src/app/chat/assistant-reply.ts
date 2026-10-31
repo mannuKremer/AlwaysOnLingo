@@ -20,7 +20,7 @@ import { WordCard } from './word-card';
       }
       @case ('error') {
         <p
-          class="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"
+          class="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200"
           role="alert"
           data-testid="reply-error"
         >

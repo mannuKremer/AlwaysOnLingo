@@ -45,7 +45,7 @@ const ABOVE: ConnectedPosition[] = [
         role="dialog"
         i18n-aria-label="@@settings.title"
         aria-label="Settings"
-        class="w-72 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-ink/10"
+        class="w-72 rounded-2xl bg-surface p-4 shadow-lg ring-1 ring-ink/10"
         (keydown.escape)="open.set(false)"
       >
         <label
@@ -56,7 +56,7 @@ const ABOVE: ConnectedPosition[] = [
         >
         <select
           id="settings-target"
-          class="mt-1 mb-3 w-full rounded-lg border border-ink/10 bg-white px-2 py-1.5 text-ink"
+          class="mt-1 mb-3 w-full rounded-lg border border-ink/10 bg-surface px-2 py-1.5 text-ink"
           [value]="settings().target"
           (change)="pick('target', $event)"
         >
@@ -73,7 +73,7 @@ const ABOVE: ConnectedPosition[] = [
         >
         <select
           id="settings-helper"
-          class="mt-1 mb-3 w-full rounded-lg border border-ink/10 bg-white px-2 py-1.5 text-ink"
+          class="mt-1 mb-3 w-full rounded-lg border border-ink/10 bg-surface px-2 py-1.5 text-ink"
           [value]="settings().helper"
           (change)="pick('helper', $event)"
         >
@@ -90,7 +90,7 @@ const ABOVE: ConnectedPosition[] = [
         >
         <select
           id="settings-level"
-          class="mt-1 w-full rounded-lg border border-ink/10 bg-white px-2 py-1.5 text-ink"
+          class="mt-1 w-full rounded-lg border border-ink/10 bg-surface px-2 py-1.5 text-ink"
           [value]="settings().level ?? ''"
           (change)="pick('level', $event)"
         >

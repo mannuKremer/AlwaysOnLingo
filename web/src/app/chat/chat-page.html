@@ -4,7 +4,7 @@
       @if (message.role === 'user') {
         <div class="flex justify-end">
           <p
-            class="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-ink px-4 py-2.5 text-white"
+            class="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-bubble px-4 py-2.5 text-white"
             dir="auto"
             data-testid="user-message"
           >
@@ -30,7 +30,7 @@
           @for (example of examples; track example) {
             <button
               type="button"
-              class="rounded-full bg-white px-3.5 py-1.5 text-sm text-ink shadow-sm ring-1 ring-ink/10 hover:ring-accent/40"
+              class="rounded-full bg-surface px-3.5 py-1.5 text-sm text-ink shadow-sm ring-1 ring-ink/10 hover:ring-accent/40"
               (click)="useExample(example)"
             >
               {{ example }}
@@ -46,7 +46,7 @@
   <div class="mx-auto w-full max-w-3xl">
     <app-settings-bar />
     <form
-      class="mt-1 flex items-end gap-2 rounded-3xl bg-white p-2 ps-4 shadow-sm ring-1 ring-ink/10 focus-within:ring-accent/50"
+      class="mt-1 flex items-end gap-2 rounded-3xl bg-surface p-2 ps-4 shadow-sm ring-1 ring-ink/10 focus-within:ring-accent/50"
       (submit)="$event.preventDefault(); submit()"
     >
       <textarea
@@ -65,7 +65,7 @@
       @if (session.busy()) {
         <button
           type="button"
-          class="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-white"
+          class="grid size-10 shrink-0 place-items-center rounded-full bg-bubble text-white"
           (click)="session.stop()"
           i18n-aria-label="@@chat.stop"
           aria-label="Stop"

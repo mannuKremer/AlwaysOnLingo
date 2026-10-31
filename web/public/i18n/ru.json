@@ -33,6 +33,9 @@
     "word_card.verified": "Каталог",
     "word_card.generated_title": "Предложено моделью и ещё не проверено",
     "word_card.generated": "Создано",
-    "nav.interface_language": "Язык интерфейса"
+    "nav.interface_language": "Язык интерфейса",
+    "theme.light": "Светлая тема",
+    "theme.dark": "Тёмная тема",
+    "theme.system": "Как в системе"
   }
 }

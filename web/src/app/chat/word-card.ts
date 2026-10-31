@@ -9,7 +9,7 @@ import { LevelLabelPipe } from './level-label.pipe';
   imports: [LevelLabelPipe],
   template: `
     <article
-      class="flex h-full flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-ink/5"
+      class="flex h-full flex-col gap-3 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-ink/5"
     >
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">

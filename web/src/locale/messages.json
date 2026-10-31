@@ -32,6 +32,9 @@
     "word_card.verified": "Catalog",
     "word_card.generated_title": "Suggested by the model and not reviewed yet",
     "word_card.generated": "Generated",
-    "nav.interface_language": "Interface language"
+    "nav.interface_language": "Interface language",
+    "theme.light": "Light theme",
+    "theme.dark": "Dark theme",
+    "theme.system": "Theme as the system"
   }
 }
