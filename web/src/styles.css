@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+/* The palette of the iPhone app (AlwaysOnLingoWidget/Palette.swift). */
+@theme {
+  --color-ink: #171a33;
+  --color-muted: #8a8ca3;
+  --color-accent: #5c4ff2;
+  --color-accent-soft: #ededff;
+  --color-accent-warm: #c44fd9;
+  --color-canvas: #f6f6fb;
+  --color-verified: #1f8f4e;
+  --color-generated: #d9622b;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Hebrew', sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--color-canvas);
+}

@@ -55,6 +55,7 @@ Release flow. Changing and releasing are separate. Every pull request is built b
 | `AlwaysOnLingo/` | The iPhone app (SwiftUI) |
 | `AlwaysOnLingoWidget/` | Widget extension: Word Widget, Lock Screen Card, shared card design |
 | `LingoCore/` | Local Swift package shared by the app and the widget: models, content store, rotation, search, sync, settings. Tested with Swift Testing |
+| `web/` | The web app (Angular): a chat that turns a situation into word cards, and the workbench for the agentic work |
 | `content-pipeline/` | Node and TypeScript tools: add, import, validate, publish |
 | `supabase/` | Database config and migrations |
 | `.github/workflows/` | CI, content publishing, release tags |
@@ -62,7 +63,7 @@ Release flow. Changing and releasing are separate. Every pull request is built b
 
 ## Stack
 
-SwiftUI, WidgetKit, ActivityKit, BackgroundTasks · Swift Testing · Supabase (Postgres, Storage, CDN) · Node, TypeScript · GitHub Actions · Xcode Cloud · TestFlight
+SwiftUI, WidgetKit, ActivityKit, BackgroundTasks · Swift Testing · Supabase (Postgres, Storage, CDN) · Angular, Tailwind · Node, TypeScript · GitHub Actions · Xcode Cloud · TestFlight
 
 No third party dependencies in the app.
 
@@ -75,6 +76,7 @@ Debug builds install as Lingo Dev (orange icon, its own bundle id and App Group)
 1. Open `AlwaysOnLingo.xcodeproj` in Xcode 26 or later.
 2. Pick the `AlwaysOnLingo` scheme and an iPhone, then Run. Debug builds the Lingo Dev variant.
 3. LingoCore tests: `cd LingoCore && swift test`.
+4. The web app: see `web/README.md`.
 
 The app ships with a bundled copy of the content, so it works offline and without any keys. The content pipeline needs a Supabase project; see `content-pipeline/README.md`.
 
