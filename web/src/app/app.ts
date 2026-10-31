@@ -8,7 +8,7 @@ import { ChatSession } from './chat/chat-session';
   host: { class: 'flex h-dvh bg-canvas text-ink' },
   template: `
     <aside
-      class="hidden w-64 shrink-0 flex-col gap-4 border-r border-ink/5 bg-white/70 p-4 md:flex"
+      class="hidden w-64 shrink-0 flex-col gap-4 border-e border-ink/5 bg-white/70 p-4 md:flex"
     >
       <a routerLink="/" class="flex items-center gap-2.5 px-2 py-1">
         <span class="size-7 rounded-lg bg-gradient-to-br from-accent to-accent-warm"></span>
@@ -16,7 +16,7 @@ import { ChatSession } from './chat/chat-session';
       </a>
       <button
         type="button"
-        class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-ink/5"
+        class="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm font-medium hover:bg-ink/5"
         (click)="newChat()"
         data-testid="new-chat"
       >

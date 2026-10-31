@@ -12,7 +12,8 @@
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\" \"e2e/**/*.ts\"",
     "e2e": "playwright test",
     "api:types": "./scripts/api-types.sh",
-    "i18n:extract": "ng extract-i18n"
+    "i18n:extract": "ng extract-i18n",
+    "i18n:check": "ng extract-i18n && git diff --exit-code -- src/locale && node scripts/i18n-check.mjs"
   },
   "private": true,
   "packageManager": "npm@11.6.2",
