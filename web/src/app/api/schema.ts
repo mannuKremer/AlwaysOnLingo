@@ -173,6 +173,7 @@ export interface operations {
     parameters: {
       query?: never;
       header?: {
+        authorization?: string | null;
         'x-api-key'?: string | null;
       };
       path?: never;

@@ -63,7 +63,7 @@ def client_with():
         fake = FakeSuggester(words)
         app.dependency_overrides[get_catalog] = lambda: CATALOG
         app.dependency_overrides[get_suggester] = lambda: fake
-        app.dependency_overrides[get_settings] = lambda: Settings(packs_api_key=api_key)
+        app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, packs_api_key=api_key)
         return TestClient(app), fake
 
     yield make
@@ -157,7 +157,7 @@ class FailingSuggester:
 def test_model_failure_is_a_503_not_a_500():
     app.dependency_overrides[get_catalog] = lambda: CATALOG
     app.dependency_overrides[get_suggester] = lambda: FailingSuggester()
-    app.dependency_overrides[get_settings] = lambda: Settings()
+    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None)
     try:
         response = TestClient(app).post("/suggest", json={"text": "abc", "target": "ru", "helper": "he"})
         assert response.status_code == 503
