@@ -1,0 +1,32 @@
+# Keeps the Supabase project awake.
+#
+# On the free plan Supabase pauses a project after 7 days without activity.
+# The app and the packs service read content through the CDN, which rarely
+# reaches the project itself, so without this a quiet week pauses it, and
+# Storage (the catalog for the packs service and new content for the app) stops.
+# A small real query twice a week counts as activity.
+name: Supabase keepalive
+
+on:
+  schedule:
+    # Monday and Thursday, 06:17 UTC
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # The project URL is public. The secret key lives only in GitHub Secrets and is masked in logs.
+      SUPABASE_URL: https://cvmelcofukynpefksgom.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - name: Read one row from the database
+        run: |
+          body=$(curl --silent --show-error --fail --retry 3 --retry-delay 10 \
+            -H "apikey: $SUPABASE_SECRET_KEY" \
+            "$SUPABASE_URL/rest/v1/languages?select=code&limit=1")
+          echo "Response: $body"
+          # An empty list means the query ran but found nothing; treat it as a failure.
+          test "$body" != "[]"
