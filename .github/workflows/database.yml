@@ -1,0 +1,26 @@
+# Applies every migration to a fresh local Postgres and runs the database tests,
+# only when supabase/ changes. Nothing here touches the cloud project.
+name: Database
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/database.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start Postgres and apply migrations
+        run: supabase db start
+      - name: pgTAP tests
+        run: supabase test db
+      - name: Concurrent requests against the quota
+        run: bash supabase/tests/quota_race.sh

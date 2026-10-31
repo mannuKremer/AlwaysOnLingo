@@ -137,9 +137,9 @@ Surfaces:
 - Lock Screen Card with Dynamic Island, refreshed by the app in the foreground, every slot while open, and in background refresh.
 
 Backend and automation:
-- Supabase schema and migrations in `supabase/`.
+- Supabase schema and migrations in `supabase/`, with database tests (pgTAP) run against a local Postgres. The access tables (`invites`, `usage`, `consume_quota`) exist locally and in CI only; they reach the cloud project with the migrations workflow (Going online, pull request 4).
 - The packs service on Google Cloud Run: `https://packs-290055998223.europe-west1.run.app`, protected by `X-API-Key`. Its secrets (`gemini-api-key`, `packs-api-key`) live in Secret Manager; a budget alert at 20 ILS a month watches the billing account.
-- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight), `Web` (lint, Prettier, Vitest, build, Playwright, and a check that the API types match the service; when `web/` or the service code changes), `Supabase keepalive` (Monday and Thursday, one small database query, because the free plan pauses a project after 7 days without activity and the CDN keeps most traffic away from it).
+- GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight), `Web` (lint, Prettier, Vitest, build, Playwright, and a check that the API types match the service; when `web/` or the service code changes), `Database` (applies every migration to a fresh local Postgres, runs the pgTAP tests and a concurrency check of the quota; when `supabase/` changes), `Supabase keepalive` (Monday and Thursday, one small database query, because the free plan pauses a project after 7 days without activity and the CDN keeps most traffic away from it).
 
 ## Repository Map
 
@@ -147,7 +147,7 @@ Backend and automation:
 - `AlwaysOnLingoWidget/` the widget extension: Word Widget, Lock Screen Card, shared design (`WordCardView`, `Palette`)
 - `LingoCore/` local Swift package: models, content store, rotation, search, sync, settings; tests with Swift Testing (`swift test`)
 - `content-pipeline/` Node and TypeScript: `add`, `import-pairs`, `check`, `publish`
-- `supabase/` config and migrations
+- `supabase/` config, migrations and database tests (`tests/`: pgTAP with `supabase test db`, and `quota_race.sh` for concurrent requests). Locally: `supabase db start` (Docker), then the tests
 - `.github/workflows/` CI, publishing and release tags
 - `ci_scripts/` scripts Xcode Cloud runs during a build: `ci_pre_xcodebuild.sh` writes the packs API key into Info.plist from a workflow secret
 - `README.md` the public face of the repo: what it is, architecture, how to run
@@ -312,6 +312,7 @@ Going online (decisions of October 31, nothing built yet):
 - Environments: development against a local Supabase (`supabase start`, Docker) with the migrations in `supabase/`; the cloud project is production. In development a test user may sign in without Google, only in the local database. A cloud staging project comes only when there is a need to test an online version before production.
 - Deploys: the site and the service deploy automatically after a merge that touches them (the service after its tests pass), through Workload Identity Federation, so no Google key is stored in GitHub. Migrations run only from a workflow started by hand, with approval, because they are the one step that cannot be undone with a click. Order when the database changes: migration, then service, then site.
 - Pull requests, in order: (1) local Supabase and the migration for the invite list, the usage table and the quota function, tested against real Postgres locally and in CI; (2) the service: the caller dependency, the invite check, the quota, 401, 403 and 429; (3) the site: Sign in with Google, the not invited screen, the token on every request, the quota message; (4) Firebase Hosting with the `/api` rewrite and the three workflows (site, service, migrations). Mannu does the console steps that need his accounts (OAuth client in Google Cloud, Google provider in Supabase, Firebase in the project, secrets in Secret Manager), each when it is needed.
+- Pull request 1, done: migration `access_and_quota`. `invites` (email, stored lowercase, and a note), `usage` (caller, UTC day, requests) and `consume_quota(caller_id, caller_limit, system_limit)`, which returns allowed, reason (`caller` or `system`), used and resets_at (the next midnight UTC). The caller is a string the service chooses (`user:<uuid>`, `app:ios`); the reserved caller `*` is the system total. Each limit is checked by an UPDATE that locks its row and rechecks after waiting, always the caller row first and the system row second (no deadlocks); a refused request is not counted. RLS on with no policies, and only `service_role` may call the function: the browser never touches these tables. Tested with pgTAP (limits, the new day, the reset time, case, permissions) and `quota_race.sh` (40 parallel requests, exactly the limit passes, for one caller and for the system).
 
 ### 6. Every screen
 
