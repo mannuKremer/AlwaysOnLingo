@@ -9,7 +9,7 @@
 	<key>LingoPacksURL</key>
 	<string>$(PACKS_BASE_URL)</string>
 	<key>LingoPacksKey</key>
-	<string></string>
+	<string>$(PACKS_API_KEY)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

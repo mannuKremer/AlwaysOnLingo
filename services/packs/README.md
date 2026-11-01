@@ -104,7 +104,7 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 |---|---|
 | `GEMINI_API_KEY` | Google AI Studio key. Never commit it. |
 | `GEMINI_MODEL` | Model name, default `gemini-flash-latest`. |
-| `PACKS_API_KEY` | Shared secret the iPhone app sends in `X-API-Key`. Empty with no `SUPABASE_URL` disables every check, for local development only. |
+| `PACKS_API_KEY` | Shared secret the iPhone app sends in `X-API-Key`. In the cloud, from Secret Manager; locally `local-dev`, the key the Dev app (Debug build) sends. Empty with no `SUPABASE_URL` disables every check, for local development only. |
 | `SUPABASE_URL` | Supabase project, for signed in users and the quota. Empty: only the API key, no quota. |
 | `SUPABASE_SECRET_KEY` | Supabase secret key (`sb_secret_...`): reads the invite list and counts usage. Never commit it. |
 | `SIGN_IN_PROVIDERS` | Sign in methods whose email counts for the invite list, as JSON. Default `["google"]`; add `"email"` only locally. |
