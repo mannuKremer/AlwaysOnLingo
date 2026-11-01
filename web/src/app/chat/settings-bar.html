@@ -1,0 +1,80 @@
+<button
+  type="button"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  (click)="open.set(!open())"
+  class="inline-flex items-center gap-2 rounded-full bg-accent-soft py-1.5 ps-2.5 pe-3 text-sm font-medium text-accent hover:bg-accent/15"
+  [attr.aria-expanded]="open()"
+  aria-haspopup="dialog"
+  data-testid="settings-button"
+>
+  <span class="size-2 rounded-full bg-mint"></span>
+  <span>{{ summary() }}</span>
+  <span class="text-accent/50">/</span>
+  <span>{{ settings().level | levelLabel }}</span>
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayPositions]="positions"
+  (overlayOutsideClick)="open.set(false)"
+  (detach)="open.set(false)"
+>
+  <div
+    role="dialog"
+    i18n-aria-label="@@settings.title"
+    aria-label="Settings"
+    class="w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-line bg-surface p-4 shadow-xl shadow-accent/10"
+    (keydown.escape)="open.set(false)"
+  >
+    <p id="settings-learn" class="mb-2 text-sm font-semibold" i18n="@@settings.learn">Learn</p>
+    <div role="radiogroup" aria-labelledby="settings-learn" class="mb-4 flex flex-wrap gap-1.5">
+      @for (language of catalog.languages(); track language.code) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="settings().target === language.code"
+          [class]="pill(settings().target === language.code)"
+          (click)="store.update({ target: language.code })"
+        >
+          {{ catalog.name(language.code, true) }}
+        </button>
+      }
+    </div>
+
+    <p id="settings-helper" class="mb-2 text-sm font-semibold" i18n="@@settings.helper">
+      Translate to
+    </p>
+    <div role="radiogroup" aria-labelledby="settings-helper" class="mb-4 flex flex-wrap gap-1.5">
+      @for (language of catalog.languages(); track language.code) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="settings().helper === language.code"
+          [class]="pill(settings().helper === language.code)"
+          (click)="store.update({ helper: language.code })"
+        >
+          {{ catalog.name(language.code, true) }}
+        </button>
+      }
+    </div>
+
+    <p id="settings-level" class="mb-2 text-sm font-semibold" i18n="@@settings.level">Level</p>
+    <div role="radiogroup" aria-labelledby="settings-level" class="flex flex-wrap gap-1.5">
+      @for (level of levels; track level) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="settings().level === level"
+          [class]="pill(settings().level === level)"
+          (click)="store.update({ level })"
+          [attr.data-testid]="'level-' + (level ?? 'all')"
+        >
+          {{ level | levelLabel }}
+        </button>
+      }
+    </div>
+  </div>
+</ng-template>
