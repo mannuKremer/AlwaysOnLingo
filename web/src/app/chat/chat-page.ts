@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { AssistantReply } from './assistant-reply';
 import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
+import { pickExamples } from './examples';
 import { SettingsBar } from './settings-bar';
 
 @Component({
@@ -23,11 +24,8 @@ export class ChatPage {
   protected readonly canSend = computed(
     () => this.draft().trim().length >= MIN_MESSAGE_LENGTH && !this.session.busy(),
   );
-  protected readonly examples = [
-    $localize`:@@chat.example_cafe:I start working in a cafe in Rome next week`,
-    $localize`:@@chat.example_move:I am moving to Berlin with my wife and two kids`,
-    $localize`:@@chat.example_doctor:I need to see a doctor, I have a fever`,
-  ];
+  /** Three of the pool, new on every visit. */
+  protected readonly examples = pickExamples(3);
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
