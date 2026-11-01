@@ -138,7 +138,7 @@ Surfaces:
 - Lock Screen Card with Dynamic Island, refreshed by the app in the foreground, every slot while open, and in background refresh.
 
 Backend and automation:
-- Supabase schema and migrations in `supabase/`, with database tests (pgTAP) run against a local Postgres. The access tables (`invites`, `usage`, `consume_quota`) exist locally and in CI only; they reach the cloud project with the migrations workflow (Going online, pull request 4).
+- Supabase schema and migrations in `supabase/`, with database tests (pgTAP) run against a local Postgres. Every migration, the access tables (`invites`, `usage`, `consume_quota`, `refund_quota`) included, is applied to the cloud project; new ones go through the `Migrations` workflow.
 - The packs service on Google Cloud Run: `https://packs-290055998223.europe-west1.run.app`, and behind the site at `https://alwaysonlingo.web.app/api`. It accepts a Supabase token from the site (invite list and quota) or `X-API-Key` from the iPhone. Its secrets (`gemini-api-key`, `packs-api-key`, `supabase-secret-key`) live in Secret Manager; a budget alert at 20 ILS a month watches the billing account.
 - GitHub Actions: `LingoCore tests` (swift test on macOS, only when LingoCore changes), `Packs service` (ruff and pytest, only when `services/packs` changes; on main, then a deploy to Cloud Run), `Content check` (type check and offline validation of every batch file, on every push and pull request), `Publish content` (on new batch files in main, or by hand with Run workflow), `Release` (by hand: creates the next release tag, which Xcode Cloud builds and sends to TestFlight), `Web` (lint, Prettier, Vitest, build, Playwright, and a check that the API types match the service; when `web/` or the service code changes; on main, then the tested build goes to Firebase Hosting), `Migrations` (by hand only: lists the pending migrations of the production database, and applies them when Run workflow is started with Apply), `Database` (applies every migration to a fresh local Postgres, runs the pgTAP tests and a concurrency check of the quota; when `supabase/` changes), `Supabase keepalive` (Monday and Thursday, one small database query, because the free plan pauses a project after 7 days without activity and the CDN keeps most traffic away from it).
 
@@ -211,8 +211,9 @@ Rules:
 - Local Swift package `LingoCore` shared by the app and the widget extension (iOS 17, watchOS 10, macOS 14).
 - App Group `group.com.mannukremer.AlwaysOnLingo` (Dev: `group.com.mannukremer.AlwaysOnLingo.dev`). Bundle id `com.mannukremer.AlwaysOnLingo` (Dev: `com.mannukremer.AlwaysOnLingo.dev`). Never hardcode either in code; LingoCore reads them from Info.plist.
 - One server for both variants for now: the app only reads published content. A separate Supabase project for development comes when the app starts writing (packs, accounts, AI functions).
-- Supabase: Postgres, Storage behind a CDN. Later Auth and pgvector.
+- Supabase: Postgres, Auth (Google sign in for the web app), Storage behind a CDN. Later pgvector.
 - Services: Python 3.12, FastAPI, Pydantic, uv for dependencies (`uv.lock` committed), ruff, pytest. Gemini through the google-genai SDK to start; later the Claude SDK, LangGraph and LangSmith. Deployed as a container (`services/packs/Dockerfile`) to Cloud Run from GitHub Actions after a merge to main.
+- Hosting: Firebase Hosting for the web app (`alwaysonlingo.web.app`), with `/api` rewritten to Cloud Run.
 - Web app: Angular 21 (standalone, zoneless, signals), Tailwind 4, Angular CDK, `@angular/localize`, `@supabase/auth-js` (sign in only, the browser reads no tables), Vitest, Playwright, ESLint and Prettier. npm 11 for installs (npm 10.9 fails to resolve this tree; `npm ci` from the lockfile works with either).
 - Content pipeline: Node, TypeScript, tsx, supabase-js.
 - GitHub Actions for tests, publishing and release tags. Xcode Cloud for app builds and TestFlight.
