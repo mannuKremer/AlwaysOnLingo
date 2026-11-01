@@ -1,7 +1,14 @@
 import { loadTranslations } from '@angular/localize';
 
 const LOCALE_KEY = 'locale';
-const SOURCE_LOCALE = 'en';
+
+/** The interface languages: English is built in, each other one is public/i18n/<code>.json. */
+export const INTERFACE_LOCALES = ['en', 'he', 'ru', 'it'] as const;
+
+/** One of the interface languages, as a language code. */
+export type InterfaceLocale = (typeof INTERFACE_LOCALES)[number];
+
+const SOURCE_LOCALE: InterfaceLocale = 'en';
 
 /** A translation file in public/i18n: what `npm run i18n:extract` produces, plus the direction. */
 interface LocaleFile {
@@ -35,7 +42,7 @@ export async function loadLocale(): Promise<void> {
 }
 
 /** Changes the interface language. Translations load before the app starts, so the page reloads. */
-export function setLocale(locale: string): void {
+export function setLocale(locale: InterfaceLocale): void {
   try {
     localStorage.setItem(LOCALE_KEY, locale);
   } catch {
@@ -45,12 +52,13 @@ export function setLocale(locale: string): void {
 }
 
 /** The interface language now in use. */
-export function currentLocale(): string {
-  return document.documentElement.lang || SOURCE_LOCALE;
+export function currentLocale(): InterfaceLocale {
+  const lang = document.documentElement.lang;
+  return isInterfaceLocale(lang) ? lang : SOURCE_LOCALE;
 }
 
 /** A language's name in itself (English, עברית), for the language picker. */
-export function nativeLocaleName(locale: string): string {
+export function nativeLocaleName(locale: InterfaceLocale): string {
   try {
     const name = new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
     return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
@@ -59,10 +67,16 @@ export function nativeLocaleName(locale: string): string {
   }
 }
 
-function readStoredLocale(): string {
+/** The stored choice; anything that is not an interface language (an old or edited value) is English. */
+function readStoredLocale(): InterfaceLocale {
   try {
-    return localStorage.getItem(LOCALE_KEY) ?? SOURCE_LOCALE;
+    const stored = localStorage.getItem(LOCALE_KEY);
+    return isInterfaceLocale(stored) ? stored : SOURCE_LOCALE;
   } catch {
     return SOURCE_LOCALE;
   }
+}
+
+function isInterfaceLocale(value: string | null): value is InterfaceLocale {
+  return (INTERFACE_LOCALES as readonly (string | null)[]).includes(value);
 }

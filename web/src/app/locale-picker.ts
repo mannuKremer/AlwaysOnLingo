@@ -1,7 +1,12 @@
 import { CdkMenu, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component } from '@angular/core';
-import { config } from './config';
-import { currentLocale, nativeLocaleName, setLocale } from '../i18n';
+import {
+  currentLocale,
+  INTERFACE_LOCALES,
+  InterfaceLocale,
+  nativeLocaleName,
+  setLocale,
+} from '../i18n';
 
 /** The interface language, for the whole site. Choosing one reloads the page. */
 @Component({
@@ -12,12 +17,12 @@ import { currentLocale, nativeLocaleName, setLocale } from '../i18n';
 export class LocalePicker {
   protected readonly locale = currentLocale();
   protected readonly currentName = nativeLocaleName(this.locale);
-  protected readonly locales = config.interfaceLocales.map((code) => ({
+  protected readonly locales = INTERFACE_LOCALES.map((code) => ({
     code,
     name: nativeLocaleName(code),
   }));
 
-  protected pick(code: string): void {
+  protected pick(code: InterfaceLocale): void {
     if (code !== this.locale) {
       setLocale(code);
     }
