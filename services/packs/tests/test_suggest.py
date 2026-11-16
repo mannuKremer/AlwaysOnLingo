@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from packs.catalog import Catalog, normalize
 from packs.config import Settings, get_settings
-from packs.main import app, get_catalog, get_suggester
+from packs.main import app, get_catalog, get_suggester, match_catalog
 from packs.models import ModelWord
 from packs.suggester import build_prompt
 
@@ -136,6 +136,43 @@ def test_prompt_names_languages_and_level(client_with):
     prompt = fake.prompts[0]
     assert "learn vocabulary in Russian" in prompt and "already know Hebrew" in prompt
     assert "the 12 words" in prompt and "basic level" in prompt and "my trip" in prompt
+
+
+# The same English word in two concepts: the more common one (lower rank) has only English and Hebrew,
+# like a psychometric word; the other has Russian too, like an everyday word.
+SHARED_FORM = Catalog.from_json(
+    {
+        "languages": [{"code": "en", "englishName": "English"}, {"code": "he", "englishName": "Hebrew"}],
+        "concepts": [
+            {"id": "address", "rank": 1, "forms": {"en": {"text": "address"}, "he": {"text": "כתובת"}}},
+            {
+                "id": "address_everyday",
+                "rank": 2,
+                "level": 1,
+                "forms": {"en": {"text": "address"}, "he": {"text": "כתובת"}, "ru": {"text": "адрес"}},
+            },
+        ],
+    }
+)
+
+
+def test_find_skips_a_concept_without_the_track_languages():
+    assert SHARED_FORM.find("en", "Address").id == "address"
+    assert SHARED_FORM.find("en", "address", having=("en", "ru")).id == "address_everyday"
+    assert SHARED_FORM.find("en", "address", having=("en", "it")) is None
+
+
+@pytest.mark.parametrize(
+    ("target", "helper", "candidate"),
+    [
+        ("ru", "he", word("адрес", "כתובת", "address")),  # found by the target form
+        ("ru", "he", word("местожительство", "כתובת", "address")),  # found by the English form
+        ("en", "ru", word("address", "адрес", "address")),  # the target form is shared by both concepts
+    ],
+)
+def test_a_shared_form_still_matches_the_concept_with_both_languages(target, helper, candidate):
+    [matched] = match_catalog([candidate], SHARED_FORM, target, helper)
+    assert matched.verified and matched.concept_id == "address_everyday"
 
 
 def test_normalize_ignores_case_and_marks():

@@ -146,9 +146,14 @@ def match_catalog(
     """Retrieve first: a word already in the catalog keeps its verified translation."""
     words: list[SuggestedWord] = []
     seen: set[str] = set()
+    track = (target, helper)
     for candidate in candidates:
-        concept = catalog.find(target, candidate.word) or catalog.find("en", candidate.english)
-        if concept and target in concept.forms and helper in concept.forms:
+        # Only a concept with both languages of the track can be shown; a form shared with a concept
+        # that lacks one of them must not hide another concept that has both.
+        concept = catalog.find(target, candidate.word, having=track) or catalog.find(
+            "en", candidate.english, having=track
+        )
+        if concept:
             target_form = concept.forms[target]
             key = concept.id
             word = SuggestedWord(

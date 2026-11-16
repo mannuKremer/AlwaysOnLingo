@@ -37,11 +37,12 @@ class Catalog:
         self.version = version
         self.languages = languages  # code -> English name
         self.concepts = concepts
-        self._index: dict[tuple[str, str], Concept] = {}
+        # Every concept with this form, in rank order: one word can be several concepts
+        # (several meanings, or the same word in two lists with different languages).
+        self._index: dict[tuple[str, str], list[Concept]] = {}
         for concept in concepts:
             for code, form in concept.forms.items():
-                # First concept wins, so the most common meaning (lowest rank) is preferred.
-                self._index.setdefault((code, normalize(form.text)), concept)
+                self._index.setdefault((code, normalize(form.text)), []).append(concept)
 
     @classmethod
     def from_json(cls, data: dict) -> "Catalog":
@@ -60,8 +61,10 @@ class Catalog:
         languages = {lang["code"]: lang["englishName"] for lang in data.get("languages", [])}
         return cls(concepts, languages, data.get("version", 0))
 
-    def find(self, language: str, text: str) -> Concept | None:
-        return self._index.get((language, normalize(text)))
+    def find(self, language: str, text: str, having: tuple[str, ...] = ()) -> Concept | None:
+        """The most common concept (lowest rank) with this form that also has every language in `having`."""
+        candidates = self._index.get((language, normalize(text)), [])
+        return next((c for c in candidates if all(code in c.forms for code in having)), None)
 
     def language_name(self, code: str) -> str:
         return self.languages.get(code, code)
