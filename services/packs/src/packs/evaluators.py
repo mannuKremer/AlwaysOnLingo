@@ -21,3 +21,23 @@ def catalog_rate(outputs: dict) -> dict:
     if not words:
         return {"key": "catalog_rate", "score": 0.0}
     return {"key": "catalog_rate", "score": outputs.get("from_catalog", 0) / len(words)}
+
+
+def look_outcome(outputs: dict, reference_outputs: dict) -> dict:
+    """1 when /look did what the example expects: designed a look ("design") or asked a question ("ask")."""
+    designed = outputs.get("look") is not None
+    expected = reference_outputs["outcome"]
+    return {"key": "look_outcome", "score": float(designed == (expected == "design"))}
+
+
+def colors_kept(outputs: dict) -> dict:
+    """Share of the model's own colors (8 per palette, light and dark) the contrast check did not have to
+    move: how readable the model's palettes were before the service fixed them. Not scored without a look.
+    The computed colors (on_accent, mint, ember, edge) are the service's, so they do not count."""
+    if outputs.get("look") is None:
+        return {"key": "colors_kept", "score": None}
+    from .models import PALETTE_COLORS
+
+    own = {f"{mode}.{name}" for mode in ("light", "dark") for name in PALETTE_COLORS}
+    moved = own.intersection(outputs.get("adjusted") or [])
+    return {"key": "colors_kept", "score": 1 - len(moved) / len(own)}
