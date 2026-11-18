@@ -5,8 +5,11 @@ from fastapi.testclient import TestClient
 
 from packs.catalog import Catalog, normalize
 from packs.config import Settings, get_settings
-from packs.main import app, get_catalog, get_suggester, match_catalog
-from packs.models import ModelWord
+from packs.deps import get_catalog, get_suggester
+from packs.errors import ModelUnavailable
+from packs.main import app
+from packs.models import ModelWord, SuggestRequest
+from packs.suggest import match_catalog, run_suggest
 from packs.suggester import build_prompt
 
 CATALOG = Catalog.from_json(
@@ -201,3 +204,11 @@ def test_model_failure_is_a_503_not_a_500():
         assert "busy-model" in response.json()["detail"]
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.anyio
+async def test_the_logic_raises_its_own_error_not_an_http_one():
+    # The eval calls run_suggest without a server; a busy model must not look like an HTTP answer there.
+    request = SuggestRequest(text="new job", target="ru", helper="he")
+    with pytest.raises(ModelUnavailable, match="busy-model"):
+        await run_suggest(request, CATALOG, FailingSuggester())

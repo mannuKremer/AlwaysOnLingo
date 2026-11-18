@@ -1,7 +1,7 @@
 """LangSmith tracing, switched on only when a LangSmith key is configured.
 
-Every /suggest request becomes one trace: the whole request, the call to Gemini (prompt, JSON answer,
-tokens, latency) and the catalog matching. Without a key nothing is sent anywhere.
+Every /suggest or /look request becomes one trace: the whole request, the model call (prompt, JSON answer,
+tokens, latency) and, for words, the catalog matching. Without a key nothing is sent anywhere.
 """
 
 import os
@@ -21,3 +21,9 @@ def configure_tracing(settings: Settings) -> bool:
     os.environ.setdefault("LANGSMITH_PROJECT", settings.langsmith_project)
     os.environ["LANGSMITH_TRACING"] = "true"
     return True
+
+
+def request_only(inputs: dict) -> dict:
+    """For @traceable: keep only the request; the catalog and the model client are big objects with
+    nothing to read in a trace."""
+    return {"request": inputs.get("request")}
