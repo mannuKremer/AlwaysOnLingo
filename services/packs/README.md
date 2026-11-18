@@ -5,7 +5,7 @@ The first AlwaysOnLingo service. It turns what a user writes (an intent like "I 
 ## How it works
 
 1. `POST /suggest` receives the text, the target and helper languages, an optional level and a count.
-2. A language model (Gemini Flash to start, behind a small `Suggester` protocol) proposes words as structured output, validated with Pydantic.
+2. A language model (through OpenRouter with LangChain, or Gemini as the fallback, behind a small `Suggester` protocol) proposes words as structured output, validated with Pydantic.
 3. Retrieve first: every word is looked up in the verified catalog, the same `concepts/vN.json` the app downloads from the CDN, by its target form and by its English base form. A match keeps the catalog's reviewed translation and is marked `verified`; anything else is returned as generated and unverified.
 4. Duplicates are removed and the list is cut to the requested count.
 
@@ -27,14 +27,14 @@ To try it against the local Supabase (`supabase start` in the repository root), 
 
 ```
 cd services/packs
-cp .env.example .env        # then fill in GEMINI_API_KEY
+cp .env.example .env        # then fill in OPENROUTER_API_KEY and LLM_MODEL
 uv sync
 uv run python run.py         # or in PyCharm: right click run.py, then Run or Debug
 ```
 
 Open http://127.0.0.1:8001/docs to try `/suggest` from the browser. In PyCharm, set the interpreter to `services/packs/.venv/bin/python` first.
 
-When the model provider is busy, `/suggest` answers 503 with the reason, so clients know they may retry. To try a lighter model, change `GEMINI_MODEL` in `.env` and restart.
+When the model provider is busy, `/suggest` answers 503 with the reason, so clients know they may retry. To try another model, change `LLM_MODEL` in `.env` (a model or an OpenRouter preset) and restart.
 
 ## Run in a container
 
@@ -94,7 +94,21 @@ Unit tests check our code with a fake model; evals measure how well the real mod
 uv run python -m evals.suggest_eval --name baseline
 ```
 
-It needs `LANGSMITH_EVAL_API_KEY` (a Personal Access Token) and `GEMINI_API_KEY` in `.env`, and costs about eight model calls. Each run is an experiment in LangSmith (Datasets & Experiments); run again after a change with another `--name` and compare the two side by side.
+It needs `LANGSMITH_EVAL_API_KEY` (a Personal Access Token) and a model key (`OPENROUTER_API_KEY`, or `GEMINI_API_KEY`) in `.env`, and costs about eight model calls. Each run is an experiment in LangSmith (Datasets & Experiments); run again after a change with another `--name` and compare the two side by side.
+
+## Code layout
+
+```
+src/packs/
+  main.py       the app: /api prefix middleware, routers, logic errors to HTTP (ModelUnavailable -> 503)
+  routes/       one APIRouter per feature, kept thin: validate, check the caller and the quota, call the logic
+  deps.py       dependencies the routes ask for: the catalog, the word suggester, the look designer
+  suggest.py    words: ask the model, then match against the catalog (no FastAPI here)
+  look.py       looks: the prompt, the model, contrast corrections (no FastAPI here)
+  suggester.py, llm.py, catalog.py, access.py, models.py, config.py, tracing.py, errors.py
+```
+
+The logic never imports FastAPI, so the evals call it directly without a server.
 
 ## Configuration
 
@@ -102,14 +116,17 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 
 | Variable | Meaning |
 |---|---|
-| `GEMINI_API_KEY` | Google AI Studio key. Never commit it. |
-| `GEMINI_MODEL` | Model name, default `gemini-flash-latest`. |
+| `OPENROUTER_API_KEY` | OpenRouter key; when set, every AI feature goes through OpenRouter with LangChain. Never commit it. |
+| `LLM_MODEL` | OpenRouter model or preset (`@preset/<name>`) that supports structured output, default `@preset/lingo` (Gemini 3.5 Flash Lite, then Gemini 3.1 Flash Lite, then Claude Haiku 5.5, with no reasoning settings: Gemini 3.5 Flash Lite refuses requests that turn reasoning off). |
+| `OPENROUTER_APP_URL`, `OPENROUTER_APP_TITLE` | How the app is named on openrouter.ai (defaults: the site's address, `AlwaysOnLingo`). |
+| `GEMINI_API_KEY` | Google AI Studio key, the fallback when there is no OpenRouter key. Never commit it. |
+| `GEMINI_MODEL` | Gemini model name, default `gemini-flash-latest`. |
 | `PACKS_API_KEY` | Shared secret the iPhone app sends in `X-API-Key`. In the cloud, from Secret Manager; locally `local-dev`, the key the Dev app (Debug build) sends. Empty with no `SUPABASE_URL` disables every check, for local development only. |
 | `SUPABASE_URL` | Supabase project, for signed in users and the quota. Empty: only the API key, no quota. |
 | `SUPABASE_SECRET_KEY` | Supabase secret key (`sb_secret_...`): reads the invite list and counts usage. Never commit it. |
 | `SIGN_IN_PROVIDERS` | Sign in methods whose email counts for the invite list, as JSON. Default `["google"]`; add `"email"` only locally. |
 | `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
-| `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the Gemini call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
+| `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the model call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
 | `LANGSMITH_PROJECT` | LangSmith project for the traces, default `alwaysonlingo`. |
 | `LANGSMITH_EVAL_API_KEY` | For evals only: a LangSmith Personal Access Token, since evals read and write datasets. Never set in the cloud service. |

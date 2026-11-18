@@ -9,10 +9,12 @@ from fastapi import Depends, HTTPException
 
 from .catalog import Catalog, CatalogSource
 from .config import Settings, get_settings
+from .look import LookDesigner, build_designer
 from .suggester import Suggester, build_suggester
 
 _catalog_source: CatalogSource | None = None
 _suggester: Suggester | None = None
+_designer: LookDesigner | None = None
 
 
 async def get_catalog(settings: Annotated[Settings, Depends(get_settings)]) -> Catalog:
@@ -35,3 +37,12 @@ def get_suggester(settings: Annotated[Settings, Depends(get_settings)]) -> Sugge
             raise HTTPException(503, str(error)) from error
     return _suggester
 
+
+def get_designer(settings: Annotated[Settings, Depends(get_settings)]) -> LookDesigner:
+    global _designer
+    if _designer is None:
+        try:
+            _designer = build_designer(settings)
+        except ValueError as error:
+            raise HTTPException(503, str(error)) from error
+    return _designer

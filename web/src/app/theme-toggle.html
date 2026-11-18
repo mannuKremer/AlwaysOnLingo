@@ -14,7 +14,7 @@
       (click)="choose(option.value)"
       class="grid size-8 place-items-center rounded-full text-muted transition-colors hover:text-ink"
       [class.bg-accent]="theme() === option.value"
-      [class.!text-white]="theme() === option.value"
+      [class.!text-on-accent]="theme() === option.value"
       [attr.data-testid]="'theme-' + option.value"
     >
       <!-- Icons: Lucide (ISC license). -->

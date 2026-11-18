@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .errors import ModelUnavailable
-from .routes import words
+from .routes import look, words
 from .tracing import configure_tracing
 
 
@@ -44,3 +44,4 @@ async def model_unavailable(_: Request, error: ModelUnavailable) -> JSONResponse
 
 
 app.include_router(words.router)
+app.include_router(look.router)

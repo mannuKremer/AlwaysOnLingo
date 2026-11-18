@@ -59,6 +59,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/look': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Look
+     * @description A look for the web app from what the user wrote: never a refusal, always readable. When the text
+     *     describes nothing to design (a name, a greeting), look is null and the message asks a question.
+     *     It counts against the same daily quota as /suggest.
+     */
+    post: operations['look_look_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -67,6 +89,74 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components['schemas']['ValidationError'][];
+    };
+    /** Look */
+    Look: {
+      /** Name */
+      name: string;
+      light: components['schemas']['Palette'];
+      dark: components['schemas']['Palette'];
+      /**
+       * Pattern
+       * @enum {string}
+       */
+      pattern: 'none' | 'dots' | 'waves' | 'bubbles' | 'stripes' | 'triangles' | 'grid';
+      /**
+       * Motif
+       * @description Exactly one emoji, or none.
+       */
+      motif?: string | null;
+      /**
+       * Corners
+       * @enum {string}
+       */
+      corners: 'sharp' | 'soft' | 'round';
+    };
+    /** LookRequest */
+    LookRequest: {
+      /**
+       * Text
+       * @description What the user wants, in any language.
+       */
+      text: string;
+      /** @description The look shown now, to refine. */
+      current?: components['schemas']['Look'] | null;
+      /**
+       * History
+       * @description The last messages, oldest first.
+       * @default []
+       */
+      history: components['schemas']['LookTurn'][];
+      /**
+       * Locale
+       * @description Interface language.
+       * @default en
+       */
+      locale: string;
+    };
+    /** LookResponse */
+    LookResponse: {
+      /** @description Null when the designer asks a question instead; the look shown stays. */
+      look: components['schemas']['Look'] | null;
+      /** Message */
+      message: string;
+      /**
+       * Adjusted
+       * @description Colors the service changed for contrast, e.g. 'dark.muted'.
+       */
+      adjusted: string[];
+      /** Model */
+      model: string;
+    };
+    /** LookTurn */
+    LookTurn: {
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: 'user' | 'designer';
+      /** Text */
+      text: string;
     };
     /** MeResponse */
     MeResponse: {
@@ -80,6 +170,73 @@ export interface components {
        * @description Requests a day for this caller; none when not counted.
        */
       daily_limit: number | null;
+    };
+    /** Palette */
+    Palette: {
+      /**
+       * Paper
+       * @description A color as #RRGGBB.
+       */
+      paper: string;
+      /**
+       * Surface
+       * @description A color as #RRGGBB.
+       */
+      surface: string;
+      /**
+       * Line
+       * @description A color as #RRGGBB.
+       */
+      line: string;
+      /**
+       * Ink
+       * @description A color as #RRGGBB.
+       */
+      ink: string;
+      /**
+       * Muted
+       * @description A color as #RRGGBB.
+       */
+      muted: string;
+      /**
+       * Accent
+       * @description A color as #RRGGBB.
+       */
+      accent: string;
+      /**
+       * Accent Soft
+       * @description A color as #RRGGBB.
+       */
+      accent_soft: string;
+      /**
+       * Magenta
+       * @description A color as #RRGGBB.
+       */
+      magenta: string;
+      /**
+       * On Accent
+       * @description A color as #RRGGBB.
+       * @default #ffffff
+       */
+      on_accent: string;
+      /**
+       * Mint
+       * @description A color as #RRGGBB.
+       * @default #2fc99a
+       */
+      mint: string;
+      /**
+       * Ember
+       * @description A color as #RRGGBB.
+       * @default #e8743b
+       */
+      ember: string;
+      /**
+       * Edge
+       * @description A color as #RRGGBB.
+       * @default #e3e0f5
+       */
+      edge: string;
     };
     /** SuggestRequest */
     SuggestRequest: {
@@ -258,6 +415,42 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SuggestResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  look_look_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LookRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LookResponse'];
         };
       };
       /** @description Validation Error */

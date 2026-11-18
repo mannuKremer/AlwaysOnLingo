@@ -82,7 +82,8 @@ export class ChatSession {
       .pipe(timeout(config.requestTimeoutMs))
       .subscribe({
         next: (result) => this.finish(replyId, { status: 'done', result }),
-        error: (error: unknown) => this.finish(replyId, { status: 'error', ...describe(error) }),
+        error: (error: unknown) =>
+          this.finish(replyId, { status: 'error', ...describeProblem(error) }),
       });
     return true;
   }
@@ -114,7 +115,7 @@ export class ChatSession {
 }
 
 /** What went wrong, in the words of the reply. 401 and 403 also change the page (authInterceptor). */
-function describe(error: unknown): Pick<AssistantMessage, 'problem' | 'resetsAt'> {
+export function describeProblem(error: unknown): Pick<AssistantMessage, 'problem' | 'resetsAt'> {
   if (error instanceof TimeoutError) {
     return { problem: 'timeout' };
   }

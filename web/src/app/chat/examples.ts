@@ -34,7 +34,11 @@ function allExamples(): string[] {
 
 /** `count` different examples in random order. `random` is replaced in tests. */
 export function pickExamples(count: number, random: () => number = Math.random): string[] {
-  const pool = allExamples();
+  return pickFrom(allExamples(), count, random);
+}
+
+/** `count` different items of `pool` in random order; reorders `pool` in place. */
+export function pickFrom<T>(pool: T[], count: number, random: () => number = Math.random): T[] {
   const picked = Math.min(count, pool.length);
   // The first steps of a Fisher-Yates shuffle: each place takes a random one of the rest.
   for (let i = 0; i < picked; i++) {
