@@ -2,7 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { falafel } from '../../look.spec';
+import { falafel } from '../../testing/looks';
 import { Look, LookResponse } from '../api/types';
 import { PacksApi } from '../core/packs-api';
 import { LookSession } from './look-session';
