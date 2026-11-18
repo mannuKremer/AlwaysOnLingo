@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subscription, TimeoutError, timeout } from 'rxjs';
+import { currentLocale } from '../../i18n';
 import { SuggestResponse } from '../api/types';
 import { config } from '../config';
 import { Auth } from '../core/auth';
@@ -78,7 +79,14 @@ export class ChatSession {
     this.nextId += 2;
 
     this.request = this.api
-      .suggest({ text: clean, target, helper, level, count: config.wordsPerRequest })
+      .suggest({
+        text: clean,
+        target,
+        helper,
+        level,
+        count: config.wordsPerRequest,
+        locale: currentLocale(),
+      })
       .pipe(timeout(config.requestTimeoutMs))
       .subscribe({
         next: (result) => this.finish(replyId, { status: 'done', result }),

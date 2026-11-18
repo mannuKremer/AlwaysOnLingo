@@ -23,6 +23,7 @@ async def run_suggest(request: SuggestRequest, catalog: Catalog, suggester: Sugg
         catalog.language_name(request.helper),
         request.level,
         request.count,
+        request.locale,
     )
     try:
         candidates = await suggester.suggest(prompt)

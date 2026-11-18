@@ -13,7 +13,9 @@ from .models import ModelAnswer, ModelWord
 LEVELS = {1: "basic", 2: "intermediate", 3: "advanced"}
 
 
-def build_prompt(text: str, target: str, helper: str, level: int | None, count: int) -> str:
+def build_prompt(
+    text: str, target: str, helper: str, level: int | None, count: int, locale: str = "en"
+) -> str:
     level_line = (
         f"Choose words at the {LEVELS[level]} level (1 basic, 2 intermediate, 3 advanced)."
         if level
@@ -30,7 +32,8 @@ Rules:
 - translation: the most natural {helper} equivalent of that meaning, in its base form.
 - english: the English base form of the same meaning; verbs start with "to ".
 - level: 1, 2 or 3.
-- reason: a few words in English on why it fits.
+- reason: a few words on why it fits, written in the language whose code is "{locale}" (the language
+  the person reads the app in), whatever the language of the text.
 - Content words only: no names, no numbers, no function words like articles or particles.
 - No duplicates, and one meaning per word.
 - {level_line}

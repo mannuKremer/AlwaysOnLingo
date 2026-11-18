@@ -21,6 +21,9 @@ class SuggestRequest(BaseModel):
         default=None, description="1 basic, 2 intermediate, 3 advanced; none for any."
     )
     count: int = Field(default=20, ge=5, le=50, description="How many words to return.")
+    locale: str = Field(
+        default="en", min_length=2, max_length=5, description="Interface language, for the reasons."
+    )
 
 
 class SuggestedWord(BaseModel):

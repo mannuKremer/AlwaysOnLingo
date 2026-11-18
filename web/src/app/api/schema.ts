@@ -266,6 +266,12 @@ export interface components {
        * @default 20
        */
       count: number;
+      /**
+       * Locale
+       * @description Interface language, for the reasons.
+       * @default en
+       */
+      locale: string;
     };
     /** SuggestResponse */
     SuggestResponse: {

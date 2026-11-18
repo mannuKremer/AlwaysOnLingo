@@ -187,6 +187,27 @@ def test_prompt_without_level_asks_for_a_rating():
     assert "rate each one" in build_prompt("t", "Russian", "Hebrew", None, 10)
 
 
+def test_prompt_asks_for_reasons_in_the_interface_language():
+    assert 'the language whose code is "he"' in build_prompt("t", "Russian", "Hebrew", 1, 10, "he")
+    assert 'the language whose code is "en"' in build_prompt("t", "Russian", "Hebrew", 1, 10)
+
+
+@pytest.mark.anyio
+async def test_run_suggest_passes_the_locale_to_the_prompt():
+    prompts: list[str] = []
+
+    class Recording:
+        model_name = "recording"
+
+        async def suggest(self, prompt: str) -> list[ModelWord]:
+            prompts.append(prompt)
+            return []
+
+    request = SuggestRequest(text="a cafe in Rome", target="it", helper="he", locale="ru")
+    await run_suggest(request, CATALOG, Recording())
+    assert 'the language whose code is "ru"' in prompts[0]
+
+
 class FailingSuggester:
     model_name = "busy-model"
 

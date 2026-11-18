@@ -583,6 +583,14 @@
             "title": "Count",
             "description": "How many words to return.",
             "default": 20
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 2,
+            "title": "Locale",
+            "description": "Interface language, for the reasons.",
+            "default": "en"
           }
         },
         "type": "object",
