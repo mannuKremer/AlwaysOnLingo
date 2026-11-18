@@ -8,6 +8,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # OpenRouter, through LangChain: every AI feature uses it when the key is set. LLM_MODEL is a model
+    # ("openai/gpt-4o-mini") or a preset ("@preset/<name>"), by default the preset whose models support
+    # structured output.
+    openrouter_api_key: str = ""
+    llm_model: str = "@preset/lingo"
+    # App attribution on openrouter.ai (the Referer names the app, the title shows in the activity list).
+    openrouter_app_url: str = "https://alwaysonlingo.web.app"
+    openrouter_app_title: str = "AlwaysOnLingo"
+    # Gemini directly: the fallback when there is no OpenRouter key.
     gemini_api_key: str = ""
     gemini_model: str = "gemini-flash-latest"
     # Shared secret for the X-API-Key header. Empty means no check, for local development only.

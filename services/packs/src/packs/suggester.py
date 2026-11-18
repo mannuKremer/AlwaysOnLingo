@@ -6,6 +6,8 @@ and tests use a fake without any network.
 
 from typing import Protocol
 
+from .config import Settings
+from .llm import openrouter_chat, uses_openrouter
 from .models import ModelAnswer, ModelWord
 
 LEVELS = {1: "basic", 2: "intermediate", 3: "advanced"}
@@ -71,3 +73,27 @@ class GeminiSuggester:
         if not isinstance(answer, ModelAnswer):
             answer = ModelAnswer.model_validate_json(response.text or "{}")
         return answer.words
+
+
+class OpenRouterSuggester:
+    def __init__(self, settings: Settings):
+        # json_schema: the schema is sent to the model, which answers in exactly that shape.
+        self._chain = openrouter_chat(settings, temperature=0.3).with_structured_output(
+            ModelAnswer, method="json_schema"
+        )
+        self.model_name = settings.llm_model
+
+    async def suggest(self, prompt: str) -> list[ModelWord]:
+        answer = await self._chain.ainvoke(prompt)
+        if not isinstance(answer, ModelAnswer):
+            raise ValueError("The model did not answer in the expected shape")
+        return answer.words
+
+
+def build_suggester(settings: Settings) -> Suggester:
+    """OpenRouter when its key is set, Gemini otherwise; ValueError when neither is configured."""
+    if uses_openrouter(settings):
+        return OpenRouterSuggester(settings)
+    if settings.gemini_api_key:
+        return GeminiSuggester(settings.gemini_api_key, settings.gemini_model)
+    raise ValueError("No model configured: set OPENROUTER_API_KEY or GEMINI_API_KEY")
