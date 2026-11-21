@@ -5,8 +5,11 @@ from fastapi.testclient import TestClient
 
 from packs.catalog import Catalog, normalize
 from packs.config import Settings, get_settings
-from packs.main import app, get_catalog, get_suggester
-from packs.models import ModelWord
+from packs.deps import get_catalog, get_suggester
+from packs.errors import ModelUnavailable
+from packs.main import app
+from packs.models import ModelWord, SuggestRequest
+from packs.suggest import match_catalog, run_suggest
 from packs.suggester import build_prompt
 
 CATALOG = Catalog.from_json(
@@ -138,6 +141,43 @@ def test_prompt_names_languages_and_level(client_with):
     assert "the 12 words" in prompt and "basic level" in prompt and "my trip" in prompt
 
 
+# The same English word in two concepts: the more common one (lower rank) has only English and Hebrew,
+# like a psychometric word; the other has Russian too, like an everyday word.
+SHARED_FORM = Catalog.from_json(
+    {
+        "languages": [{"code": "en", "englishName": "English"}, {"code": "he", "englishName": "Hebrew"}],
+        "concepts": [
+            {"id": "address", "rank": 1, "forms": {"en": {"text": "address"}, "he": {"text": "כתובת"}}},
+            {
+                "id": "address_everyday",
+                "rank": 2,
+                "level": 1,
+                "forms": {"en": {"text": "address"}, "he": {"text": "כתובת"}, "ru": {"text": "адрес"}},
+            },
+        ],
+    }
+)
+
+
+def test_find_skips_a_concept_without_the_track_languages():
+    assert SHARED_FORM.find("en", "Address").id == "address"
+    assert SHARED_FORM.find("en", "address", having=("en", "ru")).id == "address_everyday"
+    assert SHARED_FORM.find("en", "address", having=("en", "it")) is None
+
+
+@pytest.mark.parametrize(
+    ("target", "helper", "candidate"),
+    [
+        ("ru", "he", word("адрес", "כתובת", "address")),  # found by the target form
+        ("ru", "he", word("местожительство", "כתובת", "address")),  # found by the English form
+        ("en", "ru", word("address", "адрес", "address")),  # the target form is shared by both concepts
+    ],
+)
+def test_a_shared_form_still_matches_the_concept_with_both_languages(target, helper, candidate):
+    [matched] = match_catalog([candidate], SHARED_FORM, target, helper)
+    assert matched.verified and matched.concept_id == "address_everyday"
+
+
 def test_normalize_ignores_case_and_marks():
     assert normalize(" Café ") == normalize("cafe")
     assert normalize("שָׁלוֹם") == normalize("שלום")
@@ -145,6 +185,27 @@ def test_normalize_ignores_case_and_marks():
 
 def test_prompt_without_level_asks_for_a_rating():
     assert "rate each one" in build_prompt("t", "Russian", "Hebrew", None, 10)
+
+
+def test_prompt_asks_for_reasons_in_the_interface_language():
+    assert 'the language whose code is "he"' in build_prompt("t", "Russian", "Hebrew", 1, 10, "he")
+    assert 'the language whose code is "en"' in build_prompt("t", "Russian", "Hebrew", 1, 10)
+
+
+@pytest.mark.anyio
+async def test_run_suggest_passes_the_locale_to_the_prompt():
+    prompts: list[str] = []
+
+    class Recording:
+        model_name = "recording"
+
+        async def suggest(self, prompt: str) -> list[ModelWord]:
+            prompts.append(prompt)
+            return []
+
+    request = SuggestRequest(text="a cafe in Rome", target="it", helper="he", locale="ru")
+    await run_suggest(request, CATALOG, Recording())
+    assert 'the language whose code is "ru"' in prompts[0]
 
 
 class FailingSuggester:
@@ -164,3 +225,11 @@ def test_model_failure_is_a_503_not_a_500():
         assert "busy-model" in response.json()["detail"]
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.anyio
+async def test_the_logic_raises_its_own_error_not_an_http_one():
+    # The eval calls run_suggest without a server; a busy model must not look like an HTTP answer there.
+    request = SuggestRequest(text="new job", target="ru", helper="he")
+    with pytest.raises(ModelUnavailable, match="busy-model"):
+        await run_suggest(request, CATALOG, FailingSuggester())

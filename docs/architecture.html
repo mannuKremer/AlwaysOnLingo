@@ -1,0 +1,225 @@
+<title>AlwaysOnLingo Architecture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one wide system map, zones by where code runs, edges colored by what flows. */
+:root {
+  --bg: #f3f0fb; --card: #ffffff; --fg: #231c3a; --muted: #6f6688; --line: #d9d2ec;
+  --api: #7c3aed; --auth: #c026d3; --content: #0e9384; --ai: #d97706; --local: #8a80a6;
+  --z-ios: #ece6fd; --z-web: #f8e6f8; --z-gcp: #e4effc; --z-ext: #fdf1e2; --z-supa: #e1f5f0; --z-pipe: #eef0e2; --z-ci: #ebe9f1;
+  --k-ios: #6d28d9; --k-web: #a21caf; --k-gcp: #1d63c9; --k-ext: #b45309; --k-supa: #0b7a6e; --k-pipe: #5f6b1d; --k-ci: #4b4561;
+  --sans: 'Rubik', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14111d; --card: #1f1a2c; --fg: #ece8f7; --muted: #9b93b4; --line: #3a3350;
+  --api: #a78bfa; --auth: #e879f9; --content: #2dd4bf; --ai: #fbbf24; --local: #7d7598;
+  --z-ios: #211a36; --z-web: #2a1730; --z-gcp: #152238; --z-ext: #2b2013; --z-supa: #12271f; --z-pipe: #22251a; --z-ci: #1c1a24;
+  --k-ios: #c4b5fd; --k-web: #f0abfc; --k-gcp: #93c5fd; --k-ext: #fcd34d; --k-supa: #5eead4; --k-pipe: #d4dc8f; --k-ci: #c9c3dc;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #14111d; --card: #1f1a2c; --fg: #ece8f7; --muted: #9b93b4; --line: #3a3350;
+  --api: #a78bfa; --auth: #e879f9; --content: #2dd4bf; --ai: #fbbf24; --local: #7d7598;
+  --z-ios: #211a36; --z-web: #2a1730; --z-gcp: #152238; --z-ext: #2b2013; --z-supa: #12271f; --z-pipe: #22251a; --z-ci: #1c1a24;
+  --k-ios: #c4b5fd; --k-web: #f0abfc; --k-gcp: #93c5fd; --k-ext: #fcd34d; --k-supa: #5eead4; --k-pipe: #d4dc8f; --k-ci: #c9c3dc;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 28px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 22px; height: 0; border-top: 2.5px solid currentColor; display: inline-block; }
+.wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+svg { display: block; width: 100%; min-width: 1100px; height: auto; }
+svg text { font-family: var(--sans); fill: var(--fg); }
+.zt { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; }
+.zg { font-size: 11px; font-weight: 400; fill: var(--muted); }
+.bt { font-size: 12.5px; font-weight: 600; }
+.bg { font-size: 10px; fill: var(--muted); }
+.sub { font-size: 8.5px; font-weight: 600; letter-spacing: 0.1em; fill: var(--muted); text-transform: uppercase; }
+.code { font-family: var(--mono); font-size: 10px; }
+.note { font-size: 10px; fill: var(--muted); }
+.lbl { font-size: 9.5px; font-weight: 500; }
+.chipt { font-family: var(--mono); font-size: 10px; font-weight: 600; }
+</style>
+
+<header>
+  <h1>AlwaysOnLingo</h1>
+  <div class="legend">
+    <span style="color:var(--api)"><i></i>API</span>
+    <span style="color:var(--auth)"><i></i>Auth · quota</span>
+    <span style="color:var(--content)"><i></i>Content</span>
+    <span style="color:var(--ai)"><i></i>AI</span>
+    <span style="color:var(--local)"><i style="border-top-style:dashed"></i>Local</span>
+  </div>
+</header>
+<div class="wrap"><svg id="map" viewBox="0 0 1600 1275" role="img" aria-label="AlwaysOnLingo system architecture"></svg></div>
+
+<script>
+const zones = [
+  { x: 20, y: 60, w: 480, h: 580, k: 'ios', t: 'iPhone', g: 'SwiftUI · iOS 26' },
+  { x: 540, y: 60, w: 460, h: 580, k: 'web', t: 'Web', g: 'Angular 21 · Tailwind 4' },
+  { x: 1100, y: 60, w: 480, h: 420, k: 'gcp', t: 'Google Cloud', g: 'alwaysonlingo' },
+  { x: 1100, y: 500, w: 480, h: 140, k: 'ext', t: 'External AI', g: '' },
+  { x: 20, y: 690, w: 980, h: 250, k: 'supa', t: 'Supabase', g: 'Postgres · Auth · Storage', tx: 290 },
+  { x: 1100, y: 690, w: 480, h: 250, k: 'pipe', t: 'Content pipeline', g: 'content-pipeline/' },
+  { x: 20, y: 1010, w: 1560, h: 250, k: 'ci', t: 'Delivery', g: 'CI · CD · TestFlight' },
+];
+
+const boxes = [
+  // iPhone
+  { x: 40, y: 120, w: 210, h: 300, t: 'AlwaysOnLingo', g: 'app target', cols: [[
+    'AlwaysOnLingoApp', 'ContentView', '~Words · Create · Settings', 'WordDetailView', 'CreateView', 'PacksClient',
+    'ContentUpdater', '~BGAppRefreshTask', 'LockScreenCardController', 'Favorites', 'SpeechService', '~AVSpeechSynthesizer']] },
+  { x: 270, y: 120, w: 210, h: 155, t: 'Widget extension', g: 'WidgetKit · ActivityKit', cols: [[
+    'WordWidget', '~Lock Screen · Home Screen', 'LockScreenCardActivity', '~Live Activity · Dynamic Island', 'WordCardView', 'Palette']] },
+  { x: 270, y: 290, w: 210, h: 130, t: 'App Group', g: 'group.…AlwaysOnLingo(.dev)', db: true, cols: [[
+    'SharedSettings', '~track · level · interval · favorites', 'ContentCache', '~concepts v<N>, verified']] },
+  { x: 40, y: 440, w: 440, h: 185, t: 'LingoCore', g: 'Swift package · iOS · watchOS · macOS', colx: [12, 178, 330], cols: [
+    ['#Models', 'Concept', 'Language', 'Track', 'LevelFilter', 'LockScreenCardAttributes'],
+    ['#Services', 'ContentStore', 'WordRotation', 'WordSearch', 'ContentSync', 'ContentCache', 'SharedSettings', 'DeepLink'],
+    ['#Resources', 'concepts.json', '~bundled fallback']] },
+  // Web
+  { x: 560, y: 100, w: 420, h: 48, t: 'Firebase Hosting', g: 'alwaysonlingo.web.app · SPA fallback · HSTS · 1y assets', cols: [] },
+  { x: 560, y: 162, w: 200, h: 130, t: 'Routes', g: 'app.routes.ts', cols: [[
+    '/|invitedGuard', '/c/:id|invitedGuard', '/sign-in|signedOutGuard', '/not-invited|notInvitedGuard', '/privacy']] },
+  { x: 780, y: 162, w: 200, h: 130, t: 'Top bar', g: 'site-wide', cols: [[
+    'LocalePicker|en · he · ru · it', 'ThemeToggle|system/light/dark', 'AccountMenu|email · sign out',
+    'LookPanel|look/ · design chat', 'LookBackdrop|pattern · emoji']] },
+  { x: 560, y: 306, w: 200, h: 200, t: 'chat/', g: 'standalone · signals', cols: [[
+    'ChatPage', 'ChatSession', 'SettingsBar|track · level', 'AssistantReply', 'WordCard|catalog / generated', 'examples.ts|pool of 24', 'LevelLabelPipe']] },
+  { x: 780, y: 306, w: 200, h: 96, t: 'api/', cols: [[
+    'openapi.json', 'schema.ts|npm run api:types', 'types.ts']] },
+  { x: 780, y: 412, w: 200, h: 94, t: 'i18n', cols: [[
+    'public/i18n/*.json', '@angular/localize', 'Rubik|self hosted']] },
+  { x: 560, y: 520, w: 420, h: 105, t: 'core/', colx: [12, 214], cols: [
+    ['Auth|auth-js · PKCE', 'authInterceptor|/api only', 'auth-guards'],
+    ['PacksApi|/suggest · /look', 'Catalog|from CDN', 'Settings · Look|localStorage']] },
+  // Google Cloud
+  { x: 1120, y: 100, w: 275, h: 360, t: 'packs', g: 'Cloud Run · FastAPI · Python 3.12 · uv', cols: [[
+    '#Routes', 'GET /health · GET /me', 'POST /suggest|words', 'POST /look|the site\'s look',
+    '#Modules', 'routes/|thin: validate · quota · call', 'deps.py|catalog · models', 'suggest.py|words → catalog',
+    'look.py|look · contrast fix', 'llm.py|OpenRouter · Gemini', 'access.py|get_caller · quota',
+    '~JWT ES256 · invites · 401 / 403 / 429', 'catalog.py|CatalogSource · find', 'models.py|Pydantic → OpenAPI',
+    'tracing.py|LangSmith', 'config.py|limits 50 · 100 · 500',
+    '#Runtime', '~europe-west1 · 0–2 instances · Dockerfile']] },
+  { x: 1415, y: 100, w: 150, h: 100, t: 'Secret Manager', cols: [[
+    'gemini-api-key', 'packs-api-key', 'supabase-secret-key']] },
+  { x: 1415, y: 212, w: 150, h: 80, t: 'Billing', cols: [[
+    '~budget alert', '~20 ILS / month']] },
+  { x: 1415, y: 304, w: 150, h: 96, t: 'Workload Identity', cols: [[
+    'github-deploy', '~trusts repo · main only', '~no stored key']] },
+  // External AI
+  { x: 1120, y: 540, w: 145, h: 86, t: 'Gemini API', g: 'google-genai · cloud', cols: [[
+    'flash-lite-latest', '~fallback']] },
+  { x: 1275, y: 540, w: 145, h: 86, t: 'OpenRouter', g: 'LangChain · local', cols: [[
+    '@preset/lingo', '~Flash Lite · Haiku']] },
+  { x: 1430, y: 540, w: 135, h: 86, t: 'LangSmith', cols: [[
+    'traces', 'packs-suggest-v1', 'packs-look-v1']] },
+  // Supabase
+  { x: 40, y: 730, w: 220, h: 190, t: 'Storage + CDN', g: 'public bucket · content/', cols: [[
+    'manifest.json|60 s', 'concepts/v<N>.json', '~immutable · 1 year', '#Readers', '~iPhone · web · packs']] },
+  { x: 290, y: 730, w: 440, h: 190, t: 'Postgres', g: 'RLS on · migrations/ · pgTAP', db: true, colx: [12, 225], cols: [
+    ['#Content', 'languages', 'concepts|rank · level · category', 'forms|text · status · source', '#Later', 'packs · pack_items', 'pgvector'],
+    ['#Access', 'invites|email', 'usage|caller · day', 'consume_quota()', 'refund_quota()', '~service_role only']] },
+  { x: 760, y: 730, w: 220, h: 190, t: 'Auth', g: 'Supabase Auth', cols: [[
+    'Google|production', 'email|local test user', 'JWT|ES256', 'JWKS|public keys', '~app_metadata.provider']] },
+  // Content pipeline
+  { x: 1120, y: 730, w: 200, h: 190, t: 'data/', g: 'TSV · CSV in a PR', cols: [[
+    '*.tsv|batches', 'imports/*.csv|bilingual', '~id · level · category · forms']] },
+  { x: 1340, y: 730, w: 225, h: 190, t: 'Commands', g: 'Node · TypeScript · tsx', cols: [[
+    'add|missing languages only', 'import-pairs', 'check|offline validation', 'publish|approved only', 'release|refresh bundled']] },
+  // Delivery
+  { x: 40, y: 1050, w: 180, h: 190, t: 'GitHub', g: 'repository', cols: [[
+    'main', 'claude/*|branches', 'release_<N>|tags']] },
+  { x: 250, y: 1050, w: 720, h: 190, t: 'GitHub Actions', g: '.github/workflows', chips: [
+    ['LingoCore tests', 'swift test · macOS'], ['Packs service', 'ruff · pytest → Cloud Run'], ['Web', 'lint · Vitest · Playwright → Firebase'],
+    ['Content check', 'tsc · offline validation'], ['Publish content', '→ Storage + CDN'], ['Database', 'pgTAP · quota_race.sh'],
+    ['Migrations', 'manual · list → Apply'], ['Release', 'tag release_<N>'], ['Supabase keepalive', 'Mon · Thu']] },
+  { x: 1000, y: 1050, w: 270, h: 190, t: 'Xcode Cloud', g: 'App Store Connect', cols: [[
+    'Check|every PR · build', 'Release|tags release*', 'ci_pre_xcodebuild.sh', '~PACKS_API_KEY → Info.plist', '~25 h / month']] },
+  { x: 1300, y: 1050, w: 260, h: 190, t: 'TestFlight', g: 'internal group', cols: [[
+    'AlwaysOnLingo|Release · violet', 'Lingo Dev|Debug · orange · Xcode', '~builds expire after 90 days']] },
+];
+
+const edges = [
+  { k: 'api', d: 'M230,120 V40 H1360 V100', l: 'X-API-Key · POST /suggest', lx: 800, ly: 40 },
+  { k: 'api', d: 'M980,124 H1120', l: '/api/**', lx: 1050, ly: 124 },
+  { k: 'api', d: 'M980,572 H1040 V300 H1120', l: 'Bearer JWT', lx: 1082, ly: 300 },
+  { k: 'auth', d: 'M1120,395 H1050 V800 H980', l: 'JWKS', lx: 1015, ly: 800 },
+  { k: 'auth', d: 'M1120,415 H1065 V952 H600 V920', l: 'invites · consume_quota · refund_quota', lx: 820, ly: 952 },
+  { k: 'content', d: 'M1120,435 H1080 V976 H200 V920', l: 'catalog · cached with TTL', lx: 700, ly: 976 },
+  { k: 'content', d: 'M1380,920 V964 H400 V920', l: 'add · import-pairs', lx: 1005, ly: 964 },
+  { k: 'content', d: 'M1450,920 V988 H120 V920', l: 'publish → manifest · v<N>.json', lx: 500, ly: 988 },
+  { k: 'auth', d: 'M900,625 V730', l: 'Google OAuth · PKCE', lx: 900, ly: 666 },
+  { k: 'content', d: 'M600,625 V668 H220 V730', l: 'languages', lx: 420, ly: 668 },
+  { k: 'content', d: 'M130,625 V730', l: 'manifest · v<N>.json', lx: 130, ly: 668 },
+  { k: 'ai', d: 'M1190,460 V540', l: 'fallback', lx: 1190, ly: 490 },
+  { k: 'ai', d: 'M1330,460 V540', l: 'prompt → JSON', lx: 1330, ly: 490 },
+  { k: 'ai', d: 'M1385,460 V500 H1495 V540', l: 'traces', lx: 1470, ly: 500 },
+  { k: 'local', d: 'M1415,150 H1395' },
+  { k: 'local', d: 'M250,355 H270' },
+  { k: 'local', d: 'M375,290 V275' },
+  { k: 'local', d: 'M145,420 V440' },
+  { k: 'local', d: 'M375,420 V440' },
+  { k: 'local', d: 'M1320,825 H1340' },
+  { k: 'local', d: 'M220,1145 H250' },
+  { k: 'local', d: 'M130,1240 V1250 H1135 V1240' },
+  { k: 'local', d: 'M1270,1145 H1300' },
+];
+
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let out = '<defs>';
+for (const k of ['api', 'auth', 'content', 'ai', 'local'])
+  out += `<marker id="m-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--${k})"/></marker>`;
+out += '</defs>';
+
+for (const z of zones) {
+  out += `<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="18" fill="var(--z-${z.k})" stroke="var(--k-${z.k})" stroke-opacity="0.25"/>`;
+  out += `<text x="${z.tx ?? z.x + 20}" y="${z.y + 28}" class="zt" style="fill:var(--k-${z.k})">${esc(z.t)}<tspan class="zg" dx="10">${esc(z.g)}</tspan></text>`;
+}
+// App variants
+out += `<rect x="300" y="72" width="82" height="22" rx="11" fill="var(--card)" stroke="var(--line)"/><circle cx="314" cy="83" r="5" fill="#f97316"/><text x="324" y="87" class="note" style="fill:var(--fg)">Lingo Dev</text>`;
+out += `<rect x="390" y="72" width="100" height="22" rx="11" fill="var(--card)" stroke="var(--line)"/><circle cx="404" cy="83" r="5" fill="#7c3aed"/><text x="414" y="87" class="note" style="fill:var(--fg)">AlwaysOnLingo</text>`;
+
+let edgesOut = '', labels = '';
+for (const e of edges) {
+  const dash = e.k === 'local' ? ' stroke-dasharray="4 4"' : '';
+  edgesOut += `<path d="${e.d}" fill="none" stroke="var(--${e.k})" stroke-width="${e.k === 'local' ? 1.5 : 2}" stroke-linejoin="round"${dash} marker-end="url(#m-${e.k})"/>`;
+  if (e.l) {
+    const w = e.l.length * 5.3 + 16;
+    labels += `<rect x="${e.lx - w / 2}" y="${e.ly - 8}" width="${w}" height="16" rx="8" fill="var(--card)" stroke="var(--${e.k})" stroke-width="1"/>`;
+    labels += `<text x="${e.lx}" y="${e.ly + 3.5}" text-anchor="middle" class="lbl" style="fill:var(--${e.k})">${esc(e.l)}</text>`;
+  }
+}
+out += edgesOut;
+
+for (const b of boxes) {
+  out += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="var(--card)" stroke="var(--line)"/>`;
+  if (b.db) out += `<path d="M${b.x + b.w - 34},${b.y + 12} a10,4 0 1,0 20,0 a10,4 0 1,0 -20,0 v12 a10,4 0 0,0 20,0 v-12" fill="none" stroke="var(--muted)" stroke-width="1.2"/>`;
+  out += `<text x="${b.x + 12}" y="${b.y + 21}" class="bt">${esc(b.t)}</text>`;
+  if (b.g) out += `<text x="${b.x + 12}" y="${b.y + 35}" class="bg">${esc(b.g)}</text>`;
+  const top = b.y + (b.g ? 55 : 41);
+  (b.cols || []).forEach((col, ci) => {
+    const cx = b.x + (b.colx ? b.colx[ci] : 12);
+    col.forEach((it, i) => {
+      const y = top + i * 16;
+      if (it[0] === '#') out += `<text x="${cx}" y="${y}" class="sub">${esc(it.slice(1))}</text>`;
+      else if (it[0] === '~') out += `<text x="${cx + 8}" y="${y}" class="note">${esc(it.slice(1))}</text>`;
+      else {
+        const [c, n] = it.split('|');
+        out += `<text x="${cx}" y="${y}"><tspan class="code">${esc(c)}</tspan>${n ? `<tspan class="note" dx="7">${esc(n)}</tspan>` : ''}</text>`;
+      }
+    });
+  });
+  if (b.chips) b.chips.forEach(([n, s], i) => {
+    const cx = b.x + 12 + (i % 3) * 236, cy = b.y + 48 + Math.floor(i / 3) * 46;
+    out += `<rect x="${cx}" y="${cy}" width="228" height="40" rx="8" fill="var(--z-ci)" stroke="var(--line)"/>`;
+    out += `<text x="${cx + 10}" y="${cy + 16}" class="chipt">${esc(n)}</text>`;
+    out += `<text x="${cx + 10}" y="${cy + 31}" class="note">${esc(s)}</text>`;
+  });
+}
+out += labels;
+document.getElementById('map').innerHTML = out;
+</script>

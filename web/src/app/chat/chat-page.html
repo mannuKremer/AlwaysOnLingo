@@ -4,7 +4,7 @@
       @if (message.role === 'user') {
         <div class="flex justify-end pb-2">
           <p
-            class="bubble rise max-w-[85%] whitespace-pre-wrap bg-gradient-to-br from-accent to-magenta px-5 py-3 text-white [--bubble-color:var(--color-magenta)]"
+            class="bubble rise max-w-[85%] whitespace-pre-wrap bg-gradient-to-br from-accent to-magenta px-5 py-3 text-on-accent [--bubble-color:var(--color-magenta)]"
             dir="auto"
             data-testid="user-message"
           >
@@ -47,7 +47,7 @@
   <div class="mx-auto w-full max-w-3xl">
     <app-settings-bar />
     <form
-      class="mt-2 flex items-end gap-2 rounded-[1.75rem] border-2 border-line bg-surface p-2 ps-5 transition-colors focus-within:border-accent"
+      class="mt-2 flex items-end gap-2 rounded-[1.75rem] border-2 border-edge bg-surface p-2 ps-5 transition-colors focus-within:border-accent"
       (submit)="$event.preventDefault(); submit()"
     >
       <textarea
@@ -77,7 +77,7 @@
       } @else {
         <button
           type="submit"
-          class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-magenta text-white transition-opacity disabled:opacity-30"
+          class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-magenta text-on-accent disabled:bg-none disabled:bg-accent-soft disabled:text-accent/60"
           [disabled]="!canSend()"
           i18n-aria-label="@@chat.send"
           aria-label="Send"

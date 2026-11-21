@@ -14,7 +14,8 @@ from test_suggest import CATALOG, FailingSuggester, FakeSuggester, word
 
 from packs.access import QuotaResult, SupabaseAccessStore, TokenVerifier, get_access_store, get_token_verifier
 from packs.config import Settings, get_settings
-from packs.main import app, get_catalog, get_suggester
+from packs.deps import get_catalog, get_suggester
+from packs.main import app
 
 SUPABASE_URL = "https://project.supabase.test"
 ISSUER = f"{SUPABASE_URL}/auth/v1"

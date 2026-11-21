@@ -162,6 +162,79 @@
           }
         }
       }
+    },
+    "/look": {
+      "post": {
+        "summary": "Look",
+        "description": "A look for the web app from what the user wrote: never a refusal, always readable. When the text\ndescribes nothing to design (a name, a greeting), look is null and the message asks a question.\nIt counts against the same daily quota as /suggest.",
+        "operationId": "look_look_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -178,6 +251,171 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Look": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Name"
+          },
+          "light": {
+            "$ref": "#/components/schemas/Palette"
+          },
+          "dark": {
+            "$ref": "#/components/schemas/Palette"
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "none",
+              "dots",
+              "waves",
+              "bubbles",
+              "stripes",
+              "triangles",
+              "grid"
+            ],
+            "title": "Pattern"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif",
+            "description": "Exactly one emoji, or none."
+          },
+          "corners": {
+            "type": "string",
+            "enum": [
+              "sharp",
+              "soft",
+              "round"
+            ],
+            "title": "Corners"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "light",
+          "dark",
+          "pattern",
+          "corners"
+        ],
+        "title": "Look"
+      },
+      "LookRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Text",
+            "description": "What the user wants, in any language."
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Look"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The look shown now, to refine."
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/LookTurn"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "History",
+            "description": "The last messages, oldest first.",
+            "default": []
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 2,
+            "title": "Locale",
+            "description": "Interface language.",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "LookRequest"
+      },
+      "LookResponse": {
+        "properties": {
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Look"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the designer asks a question instead; the look shown stays."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "adjusted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Adjusted",
+            "description": "Colors the service changed for contrast, e.g. 'dark.muted'."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "look",
+          "message",
+          "adjusted",
+          "model"
+        ],
+        "title": "LookResponse"
+      },
+      "LookTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "designer"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "LookTurn"
       },
       "MeResponse": {
         "properties": {
@@ -205,6 +443,98 @@
           "daily_limit"
         ],
         "title": "MeResponse"
+      },
+      "Palette": {
+        "properties": {
+          "paper": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Paper",
+            "description": "A color as #RRGGBB."
+          },
+          "surface": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Surface",
+            "description": "A color as #RRGGBB."
+          },
+          "line": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Line",
+            "description": "A color as #RRGGBB."
+          },
+          "ink": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Ink",
+            "description": "A color as #RRGGBB."
+          },
+          "muted": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Muted",
+            "description": "A color as #RRGGBB."
+          },
+          "accent": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Accent",
+            "description": "A color as #RRGGBB."
+          },
+          "accent_soft": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Accent Soft",
+            "description": "A color as #RRGGBB."
+          },
+          "magenta": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Magenta",
+            "description": "A color as #RRGGBB."
+          },
+          "on_accent": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "On Accent",
+            "description": "A color as #RRGGBB.",
+            "default": "#ffffff"
+          },
+          "mint": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Mint",
+            "description": "A color as #RRGGBB.",
+            "default": "#2fc99a"
+          },
+          "ember": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Ember",
+            "description": "A color as #RRGGBB.",
+            "default": "#e8743b"
+          },
+          "edge": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "description": "A color as #RRGGBB.",
+            "default": "#e3e0f5"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paper",
+          "surface",
+          "line",
+          "ink",
+          "muted",
+          "accent",
+          "accent_soft",
+          "magenta"
+        ],
+        "title": "Palette"
       },
       "SuggestRequest": {
         "properties": {
@@ -253,6 +583,14 @@
             "title": "Count",
             "description": "How many words to return.",
             "default": 20
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 2,
+            "title": "Locale",
+            "description": "Interface language, for the reasons.",
+            "default": "en"
           }
         },
         "type": "object",

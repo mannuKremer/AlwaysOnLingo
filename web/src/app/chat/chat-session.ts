@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subscription, TimeoutError, timeout } from 'rxjs';
+import { currentLocale } from '../../i18n';
 import { SuggestResponse } from '../api/types';
 import { config } from '../config';
 import { Auth } from '../core/auth';
@@ -78,11 +79,19 @@ export class ChatSession {
     this.nextId += 2;
 
     this.request = this.api
-      .suggest({ text: clean, target, helper, level, count: config.wordsPerRequest })
+      .suggest({
+        text: clean,
+        target,
+        helper,
+        level,
+        count: config.wordsPerRequest,
+        locale: currentLocale(),
+      })
       .pipe(timeout(config.requestTimeoutMs))
       .subscribe({
         next: (result) => this.finish(replyId, { status: 'done', result }),
-        error: (error: unknown) => this.finish(replyId, { status: 'error', ...describe(error) }),
+        error: (error: unknown) =>
+          this.finish(replyId, { status: 'error', ...describeProblem(error) }),
       });
     return true;
   }
@@ -114,7 +123,7 @@ export class ChatSession {
 }
 
 /** What went wrong, in the words of the reply. 401 and 403 also change the page (authInterceptor). */
-function describe(error: unknown): Pick<AssistantMessage, 'problem' | 'resetsAt'> {
+export function describeProblem(error: unknown): Pick<AssistantMessage, 'problem' | 'resetsAt'> {
   if (error instanceof TimeoutError) {
     return { problem: 'timeout' };
   }

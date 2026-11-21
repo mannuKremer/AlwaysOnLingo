@@ -12,7 +12,7 @@ const ABOVE: ConnectedPosition[] = [
 
 const PILL =
   'rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent';
-const PILL_ON = 'border-accent bg-accent text-white';
+const PILL_ON = 'border-accent bg-accent text-on-accent';
 const PILL_OFF = 'border-line bg-surface text-ink hover:border-accent/50';
 
 /** What the user is learning, as a chip above the input; a tap opens the choices as buttons. */

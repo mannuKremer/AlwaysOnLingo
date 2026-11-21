@@ -45,6 +45,7 @@ describe('ChatSession', () => {
       helper: 'he',
       level: 1,
       count: 10,
+      locale: 'en',
     });
     expect(session.messages().map((message) => message.role)).toEqual(['user', 'assistant']);
     expect(lastReply(session)).toMatchObject({

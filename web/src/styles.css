@@ -15,8 +15,12 @@
   --color-accent: #5b4cf0;
   --color-accent-soft: #e9e6ff;
   --color-magenta: #c04fd8;
-  --color-mint: #2fc99a;
-  --color-ember: #e8743b;
+  /* Mint and ember are text on white cards too ("Catalog", "Generated"), so dark enough for 4.5:1. */
+  --color-mint: #1f8364;
+  --color-ember: #c55017;
+  --color-on-accent: #ffffff;
+  /* The border of text fields: 3:1 against paper and surface, while line stays soft for dividers. */
+  --color-edge: #8c80d6;
   --font-sans: 'Rubik Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -32,19 +36,28 @@
   --color-magenta: #d872ee;
   --color-mint: #45dcae;
   --color-ember: #f39360;
+  --color-edge: #655cb5;
 }
 
 html,
 body {
   height: 100%;
-  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+/* The paper on html only: it then fills the canvas under everything, so the look's pattern
+   (LookBackdrop, below the page) is drawn on top of it instead of being hidden by the body. */
+html {
+  background: var(--color-paper);
+}
 
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+/* In the base layer, so a utility like focus-visible:outline-none can still turn it off
+   (an unlayered rule would beat every Tailwind utility). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* The signature: speech bubbles shaped like the ones in the app icon, with a tail at the bottom corner. */

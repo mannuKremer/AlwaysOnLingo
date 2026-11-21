@@ -12,10 +12,13 @@ dependencies = [
     "google-genai>=1.0",
     "langsmith>=0.3",
     "pyjwt[crypto]>=2.10",
+    "emoji>=2.12",
+    "langchain-openai>=1.8.0",
 ]
 
 [dependency-groups]
 dev = [
+    "debugpy>=1.8.22",
     "pytest>=8.3",
     "ruff>=0.7",
 ]

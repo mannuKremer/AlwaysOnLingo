@@ -1,0 +1,48 @@
+"""Dependencies the routes ask for: the catalog and the models. Each is built once and reused.
+
+Tests replace them with app.dependency_overrides[get_catalog] = ..., which matches by function.
+"""
+
+from typing import Annotated
+
+from fastapi import Depends, HTTPException
+
+from .catalog import Catalog, CatalogSource
+from .config import Settings, get_settings
+from .look import LookDesigner, build_designer
+from .suggester import Suggester, build_suggester
+
+_catalog_source: CatalogSource | None = None
+_suggester: Suggester | None = None
+_designer: LookDesigner | None = None
+
+
+async def get_catalog(settings: Annotated[Settings, Depends(get_settings)]) -> Catalog:
+    global _catalog_source
+    if _catalog_source is None:
+        _catalog_source = CatalogSource(settings.catalog_base_url, settings.catalog_ttl_seconds)
+    try:
+        return await _catalog_source.get()
+    except Exception as error:
+        # The catalog is required to verify words; without it, ask the client to try again later.
+        raise HTTPException(503, f"Word catalog unavailable: {type(error).__name__}") from error
+
+
+def get_suggester(settings: Annotated[Settings, Depends(get_settings)]) -> Suggester:
+    global _suggester
+    if _suggester is None:
+        try:
+            _suggester = build_suggester(settings)
+        except ValueError as error:
+            raise HTTPException(503, str(error)) from error
+    return _suggester
+
+
+def get_designer(settings: Annotated[Settings, Depends(get_settings)]) -> LookDesigner:
+    global _designer
+    if _designer is None:
+        try:
+            _designer = build_designer(settings)
+        except ValueError as error:
+            raise HTTPException(503, str(error)) from error
+    return _designer

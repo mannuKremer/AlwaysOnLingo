@@ -1,6 +1,6 @@
 """First eval of /suggest: does the model respect the requested level, and how much comes from the catalog?
 
-Runs the real pipeline (real Gemini, real catalog) over a fixed dataset kept in LangSmith, scores every
+Runs the real pipeline (the real model, real catalog) over a fixed dataset kept in LangSmith, scores every
 response, and saves the run as an experiment that can be compared with the next one.
 
 Needs in .env: GEMINI_API_KEY and LANGSMITH_EVAL_API_KEY (a Personal Access Token: the eval reads and
@@ -45,8 +45,8 @@ def main() -> None:
     settings = get_settings()
     if not settings.langsmith_eval_api_key:
         raise SystemExit("Set LANGSMITH_EVAL_API_KEY (a Personal Access Token) in .env")
-    if not settings.gemini_api_key:
-        raise SystemExit("Set GEMINI_API_KEY in .env")
+    if not (settings.openrouter_api_key or settings.gemini_api_key):
+        raise SystemExit("Set OPENROUTER_API_KEY (or GEMINI_API_KEY) in .env")
 
     # Everything LangSmith does in this process (the dataset, the experiment and the traces of each
     # example) goes through the eval key. Set before LangSmith reads its settings.
@@ -63,9 +63,10 @@ async def run(name: str, count: int) -> None:
     from packs.catalog import CatalogSource
     from packs.config import get_settings
     from packs.evaluators import catalog_rate, level_match
-    from packs.main import run_suggest
+    from packs.llm import model_label
     from packs.models import SuggestRequest
-    from packs.suggester import GeminiSuggester
+    from packs.suggest import run_suggest
+    from packs.suggester import build_suggester
 
     settings = get_settings()
     client = Client()
@@ -75,7 +76,7 @@ async def run(name: str, count: int) -> None:
         print(f"Created dataset {DATASET} with {len(EXAMPLES)} examples")
 
     catalog = await CatalogSource(settings.catalog_base_url, settings.catalog_ttl_seconds).get()
-    suggester = GeminiSuggester(settings.gemini_api_key, settings.gemini_model)
+    suggester = build_suggester(settings)
 
     async def target(inputs: dict) -> dict:
         request = SuggestRequest(**inputs, count=count)
@@ -87,8 +88,8 @@ async def run(name: str, count: int) -> None:
         data=DATASET,
         evaluators=[level_match, catalog_rate],
         experiment_prefix=name,
-        metadata={"model": settings.gemini_model, "count": count},
-        # The free Gemini tier allows only a few requests a minute.
+        metadata={"model": model_label(settings), "count": count},
+        # Gentle on the provider: the free Gemini tier allows only a few requests a minute.
         max_concurrency=2,
         client=client,
     )
