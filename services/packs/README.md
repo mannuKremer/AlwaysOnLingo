@@ -53,14 +53,16 @@ Google Cloud project `alwaysonlingo`, region `europe-west1`. A merge to main tha
 
 Behind the site, Firebase Hosting forwards `/api/...` with the prefix, so every route also answers under `/api`.
 
+The cloud service calls models through OpenRouter (`openrouter-api-key` in Secret Manager, `LLM_MODEL=@preset/lingo`); the preset lives in the OpenRouter account that owns the key. Gemini stays configured as the fallback: deleting the OpenRouter secret from the workflow and deploying again switches back to it.
+
 By hand, as a fallback: once `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder (the workflow also sets `SUPABASE_URL` and the secret `SUPABASE_SECRET_KEY=supabase-secret-key:latest`):
 
 ```
 gcloud run deploy packs \
   --source . \
   --allow-unauthenticated \
-  --set-secrets=GEMINI_API_KEY=gemini-api-key:latest,PACKS_API_KEY=packs-api-key:latest \
-  --set-env-vars=GEMINI_MODEL=gemini-flash-lite-latest \
+  --set-secrets=OPENROUTER_API_KEY=openrouter-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,PACKS_API_KEY=packs-api-key:latest \
+  --set-env-vars=LLM_MODEL=@preset/lingo,GEMINI_MODEL=gemini-flash-lite-latest \
   --max-instances=2 \
   --memory=512Mi
 ```
