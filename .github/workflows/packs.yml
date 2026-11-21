@@ -62,8 +62,8 @@ jobs:
             --image="$IMAGE" \
             --region=europe-west1 \
             --project=alwaysonlingo \
-            --set-secrets=GEMINI_API_KEY=gemini-api-key:latest,PACKS_API_KEY=packs-api-key:latest,SUPABASE_SECRET_KEY=supabase-secret-key:latest \
-            --set-env-vars=GEMINI_MODEL=gemini-flash-lite-latest,SUPABASE_URL=https://cvmelcofukynpefksgom.supabase.co \
+            --set-secrets=OPENROUTER_API_KEY=openrouter-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,PACKS_API_KEY=packs-api-key:latest,SUPABASE_SECRET_KEY=supabase-secret-key:latest \
+            --set-env-vars=LLM_MODEL=@preset/lingo,GEMINI_MODEL=gemini-flash-lite-latest,SUPABASE_URL=https://cvmelcofukynpefksgom.supabase.co \
             --max-instances=2 \
             --memory=512Mi
       - name: Health check
