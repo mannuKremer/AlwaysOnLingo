@@ -34,7 +34,7 @@ export interface AssistantMessage {
 
 export type ChatMessage = UserMessage | AssistantMessage;
 
-/** Loading a saved conversation at /c/:id. */
+/** Loading a saved conversation at /conversations/:id. */
 export type LoadState = 'idle' | 'loading' | 'missing' | 'failed';
 
 export const MIN_MESSAGE_LENGTH = 1;
@@ -53,7 +53,7 @@ export class ChatSession {
   private userId?: string;
 
   readonly messages = signal<ChatMessage[]>([]);
-  /** Set by the first answer, or by loading /c/:id. */
+  /** Set by the first answer, or by loading /conversations/:id. */
   readonly conversationId = signal<string | null>(null);
   /** The conversation's languages, fixed by its first message. */
   readonly track = signal<Track | null>(null);
@@ -134,10 +134,10 @@ export class ChatSession {
           removed: result.removed,
         });
         if (!id) {
-          // The first answer names the conversation: from now on it lives at /c/:id.
+          // The first answer names the conversation: from now on it lives at /conversations/:id.
           this.conversationId.set(result.conversation_id);
           this.track.set({ target, helper });
-          this.router.navigate(['/c', result.conversation_id]);
+          this.router.navigate(['/conversations', result.conversation_id]);
         }
       },
       error: (error: unknown) =>
@@ -146,7 +146,7 @@ export class ChatSession {
     return true;
   }
 
-  /** Draws a saved conversation, at /c/:id after a reload or from a link. */
+  /** Draws a saved conversation, at /conversations/:id after a reload or from a link. */
   load(id: string): void {
     if (id === this.conversationId()) {
       return;

@@ -97,7 +97,7 @@ class StartConversationRequest(ChatMessageRequest):
 
 
 class ChatTurnResponse(BaseModel):
-    conversation_id: str = Field(description="The conversation, also the web address /c/<id>.")
+    conversation_id: str = Field(description="The conversation, also the web address /conversations/<id>.")
     message: str = Field(description="The bot's short reply: what changed, or a question.")
     words: list[SuggestedWord] = Field(description="The whole list after this turn.")
     added: list[str] = Field(description="Words that joined the list in this turn.")

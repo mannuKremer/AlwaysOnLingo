@@ -521,7 +521,7 @@
           "conversation_id": {
             "type": "string",
             "title": "Conversation Id",
-            "description": "The conversation, also the web address /c/<id>."
+            "description": "The conversation, also the web address /conversations/<id>."
           },
           "message": {
             "type": "string",

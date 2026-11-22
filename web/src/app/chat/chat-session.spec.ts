@@ -80,7 +80,7 @@ describe('ChatSession', () => {
       added: ['офис'],
     });
     expect(chat.lastAdded()).toEqual(['офис']);
-    expect(navigate).toHaveBeenCalledWith(['/c', 'c-1']);
+    expect(navigate).toHaveBeenCalledWith(['/conversations', 'c-1']);
   });
 
   it('sends later messages to the same conversation, without the languages', () => {

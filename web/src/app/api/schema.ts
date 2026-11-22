@@ -168,7 +168,7 @@ export interface components {
     ChatTurnResponse: {
       /**
        * Conversation Id
-       * @description The conversation, also the web address /c/<id>.
+       * @description The conversation, also the web address /conversations/<id>.
        */
       conversation_id: string;
       /**

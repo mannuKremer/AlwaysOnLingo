@@ -35,7 +35,9 @@ test('on a phone the list opens in a drawer', async ({ page }) => {
   await expect(page.getByTestId('list-drawer')).toBeHidden();
 });
 
-test('a conversation refines its list and survives a reload at /c/:id', async ({ page }) => {
+test('a conversation refines its list and survives a reload at /conversations/:id', async ({
+  page,
+}) => {
   let first: Record<string, unknown> | undefined;
   let second: Record<string, unknown> | undefined;
   let authorization: string | null = null;
@@ -63,7 +65,7 @@ test('a conversation refines its list and survives a reload at /c/:id', async ({
   await page.getByTestId('chat-input').fill('I need to see a doctor, I have a fever');
   await page.getByTestId('chat-input').press('Enter');
 
-  await expect(page).toHaveURL(new RegExp(`/c/${conversationId}$`));
+  await expect(page).toHaveURL(new RegExp(`/conversations/${conversationId}$`));
   await expect(page.getByTestId('reply-text')).toHaveText('Words for a visit to the doctor');
   await expect(page.getByTestId('word')).toHaveText(['врач', 'температура']);
   await expect(page.getByTestId('translation').first()).toHaveAttribute('dir', 'rtl');
@@ -110,7 +112,7 @@ test("someone else's conversation is not found", async ({ page }) => {
     route.fulfill({ status: 404, json: { detail: 'Conversation not found' } }),
   );
 
-  await page.goto(`/c/${conversationId}`);
+  await page.goto(`/conversations/${conversationId}`);
 
   await expect(page.getByTestId('conversation-missing')).toContainText('was not found');
   await page.getByRole('button', { name: 'Start a new conversation' }).click();

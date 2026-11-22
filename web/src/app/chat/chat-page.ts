@@ -26,7 +26,7 @@ import { WordList } from './word-list';
 export class ChatPage {
   protected readonly session = inject(ChatSession);
   private readonly router = inject(Router);
-  /** The conversation in the address, /c/:id (bound by the router); none on / for a new chat. */
+  /** The conversation in the address, /conversations/:id (bound by the router); none on / for a new chat. */
   readonly id = input<string>();
   protected readonly draft = signal('');
   protected readonly canSend = computed(
@@ -41,7 +41,7 @@ export class ChatPage {
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
   constructor() {
-    // /c/:id opens that conversation (after a reload or from a link); / is a new chat.
+    // /conversations/:id opens that conversation (after a reload or from a link); / is a new chat.
     effect(() => {
       const id = this.id();
       untracked(() => {
