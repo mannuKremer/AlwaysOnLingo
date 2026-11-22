@@ -15,13 +15,14 @@ from ..conversations import (
     read_conversation,
     start_conversation,
 )
-from ..deps import get_catalog, get_chat, get_chat_model
+from ..deps import get_catalog, get_chat, get_chat_model, get_researcher
 from ..models import (
     ChatMessageRequest,
     ChatTurnResponse,
     ConversationResponse,
     StartConversationRequest,
 )
+from ..research import AllowSearch, Researcher
 
 router = APIRouter(prefix="/conversations", tags=["chat"])
 
@@ -32,6 +33,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 ModelDep = Annotated[ChatModel, Depends(get_chat_model)]
 ChatDep = Annotated[ChatStorage, Depends(get_chat)]
+ResearcherDep = Annotated[Researcher | None, Depends(get_researcher)]
 
 
 def signed_in(caller: Caller) -> None:
@@ -40,8 +42,32 @@ def signed_in(caller: Caller) -> None:
         raise HTTPException(403, "The chat needs a signed in user")
 
 
-def context(target: str, helper: str, request: ChatMessageRequest, catalog: Catalog, model: ChatModel):
-    return ChatContext(target, helper, request.level, request.locale, catalog, model)
+def search_quota(caller: Caller, store: AccessStore | None, settings: Settings) -> AllowSearch:
+    """Each web search counts one request in the daily quota, like a message. Not refunded: the search
+    was made. A used up quota (or the usage store down) only stops the searching, never the turn."""
+
+    async def allow_search() -> bool:
+        try:
+            await charge_quota(caller, store, settings.system_daily_limit)
+        except HTTPException:
+            return False
+        return True
+
+    return allow_search
+
+
+def context(
+    target: str,
+    helper: str,
+    request: ChatMessageRequest,
+    catalog: Catalog,
+    model: ChatModel,
+    researcher: Researcher | None,
+    allow_search: AllowSearch,
+) -> ChatContext:
+    return ChatContext(
+        target, helper, request.level, request.locale, catalog, model, researcher, allow_search
+    )
 
 
 def response(conversation_id: str, result, model: ChatModel) -> ChatTurnResponse:
@@ -64,6 +90,7 @@ async def start(
     catalog: CatalogDep,
     model: ModelDep,
     chat: ChatDep,
+    researcher: ResearcherDep,
 ) -> ChatTurnResponse:
     """Starts a conversation with its first message. Its languages are fixed from now on."""
     signed_in(caller)
@@ -75,7 +102,18 @@ async def start(
     await charge_quota(caller, store, settings.system_daily_limit)
     try:
         conversation, result = await start_conversation(
-            chat, caller.id, request.text, context(request.target, request.helper, request, catalog, model)
+            chat,
+            caller.id,
+            request.text,
+            context(
+                request.target,
+                request.helper,
+                request,
+                catalog,
+                model,
+                researcher,
+                search_quota(caller, store, settings),
+            ),
         )
     except Exception:
         await refund_quota(caller, store)
@@ -93,6 +131,7 @@ async def send(
     catalog: CatalogDep,
     model: ModelDep,
     chat: ChatDep,
+    researcher: ResearcherDep,
 ) -> ChatTurnResponse:
     """One more message in the caller's conversation. 404 when it is not theirs."""
     signed_in(caller)
@@ -103,7 +142,15 @@ async def send(
             chat,
             conversation,
             request.text,
-            context(conversation.target, conversation.helper, request, catalog, model),
+            context(
+                conversation.target,
+                conversation.helper,
+                request,
+                catalog,
+                model,
+                researcher,
+                search_quota(caller, store, settings),
+            ),
         )
     except Exception:
         await refund_quota(caller, store)

@@ -12,12 +12,16 @@ from .chat import ChatModel, build_chat_model
 from .config import Settings, get_settings
 from .conversations import ChatStorage
 from .look import LookDesigner, build_designer
+from .research import Researcher, build_researcher
 from .suggester import Suggester, build_suggester
 
 _catalog_source: CatalogSource | None = None
 _suggester: Suggester | None = None
 _designer: LookDesigner | None = None
 _chat_model: ChatModel | None = None
+# None is a valid answer (no research), so a separate flag says whether it was built.
+_researcher: Researcher | None = None
+_researcher_built = False
 
 
 async def get_catalog(settings: Annotated[Settings, Depends(get_settings)]) -> Catalog:
@@ -59,6 +63,15 @@ def get_chat_model(settings: Annotated[Settings, Depends(get_settings)]) -> Chat
         except ValueError as error:
             raise HTTPException(503, str(error)) from error
     return _chat_model
+
+
+def get_researcher(settings: Annotated[Settings, Depends(get_settings)]) -> Researcher | None:
+    """The chat's web research, or None without TAVILY_API_KEY or OpenRouter."""
+    global _researcher, _researcher_built
+    if not _researcher_built:
+        _researcher = build_researcher(settings)
+        _researcher_built = True
+    return _researcher
 
 
 def get_chat(request: Request) -> ChatStorage:

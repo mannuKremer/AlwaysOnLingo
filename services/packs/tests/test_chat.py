@@ -28,6 +28,24 @@ class FakeChatModel:
         return next_answer
 
 
+class FakeResearcher:
+    """Returns fixed notes after asking allow_search for each of its pretend searches."""
+
+    def __init__(self, notes: str | None, searches: int = 1):
+        self.notes = notes
+        self.searches = searches
+        self.made = 0
+        self.requests: list[tuple[str, str, str]] = []
+
+    async def research(self, request, history, target, allow_search=None):
+        self.requests.append((request, history, target))
+        for _ in range(self.searches):
+            if allow_search and not await allow_search():
+                break
+            self.made += 1
+        return self.notes
+
+
 def answer(
     message: str = "ok",
     add: list[ModelWord] | None = None,
@@ -43,11 +61,41 @@ BOSS = word("начальник", "בוס", "boss")  # not in the catalog: gener
 MEETING = word("встреча", "פגישה", "meeting")  # not in the catalog
 
 
-def setup(*answers: ModelChatAnswer | Exception):
+def setup(*answers: ModelChatAnswer | Exception, researcher=None, saver=None):
     model = FakeChatModel(*answers)
-    graph = build_chat_graph(InMemorySaver())
-    context = ChatContext(target="ru", helper="he", level=None, locale="en", catalog=CATALOG, model=model)
+    graph = build_chat_graph(saver or InMemorySaver())
+    context = ChatContext(
+        target="ru", helper="he", level=None, locale="en", catalog=CATALOG, model=model, researcher=researcher
+    )
     return graph, context, model
+
+
+NOTES = "A song about rain. Words found: дождь, окно"
+
+
+async def test_research_notes_reach_the_prompt_of_their_turn_only():
+    researcher = FakeResearcher(NOTES)
+    saver = InMemorySaver()
+    graph, context, model = setup(
+        answer(add=[OFFICE]), answer(add=[BOSS]), researcher=researcher, saver=saver
+    )
+    await run_turn(graph, "c1", "words from the rain song", context)
+    assert f"<notes>\n{NOTES}\n</notes>" in model.prompts[0]
+    assert researcher.requests == [("words from the rain song", "", "Russian")]
+
+    researcher.notes = None  # the next turn finds nothing
+    await run_turn(graph, "c1", "more", context)
+    assert "<notes>" not in model.prompts[1]
+    # The history goes to the research too, so "more from that song" can be understood.
+    assert "User: words from the rain song" in researcher.requests[1][1]
+    # Notes live only in a prompt: nothing of them is saved with the conversation.
+    assert NOTES not in repr(saver.storage) + repr(saver.writes) + repr(saver.blobs)
+
+
+async def test_without_a_researcher_there_are_no_notes():
+    graph, context, model = setup(answer(add=[OFFICE]))
+    await run_turn(graph, "c1", "words from the rain song", context)
+    assert "<notes>" not in model.prompts[0]
 
 
 async def test_first_turn_builds_the_list_through_the_catalog():

@@ -5,14 +5,14 @@ import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
 from test_access import FakeStore
-from test_chat import BOSS, OFFICE, SALARY, FakeChatModel, answer
+from test_chat import BOSS, OFFICE, SALARY, FakeChatModel, FakeResearcher, answer
 from test_suggest import CATALOG
 
 from packs.access import Caller, get_access_store, get_caller
 from packs.chat import build_chat_graph
 from packs.config import Settings, get_settings
 from packs.conversations import ChatStorage, InMemoryConversationStore
-from packs.deps import get_catalog, get_chat, get_chat_model
+from packs.deps import get_catalog, get_chat, get_chat_model, get_researcher
 from packs.main import app
 
 MANNU = Caller("user:mannu", 50)
@@ -28,7 +28,7 @@ def chat():
     """Returns a function that sets who calls and what the model answers, and the shared fakes."""
     storage = ChatStorage(build_chat_graph(InMemorySaver()), InMemoryConversationStore(), _nothing)
     store = FakeStore(invited=set())
-    state = {"caller": MANNU, "model": FakeChatModel()}
+    state = {"caller": MANNU, "model": FakeChatModel(), "researcher": None}
 
     app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None)
     app.dependency_overrides[get_catalog] = lambda: CATALOG
@@ -36,9 +36,11 @@ def chat():
     app.dependency_overrides[get_caller] = lambda: state["caller"]
     app.dependency_overrides[get_chat_model] = lambda: state["model"]
     app.dependency_overrides[get_chat] = lambda: storage
+    app.dependency_overrides[get_researcher] = lambda: state["researcher"]
 
-    def as_(caller: Caller, *answers):
+    def as_(caller: Caller, *answers, researcher=None):
         state["caller"] = caller
+        state["researcher"] = researcher
         state["model"] = FakeChatModel(*answers)
         return state["model"]
 
@@ -138,3 +140,24 @@ def test_the_languages_belong_to_the_conversation(chat):
     model = as_(MANNU, answer())
     client.post(f"/conversations/{conversation_id}/messages", json={"text": "more", "target": "it"})
     assert "learn in Russian" in model.prompts[0]
+
+
+def test_each_search_counts_in_the_quota(chat):
+    client, as_, store, _ = chat
+    researcher = FakeResearcher("notes", searches=2)
+    as_(MANNU, answer(add=[OFFICE]), researcher=researcher)
+    assert start(client, "words from the rain song").status_code == 200
+    assert researcher.made == 2
+    assert store.used == 3  # the message and two searches
+
+
+def test_a_used_up_quota_stops_the_search_but_not_the_turn(chat):
+    client, as_, store, _ = chat
+    store.used = MANNU.daily_limit - 1  # room for the message only
+    researcher = FakeResearcher(None, searches=2)
+    as_(MANNU, answer("Words for the song's world", add=[OFFICE]), researcher=researcher)
+    response = start(client, "words from the rain song")
+    assert response.status_code == 200
+    assert response.json()["message"] == "Words for the song's world"
+    assert researcher.made == 0
+    assert store.used == MANNU.daily_limit
