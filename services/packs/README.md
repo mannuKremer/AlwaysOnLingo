@@ -55,7 +55,9 @@ Behind the site, Firebase Hosting forwards `/api/...` with the prefix, so every 
 
 The cloud service calls models through OpenRouter (`openrouter-api-key` in Secret Manager, `LLM_MODEL=@preset/lingo`); the preset lives in the OpenRouter account that owns the key. Gemini stays configured as the fallback: deleting the OpenRouter secret from the workflow and deploying again switches back to it.
 
-By hand, as a fallback: once `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder (the workflow also sets `SUPABASE_URL` and the secrets `SUPABASE_SECRET_KEY=supabase-secret-key:latest` and `CHAT_DATABASE_URL=chat-database-url:latest`):
+The web chat searches the web through Tavily (`tavily-api-key` in Secret Manager). The secret must exist before a deploy that names it; without research, delete it from the workflow.
+
+By hand, as a fallback: once `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder (the workflow also sets `SUPABASE_URL` and the secrets `SUPABASE_SECRET_KEY=supabase-secret-key:latest`, `CHAT_DATABASE_URL=chat-database-url:latest` and `TAVILY_API_KEY=tavily-api-key:latest`):
 
 ```
 gcloud run deploy packs \
