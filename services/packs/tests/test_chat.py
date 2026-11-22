@@ -201,3 +201,34 @@ async def test_a_reloaded_conversation_keeps_the_changes_of_each_turn():
     replies = [m.additional_kwargs for m in state["messages"][1::2]]
     assert replies == [{"added": ["офис", "начальник"], "removed": []}, {"added": [], "removed": ["офис"]}]
     assert state["known"] == ["офис"]
+
+
+async def test_a_word_in_another_alphabet_is_dropped():
+    hebrew_in_russian = word("סלוז", "slouse", "slouse")
+    english_translation = word("собака", "dog", "dog")  # the translation should be Hebrew
+    graph, context, _ = setup(answer(add=[OFFICE, hebrew_in_russian, english_translation, BOSS]))
+    result = await run_turn(graph, "c1", "a new job", context)
+    assert [w.word for w in result.words] == ["офис", "начальник"]
+
+
+async def test_a_reply_in_another_alphabet_is_asked_again():
+    graph, context, model = setup(answer("Րեյչար գալուստ"), answer("What would you like to learn?"))
+    result = await run_turn(graph, "c1", "hello", context)
+    assert result.message == "What would you like to learn?"
+    assert len(model.prompts) == 2
+
+
+async def test_a_reply_may_quote_words_of_the_track():
+    graph, context, model = setup(answer("Added офис and בוס for Office", add=[OFFICE]))
+    result = await run_turn(graph, "c1", "a new job", context)
+    assert result.message == "Added офис and בוס for Office"
+    assert len(model.prompts) == 1
+
+
+async def test_a_reply_in_another_alphabet_twice_is_unavailable():
+    # The second message is fine, but a reason in Thai is not.
+    graph, context, _ = setup(
+        answer("Րեյչար"), answer("ok", add=[OFFICE.model_copy(update={"reason": "ทดสอบ"})])
+    )
+    with pytest.raises(ModelUnavailable):
+        await run_turn(graph, "c1", "hello", context)

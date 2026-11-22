@@ -7,6 +7,7 @@ ended. Tests use InMemorySaver; the service uses Postgres. The graph does not kn
 No HTTP here: the route validates, checks the owner, counts the quota and answers.
 """
 
+import logging
 from dataclasses import dataclass
 from typing import Annotated, TypedDict
 
@@ -23,8 +24,11 @@ from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
 from .models import ModelChatAnswer, SuggestedWord
 from .research import AllowSearch, Researcher
+from .scripts import written_in
 from .suggest import match_catalog
 from .suggester import LEVELS
+
+logger = logging.getLogger(__name__)
 
 # The list never grows past this, whatever the model adds.
 MAX_WORDS = 30
@@ -156,6 +160,43 @@ def _key(word: str) -> str:
     return word.strip().casefold()
 
 
+def _scripts(context: ChatContext, *codes: str) -> set[str] | None:
+    """The alphabets of these languages, or None when one of them is unknown (then nothing is checked)."""
+    scripts = {context.catalog.script(code) for code in codes}
+    return None if None in scripts else scripts  # type: ignore[return-value]
+
+
+def _reply_written_right(answer: ModelChatAnswer, context: ChatContext) -> bool:
+    """The message and reasons are in the interface language, but may quote words of the track, and
+    Latin letters (a name, an abbreviation) are always allowed."""
+    allowed = _scripts(context, context.locale, context.target, context.helper)
+    if allowed is None:
+        return True
+    allowed.add("LATIN")
+    return all(written_in(text, allowed) for text in [answer.message, *(w.reason for w in answer.add)])
+
+
+def _word_written_right(word: SuggestedWord, context: ChatContext) -> bool:
+    """A word in the target language's alphabet, its translation in the helper's."""
+    target, helper = _scripts(context, context.target), _scripts(context, context.helper)
+    return (target is None or written_in(word.word, target)) and (
+        helper is None or written_in(word.translation, helper)
+    )
+
+
+async def _ask_model(context: ChatContext, prompt: str) -> ModelChatAnswer:
+    """The model's answer; asked once more when the reply slipped into another alphabet."""
+    for attempt in (1, 2):
+        try:
+            answer = await context.model.answer(prompt)
+        except Exception as error:
+            raise ModelUnavailable(context.model.model_name, error) from error
+        if _reply_written_right(answer, context):
+            return answer
+        logger.warning("Chat reply in an unexpected alphabet (attempt %s): %r", attempt, answer.message)
+    raise ModelUnavailable(context.model.model_name, ValueError("The reply was in an unexpected alphabet"))
+
+
 async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     """The graph's only node: ask the model what changes, then apply it to the list in code."""
     context = runtime.context
@@ -168,10 +209,7 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
             context.catalog.language_name(context.target),
             context.allow_search,
         )
-    try:
-        answer = await context.model.answer(build_chat_prompt(state, context, notes))
-    except Exception as error:
-        raise ModelUnavailable(context.model.model_name, error) from error
+    answer = await _ask_model(context, build_chat_prompt(state, context, notes))
 
     known = list(state["known"])
     for word in answer.known:
@@ -187,6 +225,9 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     added: list[SuggestedWord] = []
     for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
         if _key(word.word) in taken or len(kept) + len(added) >= MAX_WORDS:
+            continue
+        if not _word_written_right(word, context):
+            logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
             continue
         taken.add(_key(word.word))
         added.append(word)

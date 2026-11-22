@@ -1,4 +1,5 @@
-"""The research loop with a scripted tool calling model and a fake search: no network, no credits."""
+"""The research loop with a scripted tool calling model, a fake notes model and a fake search: no network,
+no credits."""
 
 from typing import TypedDict
 
@@ -9,12 +10,22 @@ from langgraph.graph import START, StateGraph
 
 from packs.config import Settings
 from packs.errors import SearchUnavailable
-from packs.research import MAX_SEARCHES, NO_SEARCHES, SEARCH_FAILED, Researcher, build_researcher
+from packs.models import ResearchNotes
+from packs.research import (
+    MAX_NOTE_WORDS,
+    MAX_SEARCHES,
+    NO_SEARCHES,
+    SEARCH_FAILED,
+    Researcher,
+    build_researcher,
+    format_notes,
+)
 from packs.search import SearchResult
 
 pytestmark = pytest.mark.anyio
 
 PAGE_TEXT = "rain on the window, a yellow street lamp"
+DONE = AIMessage("done")
 
 
 class FakeToolModel:
@@ -32,6 +43,22 @@ class FakeToolModel:
         return self.replies.pop(0)
 
 
+class FakeNotesModel:
+    model_name = "fake-notes"
+
+    def __init__(self, notes: ResearchNotes | Exception | None = None):
+        self.notes = notes or ResearchNotes(
+            about="A song about rain", source="https://example.com/song", words=[]
+        )
+        self.prompts: list[str] = []
+
+    async def answer(self, prompt: str) -> ResearchNotes:
+        self.prompts.append(prompt)
+        if isinstance(self.notes, Exception):
+            raise self.notes
+        return self.notes
+
+
 class FakeSearch:
     def __init__(self, fail: bool = False):
         self.queries: list[str] = []
@@ -44,6 +71,10 @@ class FakeSearch:
         return [SearchResult(title="Song", url="https://example.com/song", content=PAGE_TEXT)]
 
 
+def notes(*words: str) -> ResearchNotes:
+    return ResearchNotes(about="A song about rain", source="https://example.com/song", words=list(words))
+
+
 def search_call(query: str, call_id: str = "1") -> AIMessage:
     return AIMessage("", tool_calls=[{"name": "web_search", "args": {"query": query}, "id": call_id}])
 
@@ -52,30 +83,48 @@ def tool_results(model: FakeToolModel) -> list[str]:
     return [m.content for m in model.seen[-1] if isinstance(m, ToolMessage)]
 
 
-async def test_searches_then_returns_the_notes():
-    model = FakeToolModel(search_call("rain song lyrics"), AIMessage("About rain. Words: rain, window"))
+async def test_searches_then_writes_structured_notes_from_the_pages():
+    model = FakeToolModel(search_call("rain song lyrics"), DONE)
+    notes_model = FakeNotesModel(notes("rain", "window"))
     search = FakeSearch()
-    notes = await Researcher(model, search).research("words from the rain song", "", "Russian")
-    assert notes == "About rain. Words: rain, window"
+    result = await Researcher(model, notes_model, search).research("words from the rain song", "", "Russian")
     assert search.queries == ["rain song lyrics"]
-    # The page reached the model as data inside <page>.
+    # The page reached both models as data inside <page>.
     [page] = tool_results(model)
     assert "<page title='Song'" in page and PAGE_TEXT in page
+    assert PAGE_TEXT in notes_model.prompts[0]
+    assert result == (
+        "About: A song about rain\nSource: https://example.com/song\nWords found in the text: rain, window"
+    )
 
 
-async def test_no_search_means_no_notes():
-    model = FakeToolModel(AIMessage(""))
-    assert await Researcher(model, FakeSearch()).research("hello", "", "Russian") is None
+async def test_no_search_means_no_notes_and_no_second_call():
+    notes_model = FakeNotesModel(notes("rain"))
+    assert (
+        await Researcher(FakeToolModel(DONE), notes_model, FakeSearch()).research("hello", "", "Ru") is None
+    )
+    assert notes_model.prompts == []
+
+
+async def test_nothing_found_means_no_notes():
+    model = FakeToolModel(search_call("song lyrics"), DONE)
+    assert await Researcher(model, FakeNotesModel(notes()), FakeSearch()).research("a song", "", "Ru") is None
+
+
+def test_notes_keep_only_short_expressions():
+    """A copied line cannot reach the chat, whatever the notes model returns."""
+    found = notes("rain", "  street   lamp ", "rain", "the whole first line of the song", "")
+    assert format_notes(found).endswith("Words found in the text: rain, street lamp")
+    many = format_notes(notes(*(f"w{n}" for n in range(MAX_NOTE_WORDS + 10))))
+    assert many.count(",") == MAX_NOTE_WORDS - 1
+    assert format_notes(notes("a line that is far too long")) is None
 
 
 async def test_the_budget_refuses_a_fourth_search():
-    model = FakeToolModel(
-        *(search_call(f"query {n}", str(n)) for n in range(MAX_SEARCHES + 1)),
-        AIMessage("notes"),
-    )
+    model = FakeToolModel(*(search_call(f"query {n}", str(n)) for n in range(MAX_SEARCHES + 1)), DONE)
     search = FakeSearch()
-    notes = await Researcher(model, search).research("a song", "", "Russian")
-    assert notes == "notes"
+    result = await Researcher(model, FakeNotesModel(notes("rain")), search).research("a song", "", "Ru")
+    assert result is not None
     assert len(search.queries) == MAX_SEARCHES
     assert tool_results(model)[-1] == NO_SEARCHES
 
@@ -84,29 +133,39 @@ async def test_an_empty_quota_stops_the_search():
     async def quota_used_up() -> bool:
         return False
 
-    model = FakeToolModel(search_call("song lyrics"), AIMessage("nothing found"))
+    model = FakeToolModel(search_call("song lyrics"), DONE)
     search = FakeSearch()
-    await Researcher(model, search).research("a song", "", "Russian", allow_search=quota_used_up)
+    researcher = Researcher(model, FakeNotesModel(notes("rain")), search)
+    assert await researcher.research("a song", "", "Ru", allow_search=quota_used_up) is None
     assert search.queries == []
     assert tool_results(model) == [NO_SEARCHES]
 
 
 async def test_a_failed_search_tells_the_model_and_goes_on():
-    model = FakeToolModel(search_call("song lyrics"), AIMessage("Nothing useful was found."))
-    notes = await Researcher(model, FakeSearch(fail=True)).research("a song", "", "Russian")
+    model = FakeToolModel(search_call("song lyrics"), DONE)
+    researcher = Researcher(model, FakeNotesModel(notes("rain")), FakeSearch(fail=True))
+    assert await researcher.research("a song", "", "Ru") is None  # no page, so no notes
     assert tool_results(model) == [SEARCH_FAILED]
-    assert notes == "Nothing useful was found."
+
+
+async def test_a_failed_notes_call_gives_no_notes():
+    model = FakeToolModel(search_call("song lyrics"), DONE)
+    researcher = Researcher(model, FakeNotesModel(RuntimeError("busy")), FakeSearch())
+    assert await researcher.research("a song", "", "Ru") is None
 
 
 async def test_a_model_that_never_stops_gives_no_notes():
     model = FakeToolModel(*(search_call(f"q{n}", str(n)) for n in range(20)))
-    assert await Researcher(model, FakeSearch()).research("a song", "", "Russian") is None
+    assert (
+        await Researcher(model, FakeNotesModel(notes("rain")), FakeSearch()).research("a song", "", "Ru")
+        is None
+    )
 
 
 async def test_pages_are_never_saved_by_the_calling_graph():
-    """Called inside a node of a graph with a checkpointer, as the chat will call it."""
-    model = FakeToolModel(search_call("song lyrics"), AIMessage("short notes"))
-    researcher = Researcher(model, FakeSearch())
+    """Called inside a node of a graph with a checkpointer, as the chat calls it."""
+    model = FakeToolModel(search_call("song lyrics"), DONE)
+    researcher = Researcher(model, FakeNotesModel(notes("rain")), FakeSearch())
 
     class State(TypedDict):
         notes: str
@@ -121,13 +180,15 @@ async def test_pages_are_never_saved_by_the_calling_graph():
     graph = builder.compile(checkpointer=saver)
     state = await graph.ainvoke({"notes": ""}, {"configurable": {"thread_id": "t1"}})
 
-    assert state["notes"] == "short notes"
+    assert "rain" in state["notes"]
     saved = repr(saver.storage) + repr(saver.writes) + repr(saver.blobs)
-    assert "short notes" in saved  # the parent's own state is saved
+    assert "Words found in the text: rain" in saved  # the parent's own state is saved
     assert PAGE_TEXT not in saved  # the page the loop read is not
 
 
 def test_research_needs_a_search_key_and_openrouter():
-    assert build_researcher(Settings(tavily_api_key="", openrouter_api_key="k")) is None
-    assert build_researcher(Settings(tavily_api_key="t", openrouter_api_key="")) is None
-    assert isinstance(build_researcher(Settings(tavily_api_key="t", openrouter_api_key="k")), Researcher)
+    assert build_researcher(Settings(_env_file=None, tavily_api_key="", openrouter_api_key="k")) is None
+    assert build_researcher(Settings(_env_file=None, tavily_api_key="t", openrouter_api_key="")) is None
+    assert isinstance(
+        build_researcher(Settings(_env_file=None, tavily_api_key="t", openrouter_api_key="k")), Researcher
+    )

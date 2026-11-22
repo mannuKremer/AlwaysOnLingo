@@ -83,6 +83,21 @@ class ModelChatAnswer(BaseModel):
     )
 
 
+class ResearchNotes(BaseModel):
+    """What the chat's web research found, as the language model returns it (research.py). A list of
+    single words, so nothing longer than a short expression can be copied from a page."""
+
+    about: str = Field(
+        description="One short sentence in English: what the work or topic is. Never a quote from it."
+    )
+    source: str = Field(description="The address of the page the words come from, or empty.")
+    words: list[str] = Field(
+        description="Up to 40 content words or short expressions (at most three words each) that appear "
+        "in the pages and fit the request, each one alone, in the language it appears in. Never a line, a "
+        "sentence or a part of one. Empty when the pages do not hold what was asked."
+    )
+
+
 class ChatMessageRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2000, description="The user's message, in any language.")
     level: Level | None = Field(default=None, description="Level for new words; may change between turns.")
