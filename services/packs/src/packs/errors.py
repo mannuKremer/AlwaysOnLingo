@@ -15,3 +15,10 @@ class ConversationNotFound(Exception):
     def __init__(self, conversation_id: str):
         super().__init__("Conversation not found")
         self.conversation_id = conversation_id
+
+
+class SearchUnavailable(Exception):
+    """The web search failed or answered in a shape we could not use. The chat goes on without it."""
+
+    def __init__(self, error: Exception):
+        super().__init__(f"Web search unavailable: {error}")

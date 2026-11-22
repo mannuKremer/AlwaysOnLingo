@@ -130,6 +130,7 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `SIGN_IN_PROVIDERS` | Sign in methods whose email counts for the invite list, as JSON. Default `["google"]`; add `"email"` only locally. |
 | `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
+| `TAVILY_API_KEY` | Tavily key for the web chat's web search (three results of basic depth, one credit per search). Empty: the chat answers without searching. Never commit it. |
 | `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the model call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
 | `LANGSMITH_PROJECT` | LangSmith project for the traces, default `alwaysonlingo`. |
 | `LANGSMITH_EVAL_API_KEY` | For evals only: a LangSmith Personal Access Token, since evals read and write datasets. Never set in the cloud service. |

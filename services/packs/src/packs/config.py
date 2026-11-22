@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     user_daily_limit: int = 50
     app_daily_limit: int = 100
     system_daily_limit: int = 500
+    # Tavily web search, for the chat's research step (search.py). Empty: the chat answers without searching.
+    tavily_api_key: str = ""
     # LangSmith tracing; empty key means tracing is off. A tracing only (write only) key is enough.
     langsmith_api_key: str = ""
     langsmith_project: str = "alwaysonlingo"
