@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { environment } from '../../environments/environment';
+import { Badger } from '../badger/badger';
 import { currentLocale } from '../../i18n';
 import { AssistantMessage } from './chat-session';
 
@@ -8,6 +9,7 @@ const MAX_CHIPS = 6;
 /** The answer to one message: a waiting line, the bot's reply with what it changed, or what went wrong. */
 @Component({
   selector: 'app-assistant-reply',
+  imports: [Badger],
   templateUrl: './assistant-reply.html',
 })
 export class AssistantReply {

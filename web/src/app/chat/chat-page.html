@@ -5,7 +5,7 @@
         @if (message.role === 'user') {
           <div class="flex justify-end pb-2">
             <p
-              class="bubble rise max-w-[85%] whitespace-pre-wrap bg-gradient-to-br from-accent to-magenta px-5 py-3 text-on-accent [--bubble-color:var(--color-magenta)]"
+              class="rise max-w-[85%] rounded-[1.25rem] rounded-ee-md bg-line px-5 py-3 whitespace-pre-wrap"
               dir="auto"
               data-testid="user-message"
             >
@@ -35,7 +35,7 @@
               <p class="text-lg" i18n="@@chat.missing">This conversation was not found.</p>
               <button
                 type="button"
-                class="rounded-full bg-gradient-to-br from-accent to-magenta px-5 py-2 text-on-accent"
+                class="rounded-xl bg-ink px-5 py-2.5 font-medium text-paper"
                 (click)="newChat()"
                 i18n="@@chat.start_new"
               >
@@ -55,7 +55,7 @@
           }
           @default {
             <div class="flex flex-col items-center pt-[8vh] text-center">
-              <img src="icon-192.png" alt="" class="size-20 drop-shadow-lg" />
+              <app-badger mood="happy" [size]="104" />
               <h1
                 class="mt-6 max-w-xl text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl"
                 i18n="@@chat.empty_title"
@@ -70,7 +70,7 @@
                 @for (example of examples; track example) {
                   <button
                     type="button"
-                    class="rounded-full border-2 border-line bg-surface px-4 py-2 text-sm hover:border-accent"
+                    class="rounded-xl border border-line bg-surface lift px-4 py-2 text-sm hover:border-edge"
                     (click)="useExample(example)"
                   >
                     {{ example }}
@@ -91,7 +91,7 @@
         @if (hasList()) {
           <button
             type="button"
-            class="shrink-0 rounded-full border-2 border-line bg-surface px-3 py-1 text-sm font-medium hover:border-accent lg:hidden"
+            class="shrink-0 rounded-xl border border-line bg-surface lift px-3 py-1 text-sm font-medium hover:border-edge lg:hidden"
             (click)="listOpen.set(true)"
             aria-haspopup="dialog"
             data-testid="list-toggle"
@@ -102,7 +102,7 @@
         }
       </div>
       <form
-        class="mt-2 flex items-end gap-2 rounded-[1.75rem] border-2 border-edge bg-surface p-2 ps-5 transition-colors focus-within:border-accent"
+        class="mt-2 flex items-end gap-2 rounded-[1.25rem] border border-edge bg-surface lift p-2 ps-5 transition-colors focus-within:border-ink"
         (submit)="$event.preventDefault(); submit()"
       >
         <textarea
@@ -121,7 +121,7 @@
         @if (session.busy()) {
           <button
             type="button"
-            class="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-paper"
+            class="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-ink text-paper"
             (click)="session.stop()"
             i18n-aria-label="@@chat.stop"
             aria-label="Stop"
@@ -132,7 +132,7 @@
         } @else {
           <button
             type="submit"
-            class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-magenta text-on-accent disabled:bg-none disabled:bg-accent-soft disabled:text-accent/60"
+            class="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-ink text-paper disabled:bg-line disabled:text-muted"
             [disabled]="!canSend()"
             i18n-aria-label="@@chat.send"
             aria-label="Send"
@@ -159,7 +159,7 @@
 
 @if (hasList() && session.track(); as track) {
   <aside
-    class="hidden w-[24rem] shrink-0 flex-col border-s border-line bg-surface lg:flex xl:w-[26rem]"
+    class="hidden w-[24rem] shrink-0 flex-col border-s border-line bg-paper lg:flex xl:w-[26rem]"
     i18n-aria-label="@@list.title"
     aria-label="Your list"
     data-testid="list-panel"
@@ -188,11 +188,11 @@
         aria-label="Close the list"
       ></button>
       <div
-        class="drawer absolute inset-y-0 end-0 flex w-[min(26rem,92vw)] flex-col bg-surface shadow-2xl"
+        class="drawer absolute inset-y-0 end-0 flex w-[min(26rem,92vw)] flex-col bg-paper shadow-2xl"
       >
         <button
           type="button"
-          class="absolute end-3 top-3 z-10 grid size-9 place-items-center rounded-full text-muted hover:bg-accent-soft"
+          class="absolute end-3 top-3 z-10 grid size-9 place-items-center rounded-xl text-muted hover:bg-line"
           (click)="listOpen.set(false)"
           i18n-aria-label="@@list.close"
           aria-label="Close the list"

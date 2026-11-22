@@ -8,7 +8,7 @@
     >
       <span class="flex gap-1" aria-hidden="true">
         <span class="size-2 animate-bounce rounded-full bg-accent"></span>
-        <span class="size-2 animate-bounce rounded-full bg-magenta [animation-delay:120ms]"></span>
+        <span class="size-2 animate-bounce rounded-full bg-ink [animation-delay:120ms]"></span>
         <span class="size-2 animate-bounce rounded-full bg-mint [animation-delay:240ms]"></span>
       </span>
       <span i18n="@@reply.pending">Looking for words…</span>
@@ -65,34 +65,39 @@
     </p>
   }
   @case ('done') {
-    <div class="rise flex flex-col gap-2" data-testid="reply-done">
-      <p class="max-w-2xl whitespace-pre-wrap" dir="auto" data-testid="reply-text">
-        {{ reply.text }}
-      </p>
-      @if (reply.added?.length || reply.removed?.length) {
-        <p class="flex flex-wrap items-center gap-1.5 text-sm" data-testid="reply-changes">
-          <span class="sr-only" i18n="@@reply.changes">Changes to the list:</span>
-          @for (word of reply.removed; track word) {
-            <span
-              class="rounded-full bg-accent-soft px-2.5 py-0.5 text-muted line-through"
-              dir="auto"
-              data-testid="removed-word"
-              >−{{ word }}</span
-            >
-          }
-          @for (word of shownAdded(); track word) {
-            <span
-              class="rounded-full border border-accent/40 px-2.5 py-0.5 text-accent"
-              dir="auto"
-              data-testid="added-word"
-              >+{{ word }}</span
-            >
-          }
-          @if (hiddenAdded(); as more) {
-            <span class="px-1 text-muted" i18n="@@reply.more_added">and {{ more }} more</span>
-          }
+    <div class="rise flex items-end gap-3" data-testid="reply-done">
+      <app-badger [size]="40" />
+      <div
+        class="flex min-w-0 flex-col gap-2.5 rounded-[1.25rem] rounded-es-md border border-line bg-surface lift px-4 py-3"
+      >
+        <p class="max-w-2xl whitespace-pre-wrap" dir="auto" data-testid="reply-text">
+          {{ reply.text }}
         </p>
-      }
+        @if (reply.added?.length || reply.removed?.length) {
+          <p class="flex flex-wrap items-center gap-1.5 text-sm" data-testid="reply-changes">
+            <span class="sr-only" i18n="@@reply.changes">Changes to the list:</span>
+            @for (word of reply.removed; track word) {
+              <span
+                class="rounded-lg bg-line px-2.5 py-0.5 text-muted line-through"
+                dir="auto"
+                data-testid="removed-word"
+                >−{{ word }}</span
+              >
+            }
+            @for (word of shownAdded(); track word) {
+              <span
+                class="rounded-lg bg-line px-2.5 py-0.5 font-medium"
+                dir="auto"
+                data-testid="added-word"
+                ><span class="font-bold text-mint" aria-hidden="true">+</span>{{ word }}</span
+              >
+            }
+            @if (hiddenAdded(); as more) {
+              <span class="px-1 text-muted" i18n="@@reply.more_added">and {{ more }} more</span>
+            }
+          </p>
+        }
+      </div>
     </div>
   }
 }
