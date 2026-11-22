@@ -5,12 +5,11 @@
     "nav.new_chat": "שיחה חדשה",
     "reply.pending": "מחפש מילים…",
     "reply.stopped": "נעצר.",
-    "reply.unreachable": "אין חיבור לשירות המילים. האם הוא רץ על פורט 8001?",
+    "reply.unreachable": "שירות המילים לא זמין כרגע. נסו שוב בעוד רגע.",
     "reply.busy": "שירות המילים עמוס. נסו שוב בעוד רגע.",
     "reply.timeout": "לא התקבלה תשובה זמן רב מדי. נסו שוב.",
     "reply.invalid": "השירות לא הצליח לקרוא את הבקשה.",
     "reply.failed": "משהו השתבש. נסו שוב.",
-    "reply.summary": " {$INTERPOLATION} מילים: {$INTERPOLATION_1} מהקטלוג, {$INTERPOLATION_2} נוצרו על ידי המודל ",
     "chat.empty_title": " בשביל מה אתם צריכים מילים? ",
     "chat.empty_body": " תארו מצב או הדביקו טקסט, ותקבלו את המילים שחשובות לו, מהקטלוג כשהן נמצאות בו. ",
     "chat.input_placeholder": "מצב, תוכנית או טקסט…",
@@ -110,6 +109,9 @@
     "list.title": "הרשימה שלך",
     "list.close": "סגירת הרשימה",
     "list.new": "חדש",
-    "list.removed": "יצאו מהרשימה עכשיו"
+    "list.removed": "יצאו מהרשימה עכשיו",
+    "reply.unreachable_dev": "בפיתוח: האם שירות packs רץ על פורט 8001?",
+    "list.from_catalog": "{$INTERPOLATION} מהקטלוג, נבדקו",
+    "list.generated": "{$INTERPOLATION} הוצעו על ידי המודל, עוד לא נבדקו"
   }
 }

@@ -5,12 +5,11 @@
     "nav.new_chat": "Nuova chat",
     "reply.pending": "Cerco le parole…",
     "reply.stopped": "Interrotto.",
-    "reply.unreachable": "Impossibile raggiungere il servizio delle parole. È in esecuzione sulla porta 8001?",
+    "reply.unreachable": "Il servizio delle parole non è disponibile ora. Riprova tra un momento.",
     "reply.busy": "Il servizio delle parole è occupato. Riprova tra un momento.",
     "reply.timeout": "Nessuna risposta da troppo tempo. Riprova.",
     "reply.invalid": "Il servizio non è riuscito a leggere questa richiesta.",
     "reply.failed": "Qualcosa è andato storto. Riprova.",
-    "reply.summary": " {$INTERPOLATION} parole: {$INTERPOLATION_1} dal catalogo, {$INTERPOLATION_2} generate ",
     "chat.empty_title": " Per cosa ti servono le parole? ",
     "chat.empty_body": " Descrivi una situazione o incolla un testo. Riceverai le parole che contano, dal catalogo quando ci sono. ",
     "chat.input_placeholder": "Una situazione, un progetto o un testo…",
@@ -110,6 +109,9 @@
     "list.title": "La tua lista",
     "list.close": "Chiudi la lista",
     "list.new": "Nuova",
-    "list.removed": "Appena tolte dalla lista"
+    "list.removed": "Appena tolte dalla lista",
+    "reply.unreachable_dev": "In sviluppo: il servizio packs è in esecuzione sulla porta 8001?",
+    "list.from_catalog": "{$INTERPOLATION} dal catalogo, verificate",
+    "list.generated": "{$INTERPOLATION} suggerite dal modello, non ancora verificate"
   }
 }

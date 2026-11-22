@@ -1,5 +1,5 @@
 <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-  <div #scroller class="min-h-0 flex-1 overflow-y-auto">
+  <div #scroller class="relative min-h-0 flex-1 overflow-y-auto">
     <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6">
       @for (message of session.messages(); track message.id) {
         @if (message.role === 'user') {

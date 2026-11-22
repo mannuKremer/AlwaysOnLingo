@@ -26,8 +26,13 @@
       @switch (reply.problem) {
         @case ('unreachable') {
           <ng-container i18n="@@reply.unreachable"
-            >Cannot reach the word service. Is it running on port 8001?</ng-container
+            >The word service is not available right now. Try again in a moment.</ng-container
           >
+          @if (development) {
+            <span class="mt-1 block" i18n="@@reply.unreachable_dev"
+              >In development: is the packs service running on port 8001?</span
+            >
+          }
         }
         @case ('busy') {
           <ng-container i18n="@@reply.busy"

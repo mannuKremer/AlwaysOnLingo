@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { currentLocale } from '../../i18n';
 import { AssistantMessage } from './chat-session';
 
@@ -11,6 +12,7 @@ const MAX_CHIPS = 6;
 })
 export class AssistantReply {
   readonly message = input.required<AssistantMessage>();
+  protected readonly development = environment.development;
 
   /** A long first answer would fill the chat with chips: show a few, the list panel has them all. */
   protected readonly shownAdded = computed(() => (this.message().added ?? []).slice(0, MAX_CHIPS));

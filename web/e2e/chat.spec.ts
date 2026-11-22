@@ -71,7 +71,10 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   await expect(page.getByTestId('translation').first()).toHaveAttribute('dir', 'rtl');
   await expect(page.getByTestId('word').first()).toHaveAttribute('dir', 'ltr');
   await expect(page.getByTestId('reply-words-summary')).toContainText(
-    '1 from the catalog, 1 generated',
+    '1 from the catalog, checked',
+  );
+  await expect(page.getByTestId('reply-words-summary')).toContainText(
+    '1 suggested by the model, not checked yet',
   );
   expect(first).toMatchObject({ target: 'ru', helper: 'he', level: 1 });
   expect(authorization).toMatch(/^Bearer eyJ/);
