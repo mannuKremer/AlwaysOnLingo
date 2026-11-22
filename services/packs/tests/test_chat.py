@@ -135,6 +135,16 @@ async def test_the_prompt_is_built_from_the_state():
     assert prompt.rstrip().endswith('harder words\n"""')
 
 
+async def test_the_prompt_treats_a_work_as_a_topic_and_never_claims_its_words():
+    graph, context, model = setup(answer())
+    await run_turn(graph, "c1", "words from a song by Aviv Geffen", context)
+    prompt = model.prompts[0]
+    # A named song is something to act on, not "a name alone".
+    assert "A song, an artist, a book, a film or a show is a topic" in prompt
+    # Without its text, a reason may say a word fits the work, never that it is in it.
+    assert "Never say that a word appears in a song, book, article or any text you were not given" in prompt
+
+
 async def test_a_reloaded_conversation_keeps_the_changes_of_each_turn():
     graph, context, _ = setup(answer(add=[OFFICE, BOSS]), answer(known=["офис"]))
     await run_turn(graph, "c1", "a new job", context)
