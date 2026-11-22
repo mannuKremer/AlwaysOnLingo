@@ -6,13 +6,12 @@ leaves the service, whatever the model answered.
 """
 
 import colorsys
-from typing import Protocol
 
 from langsmith import traceable
 
 from .config import Settings
 from .errors import ModelUnavailable
-from .llm import openrouter_chat, uses_openrouter
+from .llm import StructuredModel, build_model
 from .models import PALETTE_COLORS, Look, LookRequest, LookResponse, LookTurn, ModelLookAnswer, Palette
 from .tracing import request_only
 
@@ -172,61 +171,13 @@ Request:
 \"\"\""""
 
 
-class LookDesigner(Protocol):
-    model_name: str
-
-    async def design(self, prompt: str) -> ModelLookAnswer: ...
-
-
-class GeminiDesigner:
-    def __init__(self, api_key: str, model_name: str):
-        from google import genai  # imported here so tests never need the SDK configured
-        from langsmith.wrappers import wrap_gemini
-
-        self._client = wrap_gemini(genai.Client(api_key=api_key), chat_name="gemini")
-        self.model_name = model_name
-
-    async def design(self, prompt: str) -> ModelLookAnswer:
-        from google.genai import types
-
-        response = await self._client.aio.models.generate_content(
-            model=self.model_name,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=ModelLookAnswer,
-                # More freedom than for words: a look is a matter of taste, not of correctness.
-                temperature=0.9,
-            ),
-        )
-        answer = response.parsed
-        if not isinstance(answer, ModelLookAnswer):
-            answer = ModelLookAnswer.model_validate_json(response.text or "{}")
-        return answer
-
-
-class OpenRouterDesigner:
-    def __init__(self, settings: Settings):
-        # More freedom than for words: a look is a matter of taste, not of correctness.
-        self._chain = openrouter_chat(settings, temperature=0.9).with_structured_output(
-            ModelLookAnswer, method="json_schema"
-        )
-        self.model_name = settings.llm_model
-
-    async def design(self, prompt: str) -> ModelLookAnswer:
-        answer = await self._chain.ainvoke(prompt)
-        if not isinstance(answer, ModelLookAnswer):
-            raise ValueError("The model did not answer in the expected shape")
-        return answer
+# A model that answers with a look; the provider classes are generic and live in llm.py.
+type LookDesigner = StructuredModel[ModelLookAnswer]
 
 
 def build_designer(settings: Settings) -> LookDesigner:
-    """OpenRouter when its key is set, Gemini otherwise; ValueError when neither is configured."""
-    if uses_openrouter(settings):
-        return OpenRouterDesigner(settings)
-    if settings.gemini_api_key:
-        return GeminiDesigner(settings.gemini_api_key, settings.gemini_model)
-    raise ValueError("No model configured: set OPENROUTER_API_KEY or GEMINI_API_KEY")
+    # More freedom than for words: a look is a matter of taste, not of correctness.
+    return build_model(settings, ModelLookAnswer, temperature=0.9)
 
 
 @traceable(name="look", process_inputs=request_only)
@@ -236,7 +187,7 @@ async def run_look(request: LookRequest, designer: LookDesigner) -> LookResponse
     prompt = build_look_prompt(request.text, request.current, request.history, request.locale)
     for attempt in (1, 2):
         try:
-            answer = await designer.design(prompt)
+            answer = await designer.answer(prompt)
             designed = to_look(answer) if answer.look else None
             break
         except Exception as error:

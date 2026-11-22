@@ -3,33 +3,56 @@ import {
   ElementRef,
   afterRenderEffect,
   computed,
+  effect,
   inject,
+  input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { AssistantReply } from './assistant-reply';
 import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
 import { pickExamples } from './examples';
 import { SettingsBar } from './settings-bar';
+import { WordList } from './word-list';
 
 @Component({
   selector: 'app-chat-page',
-  imports: [AssistantReply, SettingsBar],
-  host: { class: 'flex h-full min-h-0 flex-col' },
+  imports: [AssistantReply, SettingsBar, WordList],
+  host: { class: 'flex h-full min-h-0', '(document:keydown.escape)': 'listOpen.set(false)' },
   templateUrl: './chat-page.html',
 })
 export class ChatPage {
   protected readonly session = inject(ChatSession);
+  private readonly router = inject(Router);
+  /** The conversation in the address, /c/:id (bound by the router); none on / for a new chat. */
+  readonly id = input<string>();
   protected readonly draft = signal('');
   protected readonly canSend = computed(
     () => this.draft().trim().length >= MIN_MESSAGE_LENGTH && !this.session.busy(),
   );
+  /** The list lives in a side panel on wide screens, and in a drawer opened by a button on a phone. */
+  protected readonly hasList = computed(() => this.session.words().length > 0);
+  protected readonly listOpen = signal(false);
   /** Three of the pool, new on every visit. */
   protected readonly examples = pickExamples(3);
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
   constructor() {
+    // /c/:id opens that conversation (after a reload or from a link); / is a new chat.
+    effect(() => {
+      const id = this.id();
+      untracked(() => {
+        if (id) {
+          this.session.load(id);
+        } else if (this.session.conversationId()) {
+          this.session.reset();
+        }
+      });
+    });
+
     // Keep the newest message in view.
     afterRenderEffect(() => {
       this.session.messages();
@@ -51,6 +74,11 @@ export class ChatPage {
     if (this.canSend() && this.session.send(this.draft())) {
       this.draft.set('');
     }
+  }
+
+  protected newChat(): void {
+    this.session.reset();
+    this.router.navigateByUrl('/');
   }
 
   protected useExample(text: string): void {

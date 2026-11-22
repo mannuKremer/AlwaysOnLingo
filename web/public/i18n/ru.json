@@ -51,9 +51,7 @@
     "settings.level": "Уровень",
     "settings.summary": "{$target}, перевод на {$helper}",
     "word_card.verified_title": "Это слово есть в проверенном каталоге",
-    "word_card.verified": "Каталог",
     "word_card.generated_title": "Предложено моделью и ещё не проверено",
-    "word_card.generated": "Создано",
     "nav.interface_language": "Язык интерфейса",
     "theme.light": "Светлая тема",
     "theme.dark": "Тёмная тема",
@@ -101,6 +99,17 @@
     "look.input_label": "Опишите оформление",
     "look.undo": "Отменить",
     "look.default": "Исходный вид",
-    "look.done": "Готово"
+    "look.done": "Готово",
+    "reply.changes": "Изменения в списке:",
+    "chat.loading": " Открываю разговор… ",
+    "chat.missing": "Этот разговор не найден.",
+    "chat.start_new": " Начать новый разговор ",
+    "chat.load_failed": " Не удалось открыть разговор. Обновите страницу, чтобы попробовать снова. ",
+    "reply.more_added": "и ещё {$INTERPOLATION}",
+    "list.open": "Ваш список ({$INTERPOLATION})",
+    "list.title": "Ваш список",
+    "list.close": "Закрыть список",
+    "list.new": "Новое",
+    "list.removed": "Только что убраны из списка"
   }
 }

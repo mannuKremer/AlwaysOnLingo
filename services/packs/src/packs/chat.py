@@ -1,0 +1,211 @@
+"""The chat: a conversation that refines one list of words, turn after turn.
+
+A LangGraph graph with one node. The state is what a conversation remembers; a checkpointer saves it
+after every step under the conversation's id (the thread_id), so the next turn starts where this one
+ended. Tests use InMemorySaver; the service uses Postgres. The graph does not know which.
+
+No HTTP here: the route validates, checks the owner, counts the quota and answers.
+"""
+
+from dataclasses import dataclass
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
+
+from .catalog import Catalog
+from .config import Settings
+from .errors import ModelUnavailable
+from .llm import StructuredModel, build_model
+from .models import ModelChatAnswer, SuggestedWord
+from .suggest import match_catalog
+from .suggester import LEVELS
+
+# The list never grows past this, whatever the model adds.
+MAX_WORDS = 30
+# How many earlier messages the model sees. Everything is saved; only the prompt is cut.
+HISTORY_MESSAGES = 20
+
+
+class ChatState(TypedDict):
+    """What a conversation remembers between turns."""
+
+    # add_messages: each update is appended (or replaces a message with the same id).
+    messages: Annotated[list[AnyMessage], add_messages]
+    # The user's message of the turn in progress. It joins `messages` only when the turn succeeds,
+    # so a failed turn leaves no trace and a retry does not repeat it.
+    pending: str
+    # The current list, after catalog matching. No reducer: each turn replaces it.
+    words: list[SuggestedWord]
+    # Words the user said they know. The code keeps them out of the list, whatever the model does.
+    known: list[str]
+
+
+@dataclass(frozen=True)
+class ChatContext:
+    """What one run needs but must not be saved: the track and the tools. Given to every invoke."""
+
+    target: str
+    helper: str
+    level: int | None
+    locale: str
+    catalog: Catalog
+    model: "ChatModel"
+
+
+# A model that answers with what changes; the provider classes are generic and live in llm.py.
+type ChatModel = StructuredModel[ModelChatAnswer]
+
+
+def build_chat_prompt(state: ChatState, context: ChatContext) -> str:
+    """What the model sees: not the state as it is, but a picture built from it."""
+    catalog = context.catalog
+    target = catalog.language_name(context.target)
+    helper = catalog.language_name(context.helper)
+    level_line = (
+        f"New words should be at the {LEVELS[context.level]} level (1 basic, 2 intermediate, 3 advanced)."
+        if context.level
+        else "New words may be at any level; rate each one (1 basic, 2 intermediate, 3 advanced)."
+    )
+    current = "\n".join(f"- {w.word} ({w.translation})" for w in state["words"]) or "(empty)"
+    known = ", ".join(state["known"]) or "(none yet)"
+    history = "\n".join(
+        f"{'User' if isinstance(m, HumanMessage) else 'You'}: {m.content}"
+        for m in state["messages"][-HISTORY_MESSAGES:]
+    )
+    return f"""You help a person build a list of words to learn in {target}. They already know {helper}.
+You talk with them and refine the list together, turn after turn.
+
+The current list:
+{current}
+
+Words they already know (never add these): {known}
+
+Each turn, answer with only what changes:
+- remove: words of the current list to take out, written exactly as in the list.
+- add: new words. For each: word in {target} in its dictionary base form, translation in {helper},
+  english (the English base form; verbs start with "to "), level 1 to 3, and reason (a few words on
+  why it fits).
+- known: words the user says in this message that they already know, in {target}. Take them out too.
+- message: one or two short sentences on what you changed.
+
+How to read requests:
+- A situation or a text (a new job, a trip, an article): add words for it. The first request of a
+  conversation usually gets 15 to 20 words.
+- "I know X": put X in known and remove it.
+- "More spoken", "harder", "fewer about food": replace only the words that do not fit; keep the rest.
+- A new topic altogether: remove the words that no longer fit and add new ones.
+- When the message gives nothing to act on (a greeting, a name, a question about you, random letters),
+  change nothing: remove and add are empty, and the message is one short question with kinds of ideas.
+  Never invent a topic.
+
+Rules:
+- Content words only: no names, no numbers, no function words.
+- No duplicates, and nothing already in the list.
+- {level_line}
+- Write message and every reason in the language whose code is "{context.locale}", whatever the
+  language of the user's message.
+- The list holds at most {MAX_WORDS} words.
+
+The conversation so far:
+{history or "(this is the first message)"}
+
+The user's new message:
+\"\"\"
+{state["pending"]}
+\"\"\""""
+
+
+def _key(word: str) -> str:
+    return word.strip().casefold()
+
+
+async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
+    """The graph's only node: ask the model what changes, then apply it to the list in code."""
+    context = runtime.context
+    try:
+        answer = await context.model.answer(build_chat_prompt(state, context))
+    except Exception as error:
+        raise ModelUnavailable(context.model.model_name, error) from error
+
+    known = list(state["known"])
+    for word in answer.known:
+        if _key(word) not in {_key(k) for k in known}:
+            known.append(word.strip())
+    leaving = {_key(w) for w in answer.remove} | {_key(k) for k in known}
+
+    kept = [w for w in state["words"] if _key(w.word) not in leaving]
+    removed = [w.word for w in state["words"] if _key(w.word) in leaving]
+
+    # New words go through the catalog like /suggest, so the Catalog and Generated marks stay right.
+    taken = {_key(w.word) for w in kept} | {_key(k) for k in known}
+    added: list[SuggestedWord] = []
+    for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
+        if _key(word.word) in taken or len(kept) + len(added) >= MAX_WORDS:
+            continue
+        taken.add(_key(word.word))
+        added.append(word)
+
+    added_words = [w.word for w in added]
+    return {
+        "messages": [
+            HumanMessage(state["pending"]),
+            # The changes ride along with the reply, so a reloaded conversation shows them too.
+            AIMessage(answer.message, additional_kwargs={"added": added_words, "removed": removed}),
+        ],
+        "pending": "",
+        "words": kept + added,
+        "known": known,
+    }
+
+
+def build_chat_graph(checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
+    builder = StateGraph(ChatState, context_schema=ChatContext)
+    builder.add_node("respond", respond)
+    builder.add_edge(START, "respond")
+    builder.add_edge("respond", END)
+    return builder.compile(checkpointer=checkpointer)
+
+
+@dataclass(frozen=True)
+class TurnResult:
+    message: str
+    words: list[SuggestedWord]
+    added: list[str]
+    removed: list[str]
+
+
+def _config(conversation_id: str) -> dict:
+    return {"configurable": {"thread_id": conversation_id}}
+
+
+async def run_turn(
+    graph: CompiledStateGraph, conversation_id: str, text: str, context: ChatContext
+) -> TurnResult:
+    """One turn: only the new message goes in; the checkpointer loads the rest of the conversation."""
+    initial = {"words": [], "known": []}
+    snapshot = await graph.aget_state(_config(conversation_id))
+    # A new conversation has no state yet: start its lists empty.
+    update = {"pending": text} if snapshot.values else {**initial, "pending": text}
+    state = await graph.ainvoke(update, _config(conversation_id), context=context)
+    reply = state["messages"][-1]
+    return TurnResult(
+        message=reply.content,
+        words=state["words"],
+        added=reply.additional_kwargs.get("added", []),
+        removed=reply.additional_kwargs.get("removed", []),
+    )
+
+
+async def load_conversation(graph: CompiledStateGraph, conversation_id: str) -> ChatState | None:
+    """The saved state, or None when nothing was saved under this id."""
+    snapshot = await graph.aget_state(_config(conversation_id))
+    return snapshot.values or None  # type: ignore[return-value]
+
+
+def build_chat_model(settings: Settings) -> ChatModel:
+    return build_model(settings, ModelChatAnswer, temperature=0.3)

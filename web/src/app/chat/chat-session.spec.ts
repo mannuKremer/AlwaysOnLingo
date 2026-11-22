@@ -2,8 +2,9 @@ import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/comm
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { NEVER, Subject, of, throwError } from 'rxjs';
-import { SuggestResponse } from '../api/types';
+import { ChatTurnResponse, ConversationResponse, SuggestedWord } from '../api/types';
 import { Auth } from '../core/auth';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
@@ -11,21 +12,44 @@ import { AssistantMessage, ChatSession } from './chat-session';
 
 const session = signal<{ user: { id: string } } | null>({ user: { id: 'user-1' } });
 
-const response: SuggestResponse = { words: [], from_catalog: 0, generated: 0, model: 'fake' };
+const office: SuggestedWord = {
+  word: 'офис',
+  translation: 'משרד',
+  transliteration: 'ofis',
+  level: 2,
+  reason: 'work',
+  concept_id: 'office',
+  verified: true,
+};
 
-function setup(suggest: PacksApi['suggest']): ChatSession {
+const response: ChatTurnResponse = {
+  conversation_id: 'c-1',
+  message: 'Words for work',
+  words: [office],
+  added: ['офис'],
+  removed: [],
+  model: 'fake',
+};
+
+type Api = Partial<Record<keyof PacksApi, unknown>>;
+
+function setup(api: Api): ChatSession {
   localStorage.clear();
   session.set({ user: { id: 'user-1' } });
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
-      { provide: PacksApi, useValue: { suggest } },
+      provideRouter([]),
+      { provide: PacksApi, useValue: api },
       { provide: Auth, useValue: { session } },
     ],
   });
   TestBed.inject(SettingsStore).settings.set({ target: 'ru', helper: 'he', level: 1 });
-  return TestBed.inject(ChatSession);
+  const chat = TestBed.inject(ChatSession);
+  // Let the effects take their first look (the signed in user, the settings), as when the app starts.
+  TestBed.tick();
+  return chat;
 }
 
 function lastReply(session: ChatSession): AssistantMessage {
@@ -33,36 +57,108 @@ function lastReply(session: ChatSession): AssistantMessage {
 }
 
 describe('ChatSession', () => {
-  it('sends the text with the settings and stores the words', () => {
-    const suggest = vi.fn(() => of(response));
-    const session = setup(suggest);
+  it('starts a conversation with the first message and moves to its address', () => {
+    const startConversation = vi.fn(() => of(response));
+    const chat = setup({ startConversation });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    expect(session.send('  I need a doctor  ')).toBe(true);
+    expect(chat.send('  a new job in Moscow  ')).toBe(true);
 
-    expect(suggest).toHaveBeenCalledWith({
-      text: 'I need a doctor',
+    expect(startConversation).toHaveBeenCalledWith({
+      text: 'a new job in Moscow',
       target: 'ru',
       helper: 'he',
       level: 1,
-      count: 10,
       locale: 'en',
     });
-    expect(session.messages().map((message) => message.role)).toEqual(['user', 'assistant']);
-    expect(lastReply(session)).toMatchObject({
+    expect(chat.conversationId()).toBe('c-1');
+    expect(chat.track()).toEqual({ target: 'ru', helper: 'he' });
+    expect(chat.words()).toEqual([office]);
+    expect(lastReply(chat)).toMatchObject({
       status: 'done',
-      result: response,
-      track: { target: 'ru', helper: 'he' },
+      text: 'Words for work',
+      added: ['офис'],
     });
+    expect(chat.lastAdded()).toEqual(['офис']);
+    expect(navigate).toHaveBeenCalledWith(['/c', 'c-1']);
   });
 
-  it('ignores text that is too short and a message while one is pending', () => {
-    const suggest = vi.fn(() => NEVER);
-    const session = setup(suggest);
+  it('sends later messages to the same conversation, without the languages', () => {
+    const sendMessage = vi.fn(() => of({ ...response, words: [], added: [], removed: ['офис'] }));
+    const chat = setup({ startConversation: () => of(response), sendMessage });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    expect(session.send('hi')).toBe(false);
-    expect(session.send('first message')).toBe(true);
-    expect(session.send('second message')).toBe(false);
-    expect(suggest).toHaveBeenCalledTimes(1);
+    chat.send('a new job');
+    chat.send('I know офис');
+
+    expect(sendMessage).toHaveBeenCalledWith('c-1', {
+      text: 'I know офис',
+      level: 1,
+      locale: 'en',
+    });
+    expect(chat.words()).toEqual([]);
+    expect(lastReply(chat).removed).toEqual(['офис']);
+  });
+
+  it('ignores an empty message and a message while one is pending', () => {
+    const startConversation = vi.fn(() => NEVER);
+    const chat = setup({ startConversation });
+
+    expect(chat.send('   ')).toBe(false);
+    expect(chat.send('first message')).toBe(true);
+    expect(chat.send('second message')).toBe(false);
+    expect(startConversation).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws a saved conversation and takes its languages', () => {
+    const saved: ConversationResponse = {
+      id: 'c-9',
+      target: 'it',
+      helper: 'en',
+      messages: [
+        { role: 'user', text: 'a cafe in Rome', added: [], removed: [] },
+        { role: 'assistant', text: 'Words for a cafe', added: ['caffè'], removed: [] },
+      ],
+      words: [{ ...office, word: 'caffè', translation: 'coffee' }],
+      known: [],
+    };
+    const chat = setup({ conversation: vi.fn(() => of(saved)) });
+
+    chat.load('c-9');
+
+    expect(chat.conversationId()).toBe('c-9');
+    expect(chat.messages().map((message) => message.role)).toEqual(['user', 'assistant']);
+    expect(lastReply(chat)).toMatchObject({ status: 'done', added: ['caffè'] });
+    expect(chat.words().map((word) => word.word)).toEqual(['caffè']);
+    expect(TestBed.inject(SettingsStore).settings()).toMatchObject({ target: 'it', helper: 'en' });
+    TestBed.tick();
+    expect(chat.conversationId()).toBe('c-9'); // the settings now match: nothing was reset
+  });
+
+  it('says when a conversation is not found', () => {
+    const chat = setup({
+      conversation: () => throwError(() => new HttpErrorResponse({ status: 404 })),
+    });
+    chat.load('someone-else');
+    expect(chat.loadState()).toBe('missing');
+  });
+
+  it('starts a new conversation when the languages change', () => {
+    const chat = setup({ startConversation: () => of(response) });
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const home = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    chat.send('a new job');
+    TestBed.tick();
+
+    TestBed.inject(SettingsStore).update({ level: 2 });
+    TestBed.tick();
+    expect(chat.conversationId()).toBe('c-1'); // the level may change
+
+    TestBed.inject(SettingsStore).update({ target: 'it' });
+    TestBed.tick();
+    expect(chat.conversationId()).toBeNull();
+    expect(home).toHaveBeenCalledWith('/');
   });
 
   it('names the problem when the service fails', () => {
@@ -74,7 +170,9 @@ describe('ChatSession', () => {
     ];
     for (const [status, problem] of cases) {
       TestBed.resetTestingModule();
-      const session = setup(() => throwError(() => new HttpErrorResponse({ status })));
+      const session = setup({
+        startConversation: () => throwError(() => new HttpErrorResponse({ status })),
+      });
       session.send('renting an apartment');
       expect(lastReply(session)).toMatchObject({ status: 'error', problem });
     }
@@ -83,7 +181,9 @@ describe('ChatSession', () => {
   it('tells when the daily quota renews', () => {
     vi.useFakeTimers({ now: new Date('2026-11-01T21:00:00Z') });
     const headers = new HttpHeaders({ 'Retry-After': '10799' });
-    const session = setup(() => throwError(() => new HttpErrorResponse({ status: 429, headers })));
+    const session = setup({
+      startConversation: () => throwError(() => new HttpErrorResponse({ status: 429, headers })),
+    });
 
     session.send('ordering at a cafe');
 
@@ -96,7 +196,8 @@ describe('ChatSession', () => {
   });
 
   it('forgets the conversation when the user signs out or changes', () => {
-    const chat = setup(() => of(response));
+    const chat = setup({ startConversation: () => of(response) });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     TestBed.tick();
     chat.send('a job interview');
     expect(chat.messages()).toHaveLength(2);
@@ -116,8 +217,8 @@ describe('ChatSession', () => {
   });
 
   it('stops a pending request and drops the answer that comes later', () => {
-    const answer = new Subject<SuggestResponse>();
-    const session = setup(() => answer);
+    const answer = new Subject<ChatTurnResponse>();
+    const session = setup({ startConversation: () => answer });
 
     session.send('a job interview');
     session.stop();

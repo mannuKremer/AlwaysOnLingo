@@ -1,19 +1,56 @@
 import { expect, test } from '@playwright/test';
-import { fakeCatalog, signIn, suggestion } from './fixtures';
+import {
+  conversationId,
+  fakeCatalog,
+  firstTurn,
+  savedConversation,
+  secondTurn,
+  signIn,
+} from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await fakeCatalog(page);
   await signIn(page);
 });
 
-test('sends a message with the settings and shows the words as cards', async ({ page }) => {
-  let body: Record<string, unknown> | undefined;
+test('on a phone the list opens in a drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.route('**/api/conversations', (route) => route.fulfill({ json: firstTurn }));
+  await page.route(`**/api/conversations/${conversationId}`, (route) =>
+    route.fulfill({ json: savedConversation }),
+  );
+
+  await page.goto('/');
+  await page.getByTestId('chat-input').fill('I need to see a doctor');
+  await page.getByTestId('chat-input').press('Enter');
+
+  await expect(page.getByTestId('reply-text')).toBeVisible();
+  await expect(page.getByTestId('list-panel')).toBeHidden();
+  await page.getByTestId('list-toggle').click();
+  await expect(page.getByTestId('list-drawer').getByTestId('word')).toHaveText([
+    'врач',
+    'температура',
+  ]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('list-drawer')).toBeHidden();
+});
+
+test('a conversation refines its list and survives a reload at /c/:id', async ({ page }) => {
+  let first: Record<string, unknown> | undefined;
+  let second: Record<string, unknown> | undefined;
   let authorization: string | null = null;
-  await page.route('**/api/suggest', async (route) => {
-    body = route.request().postDataJSON();
+  await page.route('**/api/conversations', async (route) => {
+    first = route.request().postDataJSON();
     authorization = await route.request().headerValue('authorization');
-    await route.fulfill({ json: suggestion });
+    await route.fulfill({ json: firstTurn });
   });
+  await page.route(`**/api/conversations/${conversationId}/messages`, async (route) => {
+    second = route.request().postDataJSON();
+    await route.fulfill({ json: secondTurn });
+  });
+  await page.route(`**/api/conversations/${conversationId}`, (route) =>
+    route.fulfill({ json: savedConversation }),
+  );
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'What do you need words for?' })).toBeVisible();
@@ -26,19 +63,62 @@ test('sends a message with the settings and shows the words as cards', async ({ 
   await page.getByTestId('chat-input').fill('I need to see a doctor, I have a fever');
   await page.getByTestId('chat-input').press('Enter');
 
-  await expect(page.getByTestId('user-message')).toHaveText(
-    'I need to see a doctor, I have a fever',
-  );
+  await expect(page).toHaveURL(new RegExp(`/c/${conversationId}$`));
+  await expect(page.getByTestId('reply-text')).toHaveText('Words for a visit to the doctor');
   await expect(page.getByTestId('word')).toHaveText(['врач', 'температура']);
   await expect(page.getByTestId('translation').first()).toHaveAttribute('dir', 'rtl');
   await expect(page.getByTestId('word').first()).toHaveAttribute('dir', 'ltr');
-  await expect(page.getByTestId('reply-words')).toContainText('1 from the catalog, 1 generated');
-  expect(body).toMatchObject({ target: 'ru', helper: 'he', level: 1 });
+  await expect(page.getByTestId('reply-words-summary')).toContainText(
+    '1 from the catalog, 1 generated',
+  );
+  expect(first).toMatchObject({ target: 'ru', helper: 'he', level: 1 });
   expect(authorization).toMatch(/^Bearer eyJ/);
+
+  await page.getByTestId('chat-input').fill('I know температура');
+  await page.getByTestId('chat-input').press('Enter');
+
+  await expect(page.getByTestId('reply-text').last()).toHaveText('Swapped one word');
+  await expect(page.getByTestId('removed-word')).toHaveText('−температура');
+  await expect(page.getByTestId('added-word').last()).toHaveText('+аптека');
+  // The list is drawn once, in its own panel.
+  await expect(page.getByTestId('reply-words')).toHaveCount(1);
+  await expect(page.getByTestId('word')).toHaveText(['врач', 'аптека']);
+  // The list marks what the latest reply changed.
+  await expect(page.locator('[data-new]')).toContainText('аптека');
+  await expect(page.getByTestId('left-word')).toHaveText('температура');
+  expect(second).toEqual({ text: 'I know температура', level: 1, locale: 'en' });
+
+  await page.reload();
+
+  await expect(page.getByTestId('user-message')).toHaveText([
+    'I need to see a doctor, I have a fever',
+    'I know температура',
+  ]);
+  await expect(page.getByTestId('reply-text')).toHaveText([
+    'Words for a visit to the doctor',
+    'Swapped one word',
+  ]);
+  await expect(page.getByTestId('word')).toHaveText(['врач', 'аптека']);
+
+  await page.getByTestId('new-chat').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'What do you need words for?' })).toBeVisible();
+});
+
+test("someone else's conversation is not found", async ({ page }) => {
+  await page.route(`**/api/conversations/${conversationId}`, (route) =>
+    route.fulfill({ status: 404, json: { detail: 'Conversation not found' } }),
+  );
+
+  await page.goto(`/c/${conversationId}`);
+
+  await expect(page.getByTestId('conversation-missing')).toContainText('was not found');
+  await page.getByRole('button', { name: 'Start a new conversation' }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('explains a busy service', async ({ page }) => {
-  await page.route('**/api/suggest', (route) =>
+  await page.route('**/api/conversations', (route) =>
     route.fulfill({ status: 503, json: { detail: 'busy' } }),
   );
 
@@ -50,7 +130,7 @@ test('explains a busy service', async ({ page }) => {
 });
 
 test('says when the daily quota renews', async ({ page }) => {
-  await page.route('**/api/suggest', (route) =>
+  await page.route('**/api/conversations', (route) =>
     route.fulfill({
       status: 429,
       headers: { 'Retry-After': '3600' },
@@ -68,7 +148,7 @@ test('says when the daily quota renews', async ({ page }) => {
 test('goes to the sign in page when the service no longer accepts the session', async ({
   page,
 }) => {
-  await page.route('**/api/suggest', (route) => route.fulfill({ status: 401, json: {} }));
+  await page.route('**/api/conversations', (route) => route.fulfill({ status: 401, json: {} }));
 
   await page.goto('/');
   await page.getByTestId('chat-input').fill('Renting an apartment');

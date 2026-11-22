@@ -60,18 +60,34 @@
     </p>
   }
   @case ('done') {
-    @if (reply.result; as result) {
-      <div class="flex flex-col gap-3" data-testid="reply-words">
-        <p class="text-sm text-muted" i18n="@@reply.summary">
-          {{ result.words.length }} words: {{ result.from_catalog }} from the catalog,
-          {{ result.generated }} generated
-        </p>
-        <div class="rise grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          @for (word of result.words; track $index) {
-            <app-word-card [word]="word" [track]="reply.track" />
+    <div class="rise flex flex-col gap-2" data-testid="reply-done">
+      <p class="max-w-2xl whitespace-pre-wrap" dir="auto" data-testid="reply-text">
+        {{ reply.text }}
+      </p>
+      @if (reply.added?.length || reply.removed?.length) {
+        <p class="flex flex-wrap items-center gap-1.5 text-sm" data-testid="reply-changes">
+          <span class="sr-only" i18n="@@reply.changes">Changes to the list:</span>
+          @for (word of reply.removed; track word) {
+            <span
+              class="rounded-full bg-accent-soft px-2.5 py-0.5 text-muted line-through"
+              dir="auto"
+              data-testid="removed-word"
+              >−{{ word }}</span
+            >
           }
-        </div>
-      </div>
-    }
+          @for (word of shownAdded(); track word) {
+            <span
+              class="rounded-full border border-accent/40 px-2.5 py-0.5 text-accent"
+              dir="auto"
+              data-testid="added-word"
+              >+{{ word }}</span
+            >
+          }
+          @if (hiddenAdded(); as more) {
+            <span class="px-1 text-muted" i18n="@@reply.more_added">and {{ more }} more</span>
+          }
+        </p>
+      }
+    </div>
   }
 }

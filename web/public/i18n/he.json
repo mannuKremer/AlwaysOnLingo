@@ -51,9 +51,7 @@
     "settings.level": "רמה",
     "settings.summary": "{$target} מ{$helper}",
     "word_card.verified_title": "המילה נמצאת בקטלוג שנבדק",
-    "word_card.verified": "קטלוג",
     "word_card.generated_title": "הוצעה על ידי המודל ועוד לא נבדקה",
-    "word_card.generated": "נוצרה",
     "nav.interface_language": "שפת הממשק",
     "theme.light": "מצב בהיר",
     "theme.dark": "מצב כהה",
@@ -101,6 +99,17 @@
     "look.input_label": "תארו מראה",
     "look.undo": "בטל",
     "look.default": "המראה המקורי",
-    "look.done": "סיום"
+    "look.done": "סיום",
+    "reply.changes": "שינויים ברשימה:",
+    "chat.loading": " פותח את השיחה… ",
+    "chat.missing": "השיחה הזו לא נמצאה.",
+    "chat.start_new": " להתחיל שיחה חדשה ",
+    "chat.load_failed": " לא הצלחנו לפתוח את השיחה. טענו את הדף מחדש כדי לנסות שוב. ",
+    "reply.more_added": "ועוד {$INTERPOLATION}",
+    "list.open": "הרשימה שלך ({$INTERPOLATION})",
+    "list.title": "הרשימה שלך",
+    "list.close": "סגירת הרשימה",
+    "list.new": "חדש",
+    "list.removed": "יצאו מהרשימה עכשיו"
   }
 }

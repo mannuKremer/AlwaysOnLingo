@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # Sign in methods whose email is trusted for the invite list. Production: Google only. Locally a test
     # user may sign in with a password: SIGN_IN_PROVIDERS=["google","email"].
     sign_in_providers: list[str] = ["google"]
+    # The web chat's conversations (chat.py, conversations.py): a Postgres connection string for the role
+    # packs_chat. Empty: conversations are kept in memory only, and forgotten when the service stops.
+    chat_database_url: str = ""
     # Requests a day. Every limit lives here; the database only applies them.
     user_daily_limit: int = 50
     app_daily_limit: int = 100

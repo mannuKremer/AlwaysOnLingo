@@ -8,15 +8,20 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .config import get_settings
-from .errors import ModelUnavailable
-from .routes import look, words
+from .conversations import open_chat_storage
+from .errors import ConversationNotFound, ModelUnavailable
+from .routes import chat, look, words
 from .tracing import configure_tracing
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    configure_tracing(get_settings())
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    configure_tracing(settings)
+    # Opened once for the whole service: the database connections and the chat graph (deps.get_chat).
+    app.state.chat = await open_chat_storage(settings.chat_database_url)
     yield
+    await app.state.chat.close()
 
 
 app = FastAPI(
@@ -43,5 +48,12 @@ async def model_unavailable(_: Request, error: ModelUnavailable) -> JSONResponse
     return JSONResponse(status_code=503, content={"detail": str(error)})
 
 
+@app.exception_handler(ConversationNotFound)
+async def conversation_not_found(_: Request, error: ConversationNotFound) -> JSONResponse:
+    # 404 also for someone else's conversation: a 403 would say that it exists.
+    return JSONResponse(status_code=404, content={"detail": str(error)})
+
+
 app.include_router(words.router)
 app.include_router(look.router)
+app.include_router(chat.router)

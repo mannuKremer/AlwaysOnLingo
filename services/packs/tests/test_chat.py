@@ -1,0 +1,145 @@
+"""The chat graph, without network or database: a scripted fake model and LangGraph's InMemorySaver."""
+
+import pytest
+from langgraph.checkpoint.memory import InMemorySaver
+from test_suggest import CATALOG, word
+
+from packs.chat import MAX_WORDS, ChatContext, build_chat_graph, load_conversation, run_turn
+from packs.errors import ModelUnavailable
+from packs.models import ModelChatAnswer, ModelWord
+
+pytestmark = pytest.mark.anyio
+
+
+class FakeChatModel:
+    """Answers with the next scripted answer (or raises it, when it is an exception) and keeps prompts."""
+
+    model_name = "fake"
+
+    def __init__(self, *answers: ModelChatAnswer | Exception):
+        self.answers = list(answers)
+        self.prompts: list[str] = []
+
+    async def answer(self, prompt: str) -> ModelChatAnswer:
+        self.prompts.append(prompt)
+        next_answer = self.answers.pop(0)
+        if isinstance(next_answer, Exception):
+            raise next_answer
+        return next_answer
+
+
+def answer(
+    message: str = "ok",
+    add: list[ModelWord] | None = None,
+    remove: list[str] | None = None,
+    known: list[str] | None = None,
+) -> ModelChatAnswer:
+    return ModelChatAnswer(message=message, add=add or [], remove=remove or [], known=known or [])
+
+
+OFFICE = word("офис", "משרד", "office")  # in the catalog
+SALARY = word("зарплата", "משכורת", "salary")  # in the catalog
+BOSS = word("начальник", "בוס", "boss")  # not in the catalog: generated
+MEETING = word("встреча", "פגישה", "meeting")  # not in the catalog
+
+
+def setup(*answers: ModelChatAnswer | Exception):
+    model = FakeChatModel(*answers)
+    graph = build_chat_graph(InMemorySaver())
+    context = ChatContext(target="ru", helper="he", level=None, locale="en", catalog=CATALOG, model=model)
+    return graph, context, model
+
+
+async def test_first_turn_builds_the_list_through_the_catalog():
+    graph, context, _ = setup(answer("Words for work", add=[OFFICE, BOSS]))
+    result = await run_turn(graph, "c1", "a new job in Moscow", context)
+    assert result.message == "Words for work"
+    assert [(w.word, w.verified) for w in result.words] == [("офис", True), ("начальник", False)]
+    assert result.added == ["офис", "начальник"]
+    assert result.removed == []
+
+
+async def test_i_know_removes_the_word_and_keeps_it_out():
+    graph, context, model = setup(
+        answer(add=[OFFICE, BOSS, SALARY]),
+        answer("Removed офис", known=["офис"]),
+        # Even if the model offers it again, the code keeps a known word out.
+        answer(add=[OFFICE, MEETING]),
+    )
+    await run_turn(graph, "c1", "a new job", context)
+    second = await run_turn(graph, "c1", "I know офис", context)
+    assert [w.word for w in second.words] == ["начальник", "зарплата"]
+    assert second.removed == ["офис"]
+
+    third = await run_turn(graph, "c1", "more please", context)
+    assert [w.word for w in third.words] == ["начальник", "зарплата", "встреча"]
+    assert third.added == ["встреча"]
+    assert "Words they already know (never add these): офис" in model.prompts[2]
+
+
+async def test_only_what_the_model_names_changes():
+    graph, context, _ = setup(
+        answer(add=[OFFICE, BOSS, SALARY]),
+        answer("Swapped one", remove=["начальник"], add=[MEETING]),
+    )
+    await run_turn(graph, "c1", "a new job", context)
+    result = await run_turn(graph, "c1", "something more spoken", context)
+    assert [w.word for w in result.words] == ["офис", "зарплата", "встреча"]
+    assert (result.added, result.removed) == (["встреча"], ["начальник"])
+
+
+async def test_a_vague_message_changes_nothing():
+    graph, context, _ = setup(answer(add=[OFFICE]), answer("What situation are you preparing for?"))
+    await run_turn(graph, "c1", "a new job", context)
+    result = await run_turn(graph, "c1", "hello", context)
+    assert result.message == "What situation are you preparing for?"
+    assert [w.word for w in result.words] == ["офис"]
+    assert (result.added, result.removed) == ([], [])
+
+
+async def test_a_failed_turn_leaves_no_trace():
+    graph, context, model = setup(answer(add=[OFFICE]), RuntimeError("provider down"), answer(add=[SALARY]))
+    await run_turn(graph, "c1", "a new job", context)
+    with pytest.raises(ModelUnavailable):
+        await run_turn(graph, "c1", "more words", context)
+    await run_turn(graph, "c1", "more words", context)
+
+    state = await load_conversation(graph, "c1")
+    assert [m.content for m in state["messages"]] == ["a new job", "ok", "more words", "ok"]
+    # The retry saw the conversation once, not with the failed message twice.
+    assert model.prompts[2].count("more words") == 1
+
+
+async def test_conversations_do_not_mix():
+    graph, context, _ = setup(answer(add=[OFFICE]), answer(add=[SALARY]))
+    await run_turn(graph, "a", "a new job", context)
+    result = await run_turn(graph, "b", "money", context)
+    assert [w.word for w in result.words] == ["зарплата"]
+    assert await load_conversation(graph, "never-used") is None
+
+
+async def test_the_list_has_a_ceiling():
+    many = [word(f"слово{i}", f"מילה{i}", f"word{i}") for i in range(MAX_WORDS + 5)]
+    graph, context, _ = setup(answer(add=many))
+    result = await run_turn(graph, "c1", "everything", context)
+    assert len(result.words) == MAX_WORDS
+
+
+async def test_the_prompt_is_built_from_the_state():
+    graph, context, model = setup(answer(add=[OFFICE]), answer())
+    await run_turn(graph, "c1", "a new job", context)
+    await run_turn(graph, "c1", "harder words", context)
+    prompt = model.prompts[1]
+    assert "- офис (משרד)" in prompt
+    assert "User: a new job" in prompt
+    assert prompt.rstrip().endswith('harder words\n"""')
+
+
+async def test_a_reloaded_conversation_keeps_the_changes_of_each_turn():
+    graph, context, _ = setup(answer(add=[OFFICE, BOSS]), answer(known=["офис"]))
+    await run_turn(graph, "c1", "a new job", context)
+    await run_turn(graph, "c1", "I know офис", context)
+    state = await load_conversation(graph, "c1")
+    replies = [m.additional_kwargs for m in state["messages"][1::2]]
+    assert replies == [{"added": ["офис", "начальник"], "removed": []}, {"added": [], "removed": ["офис"]}]
+    assert state["known"] == ["офис"]

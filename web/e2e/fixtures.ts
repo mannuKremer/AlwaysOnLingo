@@ -7,30 +7,63 @@ export const languages = [
   { code: 'ru', nativeName: 'Русский', englishName: 'Russian', isRightToLeft: false },
 ];
 
-export const suggestion = {
-  words: [
+const doctor = {
+  word: 'врач',
+  translation: 'רופא',
+  transliteration: 'vrach',
+  level: 1,
+  reason: 'Who you will see',
+  concept_id: 'doctor',
+  verified: true,
+};
+const fever = {
+  word: 'температура',
+  translation: 'חום',
+  transliteration: null,
+  level: 1,
+  reason: 'Your symptom',
+  concept_id: null,
+  verified: false,
+};
+const pharmacy = { ...fever, word: 'аптека', translation: 'בית מרקחת', reason: 'Medicine' };
+
+export const conversationId = '7f3a0c2e-1111-4222-8333-444455556666';
+
+/** The first answer of a conversation, then a second turn that swaps one word. */
+export const firstTurn = {
+  conversation_id: conversationId,
+  message: 'Words for a visit to the doctor',
+  words: [doctor, fever],
+  added: ['врач', 'температура'],
+  removed: [],
+  model: 'fake',
+};
+export const secondTurn = {
+  ...firstTurn,
+  message: 'Swapped one word',
+  words: [doctor, pharmacy],
+  added: ['аптека'],
+  removed: ['температура'],
+};
+
+/** The same conversation as GET /conversations/:id returns it after the two turns. */
+export const savedConversation = {
+  id: conversationId,
+  target: 'ru',
+  helper: 'he',
+  messages: [
+    { role: 'user', text: 'I need to see a doctor, I have a fever', added: [], removed: [] },
+    { role: 'assistant', text: firstTurn.message, added: firstTurn.added, removed: [] },
+    { role: 'user', text: 'I know температура', added: [], removed: [] },
     {
-      word: 'врач',
-      translation: 'רופא',
-      transliteration: 'vrach',
-      level: 1,
-      reason: 'Who you will see',
-      concept_id: 'doctor',
-      verified: true,
-    },
-    {
-      word: 'температура',
-      translation: 'חום',
-      transliteration: null,
-      level: 1,
-      reason: 'Your symptom',
-      concept_id: null,
-      verified: false,
+      role: 'assistant',
+      text: secondTurn.message,
+      added: secondTurn.added,
+      removed: secondTurn.removed,
     },
   ],
-  from_catalog: 1,
-  generated: 1,
-  model: 'fake',
+  words: secondTurn.words,
+  known: ['температура'],
 };
 
 /** Replaces the CDN catalog with a small one in which Russian with Hebrew is the default track. */

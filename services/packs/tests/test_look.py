@@ -150,7 +150,7 @@ class FakeDesigner:
         self.answers = answers
         self.prompts: list[str] = []
 
-    async def design(self, prompt: str) -> ModelLookAnswer:
+    async def answer(self, prompt: str) -> ModelLookAnswer:
         self.prompts.append(prompt)
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):

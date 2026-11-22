@@ -81,10 +81,165 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/conversations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start
+     * @description Starts a conversation with its first message. Its languages are fixed from now on.
+     */
+    post: operations['start_conversations_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/conversations/{conversation_id}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send
+     * @description One more message in the caller's conversation. 404 when it is not theirs.
+     */
+    post: operations['send_conversations__conversation_id__messages_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/conversations/{conversation_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read
+     * @description The whole conversation, to draw it again after a reload. Not counted: no model is asked.
+     */
+    get: operations['read_conversations__conversation_id__get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** ChatMessageRequest */
+    ChatMessageRequest: {
+      /**
+       * Text
+       * @description The user's message, in any language.
+       */
+      text: string;
+      /**
+       * Level
+       * @description Level for new words; may change between turns.
+       */
+      level?: (1 | 2 | 3) | null;
+      /**
+       * Locale
+       * @description Interface language, for the bot's replies.
+       * @default en
+       */
+      locale: string;
+    };
+    /** ChatTurnResponse */
+    ChatTurnResponse: {
+      /**
+       * Conversation Id
+       * @description The conversation, also the web address /c/<id>.
+       */
+      conversation_id: string;
+      /**
+       * Message
+       * @description The bot's short reply: what changed, or a question.
+       */
+      message: string;
+      /**
+       * Words
+       * @description The whole list after this turn.
+       */
+      words: components['schemas']['SuggestedWord'][];
+      /**
+       * Added
+       * @description Words that joined the list in this turn.
+       */
+      added: string[];
+      /**
+       * Removed
+       * @description Words that left the list in this turn.
+       */
+      removed: string[];
+      /** Model */
+      model: string;
+    };
+    /** ConversationMessage */
+    ConversationMessage: {
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: 'user' | 'assistant';
+      /** Text */
+      text: string;
+      /**
+       * Added
+       * @description For a reply: words it added.
+       * @default []
+       */
+      added: string[];
+      /**
+       * Removed
+       * @description For a reply: words it removed.
+       * @default []
+       */
+      removed: string[];
+    };
+    /** ConversationResponse */
+    ConversationResponse: {
+      /** Id */
+      id: string;
+      /** Target */
+      target: string;
+      /** Helper */
+      helper: string;
+      /**
+       * Messages
+       * @description Oldest first.
+       */
+      messages: components['schemas']['ConversationMessage'][];
+      /**
+       * Words
+       * @description The current list.
+       */
+      words: components['schemas']['SuggestedWord'][];
+      /**
+       * Known
+       * @description Words the user said they know.
+       */
+      known: string[];
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -237,6 +392,35 @@ export interface components {
        * @default #e3e0f5
        */
       edge: string;
+    };
+    /** StartConversationRequest */
+    StartConversationRequest: {
+      /**
+       * Text
+       * @description The user's message, in any language.
+       */
+      text: string;
+      /**
+       * Level
+       * @description Level for new words; may change between turns.
+       */
+      level?: (1 | 2 | 3) | null;
+      /**
+       * Locale
+       * @description Interface language, for the bot's replies.
+       * @default en
+       */
+      locale: string;
+      /**
+       * Target
+       * @description Language being learned; fixed for good.
+       */
+      target: string;
+      /**
+       * Helper
+       * @description Language already known; fixed for good.
+       */
+      helper: string;
     };
     /** SuggestRequest */
     SuggestRequest: {
@@ -457,6 +641,114 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LookResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  start_conversations_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartConversationRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatTurnResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  send_conversations__conversation_id__messages_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        conversation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChatMessageRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatTurnResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  read_conversations__conversation_id__get: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        conversation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConversationResponse'];
         };
       };
       /** @description Validation Error */

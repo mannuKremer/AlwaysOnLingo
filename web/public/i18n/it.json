@@ -51,9 +51,7 @@
     "settings.level": "Livello",
     "settings.summary": "{$target}, tradotto in {$helper}",
     "word_card.verified_title": "Questa parola è nel catalogo verificato",
-    "word_card.verified": "Catalogo",
     "word_card.generated_title": "Suggerita dal modello e non ancora verificata",
-    "word_card.generated": "Generata",
     "nav.interface_language": "Lingua dell’interfaccia",
     "theme.light": "Tema chiaro",
     "theme.dark": "Tema scuro",
@@ -101,6 +99,17 @@
     "look.input_label": "Descrivi un aspetto",
     "look.undo": "Annulla",
     "look.default": "Aspetto originale",
-    "look.done": "Fatto"
+    "look.done": "Fatto",
+    "reply.changes": "Modifiche alla lista:",
+    "chat.loading": " Apro la conversazione… ",
+    "chat.missing": "Questa conversazione non è stata trovata.",
+    "chat.start_new": " Inizia una nuova conversazione ",
+    "chat.load_failed": " Non è stato possibile aprire la conversazione. Ricarica la pagina per riprovare. ",
+    "reply.more_added": "e altre {$INTERPOLATION}",
+    "list.open": "La tua lista ({$INTERPOLATION})",
+    "list.title": "La tua lista",
+    "list.close": "Chiudi la lista",
+    "list.new": "Nuova",
+    "list.removed": "Appena tolte dalla lista"
   }
 }
