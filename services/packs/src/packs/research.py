@@ -40,7 +40,8 @@ MAX_ABOUT_CHARS = 200
 
 LAST_SEARCH = "\n\nThat was your last search. Stop now."
 NO_SEARCHES = "No searches left. Stop now."
-SEARCH_FAILED = "The search failed. Try another query, or stop."
+# A failure is almost never the query (a bad key, a used up plan, the service down), so one ends the search.
+SEARCH_FAILED = "The search is unavailable. Stop now."
 
 # Asked before each search; False means the daily quota is used up.
 type AllowSearch = Callable[[], Awaitable[bool]]
@@ -139,6 +140,7 @@ class Researcher:
                 results = await self._search.search(query)
             except SearchUnavailable as error:
                 logger.warning("Research search failed: %s", error)
+                searches_left = 0
                 return SEARCH_FAILED
             return _pages(results) + (LAST_SEARCH if searches_left == 0 else "")
 
