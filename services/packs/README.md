@@ -57,6 +57,8 @@ The cloud service calls models through OpenRouter (`openrouter-api-key` in Secre
 
 The web chat searches the web through Tavily (`tavily-api-key` in Secret Manager). The secret must exist before a deploy that names it; without research, delete it from the workflow.
 
+The cloud service traces to LangSmith (`langsmith-api-key` in Secret Manager, a Tracing Only key) in the project `alwaysonlingo-prod`, apart from local traces in `alwaysonlingo`. Each trace holds what the user wrote, so the privacy page says so. Without tracing, delete the secret from the workflow.
+
 By hand, as a fallback: once `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder (the workflow also sets `SUPABASE_URL` and the secrets `SUPABASE_SECRET_KEY=supabase-secret-key:latest`, `CHAT_DATABASE_URL=chat-database-url:latest` and `TAVILY_API_KEY=tavily-api-key:latest`):
 
 ```
@@ -133,6 +135,6 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
 | `TAVILY_API_KEY` | Tavily key for the web chat's web search (three results of basic depth, one credit per search). Empty: the chat answers without searching. Never commit it. |
-| `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the model call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
+| `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every model request (`/suggest`, `/look`, the chat and its research) becomes a trace: the request, the model call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
 | `LANGSMITH_PROJECT` | LangSmith project for the traces, default `alwaysonlingo`. |
 | `LANGSMITH_EVAL_API_KEY` | For evals only: a LangSmith Personal Access Token, since evals read and write datasets. Never set in the cloud service. |
