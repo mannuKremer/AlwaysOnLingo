@@ -11,7 +11,7 @@ from test_chat import BOSS, OFFICE, FakeChatModel, answer
 from test_suggest import CATALOG
 
 from packs.chat import ChatContext, load_conversation, run_turn
-from packs.conversations import open_chat_storage
+from packs.conversations import delete_conversation, open_chat_storage
 
 DATABASE_URL = os.environ.get("CHAT_TEST_DATABASE_URL", "")
 
@@ -53,10 +53,43 @@ async def test_the_conversations_table():
     try:
         created = await storage.conversations.create("user:test", "it", "he")
         assert await storage.conversations.get(created.id) == created
+        assert created.title is None and created.updated_at is not None
         await storage.conversations.touch(created.id)
         await storage.conversations.delete(created.id)
         assert await storage.conversations.get(created.id) is None
         # Not a uuid at all: simply not found, not a database error.
         assert await storage.conversations.get("not-a-uuid") is None
     finally:
+        await storage.close()
+
+
+async def test_titles_the_list_and_delete():
+    storage = await open_chat_storage(DATABASE_URL)
+    owner = "user:list-test"
+    try:
+        older = await storage.conversations.create(owner, "ru", "he")
+        newer = await storage.conversations.create(owner, "it", "en")
+        stranger = await storage.conversations.create("user:someone-else", "ru", "he")
+
+        # The model's title only fills an empty one; a rename replaces it.
+        await storage.conversations.set_title(older.id, "From the model", only_if_empty=True)
+        await storage.conversations.set_title(older.id, "Ignored", only_if_empty=True)
+        assert (await storage.conversations.get(older.id)).title == "From the model"
+        await storage.conversations.set_title(older.id, "Renamed")
+        assert (await storage.conversations.get(older.id)).title == "Renamed"
+
+        assert [c.id for c in await storage.conversations.list(owner)] == [newer.id, older.id]
+        await storage.conversations.touch(older.id)
+        assert [c.id for c in await storage.conversations.list(owner)] == [older.id, newer.id]
+
+        # Deleting a conversation removes its row and LangGraph's checkpoints.
+        await run_turn(storage.graph, newer.id, "a new job", context(FakeChatModel(answer(add=[OFFICE]))))
+        assert await load_conversation(storage.graph, newer.id)
+        await delete_conversation(storage, newer)
+        assert await load_conversation(storage.graph, newer.id) is None
+        assert [c.id for c in await storage.conversations.list(owner)] == [older.id]
+    finally:
+        for conversation in (older, newer, stranger):
+            await storage.graph.checkpointer.adelete_thread(conversation.id)
+            await storage.conversations.delete(conversation.id)
         await storage.close()

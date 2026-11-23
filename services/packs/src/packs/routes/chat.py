@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
@@ -10,16 +10,23 @@ from ..chat import ChatContext, ChatModel
 from ..config import Settings, get_settings
 from ..conversations import (
     ChatStorage,
+    Conversation,
     continue_conversation,
+    delete_conversation,
+    list_conversations,
     owned_conversation,
     read_conversation,
+    rename_conversation,
     start_conversation,
+    summary,
 )
 from ..deps import get_catalog, get_chat, get_chat_model, get_researcher
 from ..models import (
     ChatMessageRequest,
     ChatTurnResponse,
     ConversationResponse,
+    ConversationSummary,
+    RenameConversationRequest,
     StartConversationRequest,
 )
 from ..research import AllowSearch, Researcher
@@ -70,9 +77,10 @@ def context(
     )
 
 
-def response(conversation_id: str, result, model: ChatModel) -> ChatTurnResponse:
+def response(conversation: Conversation, result, model: ChatModel) -> ChatTurnResponse:
     return ChatTurnResponse(
-        conversation_id=conversation_id,
+        conversation_id=conversation.id,
+        title=conversation.title,
         message=result.message,
         words=result.words,
         added=result.added,
@@ -118,7 +126,7 @@ async def start(
     except Exception:
         await refund_quota(caller, store)
         raise
-    return response(conversation.id, result, model)
+    return response(conversation, result, model)
 
 
 @router.post("/{conversation_id}/messages", response_model=ChatTurnResponse)
@@ -138,7 +146,7 @@ async def send(
     conversation = await owned_conversation(chat, conversation_id, caller.id)
     await charge_quota(caller, store, settings.system_daily_limit)
     try:
-        result = await continue_conversation(
+        conversation, result = await continue_conversation(
             chat,
             conversation,
             request.text,
@@ -155,7 +163,14 @@ async def send(
     except Exception:
         await refund_quota(caller, store)
         raise
-    return response(conversation.id, result, model)
+    return response(conversation, result, model)
+
+
+@router.get("", response_model=list[ConversationSummary])
+async def list_mine(caller: CallerDep, chat: ChatDep) -> list[ConversationSummary]:
+    """The caller's conversations, the last one used first, at most 100. Not counted."""
+    signed_in(caller)
+    return await list_conversations(chat, caller.id)
 
 
 @router.get("/{conversation_id}", response_model=ConversationResponse)
@@ -163,3 +178,21 @@ async def read(conversation_id: str, caller: CallerDep, chat: ChatDep) -> Conver
     """The whole conversation, to draw it again after a reload. Not counted: no model is asked."""
     signed_in(caller)
     return await read_conversation(chat, await owned_conversation(chat, conversation_id, caller.id))
+
+
+@router.patch("/{conversation_id}", response_model=ConversationSummary)
+async def rename(
+    conversation_id: str, request: RenameConversationRequest, caller: CallerDep, chat: ChatDep
+) -> ConversationSummary:
+    """Renames the caller's conversation. The model never renames it afterwards. Not counted."""
+    signed_in(caller)
+    conversation = await owned_conversation(chat, conversation_id, caller.id)
+    return summary(await rename_conversation(chat, conversation, request.title))
+
+
+@router.delete("/{conversation_id}", status_code=204)
+async def delete(conversation_id: str, caller: CallerDep, chat: ChatDep) -> Response:
+    """Deletes the caller's conversation for good: its row and everything LangGraph saved for it."""
+    signed_in(caller)
+    await delete_conversation(chat, await owned_conversation(chat, conversation_id, caller.id))
+    return Response(status_code=204)

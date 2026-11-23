@@ -2,7 +2,7 @@
 -- Everything runs in one transaction and is rolled back at the end.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(18);
 
 select has_schema('chat');
 select has_table('chat', 'conversations', 'the conversations table exists');
@@ -39,6 +39,20 @@ select throws_ok(
 select throws_ok(
   $$ insert into chat.conversations (owner, target, helper) values ('user:a', 'it', 'it') $$,
   '23514', null, 'target and helper must differ'
+);
+
+-- Titles: none at first, at most 80 characters, and never empty.
+select has_column('chat', 'conversations', 'title', 'a conversation may have a title');
+select is(
+  (select title from chat.conversations where owner = 'user:a'), null, 'a new conversation has no title'
+);
+select throws_ok(
+  $$ update chat.conversations set title = repeat('x', 81) where owner = 'user:a' $$,
+  '23514', null, 'a title has at most 80 characters'
+);
+select throws_ok(
+  $$ update chat.conversations set title = '' where owner = 'user:a' $$,
+  '23514', null, 'a title is never empty'
 );
 
 select * from finish();

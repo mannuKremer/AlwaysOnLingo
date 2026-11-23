@@ -24,6 +24,7 @@ const office: SuggestedWord = {
 
 const response: ChatTurnResponse = {
   conversation_id: 'c-1',
+  title: 'A new job',
   message: 'Words for work',
   words: [office],
   added: ['офис'],
@@ -41,7 +42,8 @@ function setup(api: Api): ChatSession {
       provideHttpClient(),
       provideHttpClientTesting(),
       provideRouter([]),
-      { provide: PacksApi, useValue: api },
+      // The history column asks for the list after sign in and after every turn.
+      { provide: PacksApi, useValue: { conversations: () => of([]), ...api } },
       { provide: Auth, useValue: { session } },
     ],
   });
@@ -72,6 +74,7 @@ describe('ChatSession', () => {
       locale: 'en',
     });
     expect(chat.conversationId()).toBe('c-1');
+    expect(chat.title()).toBe('A new job');
     expect(chat.track()).toEqual({ target: 'ru', helper: 'he' });
     expect(chat.words()).toEqual([office]);
     expect(lastReply(chat)).toMatchObject({
@@ -100,6 +103,22 @@ describe('ChatSession', () => {
     expect(lastReply(chat).removed).toEqual(['офис']);
   });
 
+  it('refreshes the list of conversations after every turn', () => {
+    const conversations = vi.fn(() => of([]));
+    const chat = setup({
+      conversations,
+      startConversation: () => of(response),
+      sendMessage: () => of(response),
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const before = conversations.mock.calls.length; // once after sign in
+
+    chat.send('a new job');
+    chat.send('more');
+
+    expect(conversations.mock.calls.length - before).toBe(2);
+  });
+
   it('ignores an empty message and a message while one is pending', () => {
     const startConversation = vi.fn(() => NEVER);
     const chat = setup({ startConversation });
@@ -113,6 +132,7 @@ describe('ChatSession', () => {
   it('draws a saved conversation and takes its languages', () => {
     const saved: ConversationResponse = {
       id: 'c-9',
+      title: 'A cafe in Rome',
       target: 'it',
       helper: 'en',
       messages: [
@@ -127,6 +147,7 @@ describe('ChatSession', () => {
     chat.load('c-9');
 
     expect(chat.conversationId()).toBe('c-9');
+    expect(chat.title()).toBe('A cafe in Rome');
     expect(chat.messages().map((message) => message.role)).toEqual(['user', 'assistant']);
     expect(lastReply(chat)).toMatchObject({ status: 'done', added: ['caffè'] });
     expect(chat.words().map((word) => word.word)).toEqual(['caffè']);

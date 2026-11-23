@@ -88,7 +88,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * List Mine
+     * @description The caller's conversations, the last one used first, at most 100. Not counted.
+     */
+    get: operations['list_mine_conversations_get'];
     put?: never;
     /**
      * Start
@@ -135,10 +139,18 @@ export interface paths {
     get: operations['read_conversations__conversation_id__get'];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete
+     * @description Deletes the caller's conversation for good: its row and everything LangGraph saved for it.
+     */
+    delete: operations['delete_conversations__conversation_id__delete'];
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Rename
+     * @description Renames the caller's conversation. The model never renames it afterwards. Not counted.
+     */
+    patch: operations['rename_conversations__conversation_id__patch'];
     trace?: never;
   };
 }
@@ -171,6 +183,11 @@ export interface components {
        * @description The conversation, also the web address /conversations/<id>.
        */
       conversation_id: string;
+      /**
+       * Title
+       * @description The conversation's title; none until the model has named it.
+       */
+      title: string | null;
       /**
        * Message
        * @description The bot's short reply: what changed, or a question.
@@ -220,6 +237,8 @@ export interface components {
     ConversationResponse: {
       /** Id */
       id: string;
+      /** Title */
+      title: string | null;
       /** Target */
       target: string;
       /** Helper */
@@ -239,6 +258,29 @@ export interface components {
        * @description Words the user said they know.
        */
       known: string[];
+    };
+    /**
+     * ConversationSummary
+     * @description One row of the list of conversations.
+     */
+    ConversationSummary: {
+      /** Id */
+      id: string;
+      /**
+       * Title
+       * @description None until the model has named it; the page then shows the date.
+       */
+      title: string | null;
+      /** Target */
+      target: string;
+      /** Helper */
+      helper: string;
+      /**
+       * Updated At
+       * Format: date-time
+       * @description When the last turn happened; a rename does not move it.
+       */
+      updated_at: string;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -392,6 +434,11 @@ export interface components {
        * @default #e3e0f5
        */
       edge: string;
+    };
+    /** RenameConversationRequest */
+    RenameConversationRequest: {
+      /** Title */
+      title: string;
     };
     /** StartConversationRequest */
     StartConversationRequest: {
@@ -654,6 +701,38 @@ export interface operations {
       };
     };
   };
+  list_mine_conversations_get: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConversationSummary'][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
   start_conversations_post: {
     parameters: {
       query?: never;
@@ -749,6 +828,76 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ConversationResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  delete_conversations__conversation_id__delete: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        conversation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  rename_conversations__conversation_id__patch: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        conversation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RenameConversationRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConversationSummary'];
         };
       };
       /** @description Validation Error */

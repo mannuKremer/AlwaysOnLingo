@@ -1,0 +1,240 @@
+<div class="flex shrink-0 flex-col gap-2 p-3">
+  <button
+    type="button"
+    class="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface lift px-3.5 text-sm font-medium hover:border-edge"
+    (click)="newChat()"
+    data-testid="history-new-chat"
+  >
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      class="size-4"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+    <span i18n="@@nav.new_chat">New chat</span>
+  </button>
+  <label class="relative block">
+    <span class="sr-only" i18n="@@history.search_label">Search conversations</span>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.25"
+      stroke-linecap="round"
+    >
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4 4" />
+    </svg>
+    <input
+      type="search"
+      class="h-10 w-full rounded-xl border border-line bg-surface ps-9 pe-3 text-sm outline-none placeholder:text-muted focus:border-ink"
+      dir="auto"
+      i18n-placeholder="@@history.search_placeholder"
+      placeholder="Search"
+      [value]="history.query()"
+      (input)="history.query.set($any($event.target).value)"
+      data-testid="history-search"
+    />
+  </label>
+</div>
+
+<nav
+  class="relative min-h-0 flex-1 overflow-y-auto px-2 pb-4"
+  i18n-aria-label="@@history.title"
+  aria-label="Conversations"
+  data-testid="history"
+>
+  @for (group of history.groups(); track group.key) {
+    <section class="mt-3 first:mt-0" [attr.data-group]="group.key" data-testid="history-group">
+      <h3 class="px-3 pb-1 text-xs font-semibold text-muted" data-testid="history-group-title">
+        @switch (group.key) {
+          @case ('today') {
+            <ng-container i18n="@@history.today">Today</ng-container>
+          }
+          @case ('yesterday') {
+            <ng-container i18n="@@history.yesterday">Yesterday</ng-container>
+          }
+          @case ('week') {
+            <ng-container i18n="@@history.week">Previous 7 days</ng-container>
+          }
+          @default {
+            <ng-container i18n="@@history.older">Older</ng-container>
+          }
+        }
+      </h3>
+      <ul class="flex flex-col gap-0.5">
+        @for (item of group.items; track item.id) {
+          @let active = item.id === activeId();
+          <li
+            data-testid="history-row"
+            [attr.data-id]="item.id"
+            [attr.data-active]="active || null"
+          >
+            @if (editing() === item.id) {
+              <form class="px-1 py-1" (submit)="$event.preventDefault(); saveRename(item)">
+                <input
+                  #renameInput
+                  class="h-10 w-full rounded-xl border border-ink bg-surface px-3 text-sm outline-none"
+                  dir="auto"
+                  [attr.maxlength]="titleMax"
+                  i18n-aria-label="@@history.rename_label"
+                  aria-label="New title"
+                  [value]="draft()"
+                  (input)="draft.set($any($event.target).value)"
+                  (keydown)="onRenameKeydown($event)"
+                  (blur)="saveRename(item)"
+                  data-testid="history-rename-input"
+                />
+              </form>
+            } @else if (confirming() === item.id) {
+              <div
+                class="flex flex-col gap-2 rounded-xl border border-ember/50 bg-surface px-3 py-2.5"
+                role="alertdialog"
+                i18n-aria-label="@@history.delete_title"
+                aria-label="Delete this conversation?"
+                data-testid="history-confirm"
+              >
+                <p class="text-sm" i18n="@@history.delete_question">
+                  Delete this conversation and its list for good?
+                </p>
+                <div class="flex gap-2">
+                  <button
+                    type="button"
+                    class="rounded-lg bg-ink px-3 py-1 text-sm font-medium text-paper"
+                    (click)="confirmDelete(item)"
+                    data-testid="history-confirm-delete"
+                    i18n="@@history.delete"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-lg px-3 py-1 text-sm text-muted hover:bg-line"
+                    (click)="confirming.set(null)"
+                    data-testid="history-cancel-delete"
+                    i18n="@@history.cancel"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div
+                class="group flex items-center rounded-xl"
+                [class]="active ? 'bg-accent-soft' : 'hover:bg-line'"
+              >
+                <a
+                  [routerLink]="['/conversations', item.id]"
+                  class="min-w-0 flex-1 rounded-xl px-3 py-2"
+                  [attr.aria-current]="active ? 'page' : null"
+                  (click)="chosen.emit()"
+                  data-testid="history-open"
+                >
+                  <span
+                    class="block truncate text-sm"
+                    [class.font-semibold]="active"
+                    data-testid="history-title"
+                    ><bdi>{{ title(item) }}</bdi></span
+                  >
+                  <span class="block text-xs text-muted" data-testid="history-track"
+                    ><bdi dir="ltr">{{ item.target }} → {{ item.helper }}</bdi></span
+                  >
+                </a>
+                <button
+                  type="button"
+                  class="me-1 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+                  [class]="
+                    active
+                      ? ''
+                      : 'sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
+                  "
+                  [cdkMenuTriggerFor]="menu"
+                  [cdkMenuTriggerData]="{ $implicit: item }"
+                  i18n-aria-label="@@history.actions"
+                  aria-label="Conversation actions"
+                  data-testid="history-actions"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="currentColor">
+                    <circle cx="5" cy="12" r="1.8" />
+                    <circle cx="12" cy="12" r="1.8" />
+                    <circle cx="19" cy="12" r="1.8" />
+                  </svg>
+                </button>
+              </div>
+            }
+            @if (failed() === item.id) {
+              <p class="px-3 pt-1 text-xs text-ember" role="alert" i18n="@@history.failed">
+                That did not work. Try again.
+              </p>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    @switch (history.loadState()) {
+      @case ('loading') {
+        <p class="px-3 py-2 text-sm text-muted" role="status" i18n="@@history.loading">
+          Loading conversations…
+        </p>
+      }
+      @case ('failed') {
+        <p class="px-3 py-2 text-sm text-muted" role="alert" i18n="@@history.load_failed">
+          The conversations could not be loaded.
+        </p>
+      }
+      @default {
+        @if (history.query().trim()) {
+          <p
+            class="px-3 py-2 text-sm text-muted"
+            data-testid="history-no-match"
+            i18n="@@history.no_match"
+          >
+            No conversation matches.
+          </p>
+        } @else {
+          <p
+            class="px-3 py-2 text-sm text-muted"
+            data-testid="history-empty"
+            i18n="@@history.empty"
+          >
+            Your conversations will appear here.
+          </p>
+        }
+      }
+    }
+  }
+</nav>
+
+<ng-template #menu let-item>
+  <div
+    cdkMenu
+    class="mt-1 min-w-40 rounded-2xl border border-line bg-surface p-1.5 shadow-xl shadow-accent/10"
+  >
+    <button
+      cdkMenuItem
+      (cdkMenuItemTriggered)="startRename(item)"
+      class="flex w-full rounded-xl px-3 py-2 text-start text-sm hover:bg-accent-soft focus:bg-accent-soft focus:outline-none"
+      data-testid="history-rename"
+      i18n="@@history.rename"
+    >
+      Rename
+    </button>
+    <button
+      cdkMenuItem
+      (cdkMenuItemTriggered)="askDelete(item)"
+      class="flex w-full rounded-xl px-3 py-2 text-start text-sm text-ember hover:bg-accent-soft focus:bg-accent-soft focus:outline-none"
+      data-testid="history-delete"
+      i18n="@@history.delete"
+    >
+      Delete
+    </button>
+  </div>
+</ng-template>

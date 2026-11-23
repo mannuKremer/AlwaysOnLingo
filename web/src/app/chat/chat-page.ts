@@ -12,20 +12,31 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Badger } from '../badger/badger';
-import { AssistantReply } from './assistant-reply';
 import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
+import { AssistantReply } from './assistant-reply';
+import { ConversationList } from './conversation-list';
 import { pickExamples } from './examples';
+import { HistoryStore, conversationTitle } from './history-store';
 import { SettingsBar } from './settings-bar';
 import { WordList } from './word-list';
 
+/**
+ * The chat screen: the conversation and its list of words side by side, equally wide, each scrolling on
+ * its own; on a phone, two tabs. Past conversations are in a column on the start side of a wide screen,
+ * and in a drawer on a phone.
+ */
 @Component({
   selector: 'app-chat-page',
-  imports: [AssistantReply, Badger, SettingsBar, WordList],
-  host: { class: 'flex h-full min-h-0', '(document:keydown.escape)': 'listOpen.set(false)' },
+  imports: [AssistantReply, Badger, ConversationList, SettingsBar, WordList],
+  host: {
+    class: 'flex h-full min-h-0',
+    '(document:keydown.escape)': 'history.drawerOpen.set(false)',
+  },
   templateUrl: './chat-page.html',
 })
 export class ChatPage {
   protected readonly session = inject(ChatSession);
+  protected readonly history = inject(HistoryStore);
   private readonly router = inject(Router);
   /** The conversation in the address, /conversations/:id (bound by the router); none on / for a new chat. */
   readonly id = input<string>();
@@ -33,9 +44,27 @@ export class ChatPage {
   protected readonly canSend = computed(
     () => this.draft().trim().length >= MIN_MESSAGE_LENGTH && !this.session.busy(),
   );
-  /** The list lives in a side panel on wide screens, and in a drawer opened by a button on a phone. */
   protected readonly hasList = computed(() => this.session.words().length > 0);
-  protected readonly listOpen = signal(false);
+  /** On a phone only one pane fits: the conversation or the list. */
+  protected readonly tab = signal<'chat' | 'list'>('chat');
+  /** Words the latest reply added, counted on the List tab while the conversation is shown. */
+  protected readonly newWords = computed(() => {
+    const added = this.session.lastAdded().length;
+    // On the first turn everything is new, as in the list: no count then.
+    return added < this.session.words().length ? added : 0;
+  });
+  /** The open conversation's title: as the list knows it (a rename shows at once), else as it came. */
+  protected readonly pageTitle = computed(() => {
+    const id = this.session.conversationId();
+    if (!id) {
+      return null;
+    }
+    const item = this.history.items().find((conversation) => conversation.id === id);
+    return conversationTitle({
+      title: item?.title ?? this.session.title(),
+      updated_at: item?.updated_at ?? new Date().toISOString(),
+    });
+  });
   /** Three of the pool, new on every visit. */
   protected readonly examples = pickExamples(3);
 
@@ -46,6 +75,7 @@ export class ChatPage {
     effect(() => {
       const id = this.id();
       untracked(() => {
+        this.tab.set('chat');
         if (id) {
           this.session.load(id);
         } else if (this.session.conversationId()) {
@@ -54,9 +84,10 @@ export class ChatPage {
       });
     });
 
-    // Keep the newest message in view.
+    // Keep the newest message of the open conversation in view.
     afterRenderEffect(() => {
       this.session.messages();
+      this.tab();
       const element = this.scroller()?.nativeElement;
       element?.scrollTo({ top: element.scrollHeight, behavior: 'smooth' });
     });
