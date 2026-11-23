@@ -28,7 +28,7 @@ insert into auth.identities (
 
 insert into public.invites (email, note)
 values ('tester@alwaysonlingo.test', 'local test user')
-on conflict (email) do nothxing;
+on conflict (email) do nothing;
 
 -- The packs service's own database role (migration 20261121120000_chat), with a local only password.
 -- In the cloud the password is set by hand and lives only in Secret Manager.
