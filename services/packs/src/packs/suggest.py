@@ -26,7 +26,7 @@ async def run_suggest(request: SuggestRequest, catalog: Catalog, suggester: Sugg
         request.locale,
     )
     try:
-        candidates = await suggester.suggest(prompt)
+        candidates = (await suggester.answer(prompt)).words
     except Exception as error:
         raise ModelUnavailable(suggester.model_name, error) from error
 

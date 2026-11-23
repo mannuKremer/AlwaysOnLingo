@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from .scripts import most_common_script
+
 
 def normalize(text: str) -> str:
     """Folds case and strips marks (accents, Hebrew vowel points, stress marks) for matching."""
@@ -37,6 +39,7 @@ class Catalog:
         self.version = version
         self.languages = languages  # code -> English name
         self.concepts = concepts
+        self._scripts: dict[str, str | None] = {}
         # Every concept with this form, in rank order: one word can be several concepts
         # (several meanings, or the same word in two lists with different languages).
         self._index: dict[tuple[str, str], list[Concept]] = {}
@@ -68,6 +71,15 @@ class Catalog:
 
     def language_name(self, code: str) -> str:
         return self.languages.get(code, code)
+
+    def script(self, code: str) -> str | None:
+        """The alphabet a language is written in, learned from its forms in the catalog ("CYRILLIC" for
+        Russian). None for a language with no forms: then nothing is checked."""
+        if code not in self._scripts:
+            self._scripts[code] = most_common_script(
+                c.forms[code].text for c in self.concepts if code in c.forms
+            )
+        return self._scripts[code]
 
 
 class CatalogSource:

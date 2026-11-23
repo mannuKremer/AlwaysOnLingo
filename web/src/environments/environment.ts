@@ -10,4 +10,6 @@ export const environment = {
   googleSignIn: true,
   /** A password form for the local test user. Never in production: there only Google counts. */
   devSignIn: false,
+  /** Hints for the developer (ports, settings) in error messages. */
+  development: false,
 };

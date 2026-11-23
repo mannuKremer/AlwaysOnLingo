@@ -31,10 +31,15 @@ class Settings(BaseSettings):
     # Sign in methods whose email is trusted for the invite list. Production: Google only. Locally a test
     # user may sign in with a password: SIGN_IN_PROVIDERS=["google","email"].
     sign_in_providers: list[str] = ["google"]
+    # The web chat's conversations (chat.py, conversations.py): a Postgres connection string for the role
+    # packs_chat. Empty: conversations are kept in memory only, and forgotten when the service stops.
+    chat_database_url: str = ""
     # Requests a day. Every limit lives here; the database only applies them.
     user_daily_limit: int = 50
     app_daily_limit: int = 100
     system_daily_limit: int = 500
+    # Tavily web search, for the chat's research step (search.py). Empty: the chat answers without searching.
+    tavily_api_key: str = ""
     # LangSmith tracing; empty key means tracing is off. A tracing only (write only) key is enough.
     langsmith_api_key: str = ""
     langsmith_project: str = "alwaysonlingo"

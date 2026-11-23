@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# SQL drafts saved by the local Studio editor
+snippets/

@@ -21,7 +21,7 @@ Nothing is stored yet. Saving packs, jobs for long requests, tracing with LangSm
 
 `GET /me` runs the same checks without the quota and answers who the caller is. The web app asks it right after sign in, so someone who is not invited sees it at once instead of after a first message.
 
-To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, set `SIGN_IN_PROVIDERS=["google","email"]`, and sign in as the local test user from `supabase/seed.sql` (created and invited by `supabase db reset`): in the web app's development form, or with a password sign in to `/auth/v1/token?grant_type=password` for a raw token.
+To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, set `SIGN_IN_PROVIDERS=["google","email"]`, for the web chat's memory `CHAT_DATABASE_URL=postgresql://packs_chat:local-chat-password@127.0.0.1:54322/postgres`, and sign in as the local test user from `supabase/seed.sql` (created and invited by `supabase db reset`): in the web app's development form, or with a password sign in to `/auth/v1/token?grant_type=password` for a raw token.
 
 ## Run locally
 
@@ -55,7 +55,9 @@ Behind the site, Firebase Hosting forwards `/api/...` with the prefix, so every 
 
 The cloud service calls models through OpenRouter (`openrouter-api-key` in Secret Manager, `LLM_MODEL=@preset/lingo`); the preset lives in the OpenRouter account that owns the key. Gemini stays configured as the fallback: deleting the OpenRouter secret from the workflow and deploying again switches back to it.
 
-By hand, as a fallback: once `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder (the workflow also sets `SUPABASE_URL` and the secret `SUPABASE_SECRET_KEY=supabase-secret-key:latest`):
+The web chat searches the web through Tavily (`tavily-api-key` in Secret Manager). The secret must exist before a deploy that names it; without research, delete it from the workflow.
+
+By hand, as a fallback: once `gcloud auth login`, `gcloud config set project alwaysonlingo`, `gcloud config set run/region europe-west1`. Then, from this folder (the workflow also sets `SUPABASE_URL` and the secrets `SUPABASE_SECRET_KEY=supabase-secret-key:latest`, `CHAT_DATABASE_URL=chat-database-url:latest` and `TAVILY_API_KEY=tavily-api-key:latest`):
 
 ```
 gcloud run deploy packs \
@@ -126,9 +128,11 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `PACKS_API_KEY` | Shared secret the iPhone app sends in `X-API-Key`. In the cloud, from Secret Manager; locally `local-dev`, the key the Dev app (Debug build) sends. Empty with no `SUPABASE_URL` disables every check, for local development only. |
 | `SUPABASE_URL` | Supabase project, for signed in users and the quota. Empty: only the API key, no quota. |
 | `SUPABASE_SECRET_KEY` | Supabase secret key (`sb_secret_...`): reads the invite list and counts usage. Never commit it. |
+| `CHAT_DATABASE_URL` | Postgres connection string for the role `packs_chat` (schema `chat`): where the web chat keeps conversations. Empty: kept in memory. In the cloud, the session pooler address; never commit it. |
 | `SIGN_IN_PROVIDERS` | Sign in methods whose email counts for the invite list, as JSON. Default `["google"]`; add `"email"` only locally. |
 | `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |
+| `TAVILY_API_KEY` | Tavily key for the web chat's web search (three results of basic depth, one credit per search). Empty: the chat answers without searching. Never commit it. |
 | `LANGSMITH_API_KEY` | LangSmith key (type Tracing Only). When set, every `/suggest` request becomes a trace: the request, the model call with tokens and latency, and the catalog matching. Empty turns tracing off; tests always run with it off. |
 | `LANGSMITH_PROJECT` | LangSmith project for the traces, default `alwaysonlingo`. |
 | `LANGSMITH_EVAL_API_KEY` | For evals only: a LangSmith Personal Access Token, since evals read and write datasets. Never set in the cloud service. |

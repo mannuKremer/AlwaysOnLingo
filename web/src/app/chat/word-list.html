@@ -1,0 +1,99 @@
+<header class="shrink-0 border-b border-line px-5 pt-4 pb-3">
+  <h2 class="text-lg font-bold tracking-tight" i18n="@@list.title">Your list</h2>
+  <!-- The legend: what the colored dots of the rows mean. -->
+  <div class="mt-1 flex flex-col gap-0.5 text-sm text-muted" data-testid="reply-words-summary">
+    <p class="flex items-center gap-2">
+      <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-mint"></span>
+      <span i18n="@@list.from_catalog">{{ fromCatalog() }} from the catalog, checked</span>
+    </p>
+    <p class="flex items-center gap-2">
+      <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-ember"></span>
+      <span i18n="@@list.generated"
+        >{{ words().length - fromCatalog() }} suggested by the model, not checked yet</span
+      >
+    </p>
+  </div>
+</header>
+
+<!-- relative: the hidden screen reader labels (sr-only, absolute) stay inside this scrolling box;
+     without it they hang below the page and make the whole page scroll. -->
+<ul class="relative min-h-0 flex-1 overflow-y-auto px-2 py-2" data-testid="reply-words">
+  @for (word of words(); track word.word) {
+    @let fresh = isNew().has(word.word);
+    <li
+      class="flex items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors"
+      [class.bg-accent-soft]="fresh"
+      [attr.data-new]="fresh || null"
+    >
+      @if (word.verified) {
+        <span
+          class="mt-2 size-2 shrink-0 rounded-full bg-mint"
+          i18n-title="@@word_card.verified_title"
+          title="This word is in the reviewed catalog"
+        ></span>
+      } @else {
+        <span
+          class="mt-2 size-2 shrink-0 rounded-full bg-ember"
+          i18n-title="@@word_card.generated_title"
+          title="Suggested by the model and not reviewed yet"
+        ></span>
+      }
+      <div class="min-w-0 flex-1">
+        <p class="flex flex-wrap items-baseline gap-x-2">
+          <span
+            class="text-lg leading-snug font-semibold break-words"
+            [attr.lang]="track().target"
+            [attr.dir]="targetDirection()"
+            data-testid="word"
+            >{{ word.word }}</span
+          >
+          @if (word.transliteration) {
+            <span class="text-xs text-muted" dir="ltr">{{ word.transliteration }}</span>
+          }
+        </p>
+        <!-- An inline span, so a right to left translation keeps the row's alignment. -->
+        <p class="text-accent">
+          <span
+            [attr.lang]="track().helper"
+            [attr.dir]="helperDirection()"
+            data-testid="translation"
+            >{{ word.translation }}</span
+          >
+        </p>
+        <p class="mt-0.5 line-clamp-2 text-xs text-muted" dir="auto">{{ word.reason }}</p>
+      </div>
+      <div class="flex shrink-0 flex-col items-end gap-1.5 pt-1.5">
+        <span class="flex items-end gap-0.5" [attr.title]="word.level | levelLabel">
+          <span class="sr-only">{{ word.level | levelLabel }}</span>
+          @for (step of steps; track step) {
+            <span
+              aria-hidden="true"
+              class="w-1 rounded-full"
+              [style.height.px]="3 + step * 3"
+              [class.bg-accent]="step <= word.level"
+              [class.bg-line]="step > word.level"
+            ></span>
+          }
+        </span>
+        @if (fresh) {
+          <span class="text-[0.7rem] font-semibold text-accent" i18n="@@list.new">New</span>
+        }
+      </div>
+    </li>
+  }
+  @if (removed().length) {
+    <li class="px-3 pt-4 pb-2">
+      <p class="text-xs font-medium text-muted" i18n="@@list.removed">Left the list just now</p>
+      <p class="mt-1.5 flex flex-wrap gap-1.5">
+        @for (word of removed(); track word) {
+          <span
+            class="rounded-full border border-line px-2.5 py-0.5 text-sm text-muted line-through"
+            [attr.dir]="targetDirection()"
+            data-testid="left-word"
+            >{{ word }}</span
+          >
+        }
+      </p>
+    </li>
+  }
+</ul>

@@ -9,4 +9,6 @@ export const environment = {
   googleSignIn: false,
   /** The local test user from supabase/seed.sql signs in with a password. */
   devSignIn: true,
+  /** Hints for the developer (ports, settings) in error messages. */
+  development: true,
 };

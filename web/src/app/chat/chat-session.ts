@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Subscription, TimeoutError, timeout } from 'rxjs';
+import { Router } from '@angular/router';
+import { Observable, Subscription, TimeoutError, timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
-import { SuggestResponse } from '../api/types';
+import { ChatTurnResponse, ConversationResponse, SuggestedWord } from '../api/types';
 import { config } from '../config';
 import { Auth } from '../core/auth';
 import { Track } from '../core/catalog';
@@ -21,9 +22,11 @@ export interface AssistantMessage {
   id: number;
   role: 'assistant';
   status: 'pending' | 'done' | 'stopped' | 'error';
-  /** The track the words were asked in, so a later settings change does not relabel them. */
-  track: Track;
-  result?: SuggestResponse;
+  /** The bot's short reply: what changed, or a question. */
+  text?: string;
+  /** Words this reply added to the list, and words it took out. */
+  added?: string[];
+  removed?: string[];
   problem?: ReplyProblem;
   /** When the daily quota renews, for a 'quota' problem. */
   resetsAt?: Date;
@@ -31,24 +34,48 @@ export interface AssistantMessage {
 
 export type ChatMessage = UserMessage | AssistantMessage;
 
-export const MIN_MESSAGE_LENGTH = 3;
+/** Loading a saved conversation at /conversations/:id. */
+export type LoadState = 'idle' | 'loading' | 'missing' | 'failed';
+
+export const MIN_MESSAGE_LENGTH = 1;
 
 /**
- * The current conversation. For now every message is one request to POST /suggest;
- * the next step replaces it with a chat endpoint that streams events and remembers the conversation.
+ * The conversation on screen. The service keeps it (POST /conversations, then /conversations/:id/messages)
+ * and returns the whole list of words after every turn; this class only mirrors it for the page.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatSession {
   private readonly api = inject(PacksApi);
   private readonly settingsStore = inject(SettingsStore);
+  private readonly router = inject(Router);
   private request?: Subscription;
   private nextId = 1;
   private userId?: string;
 
   readonly messages = signal<ChatMessage[]>([]);
+  /** Set by the first answer, or by loading /conversations/:id. */
+  readonly conversationId = signal<string | null>(null);
+  /** The conversation's languages, fixed by its first message. */
+  readonly track = signal<Track | null>(null);
+  /** The current list of words, as the service returned it last. */
+  readonly words = signal<SuggestedWord[]>([]);
+  readonly loadState = signal<LoadState>('idle');
+
   readonly busy = computed(() =>
     this.messages().some((message) => message.role === 'assistant' && message.status === 'pending'),
   );
+  readonly fromCatalog = computed(() => this.words().filter((word) => word.verified).length);
+  /** What the latest reply changed, to mark it in the list. */
+  private readonly latestReply = computed(() =>
+    this.messages()
+      .filter(
+        (message): message is AssistantMessage =>
+          message.role === 'assistant' && message.status === 'done',
+      )
+      .at(-1),
+  );
+  readonly lastAdded = computed(() => this.latestReply()?.added ?? []);
+  readonly lastRemoved = computed(() => this.latestReply()?.removed ?? []);
 
   constructor() {
     // A conversation belongs to one user: any sign out or switch of account clears it,
@@ -59,6 +86,19 @@ export class ChatSession {
       if (userId !== this.userId) {
         this.userId = userId;
         untracked(() => this.reset());
+      }
+    });
+
+    // The languages belong to the conversation: picking others in the settings starts a new one.
+    // The level may change between messages.
+    effect(() => {
+      const { target, helper } = this.settingsStore.settings();
+      const track = untracked(this.track);
+      if (track && (track.target !== target || track.helper !== helper)) {
+        untracked(() => {
+          this.reset();
+          this.router.navigateByUrl('/');
+        });
       }
     });
   }
@@ -74,29 +114,58 @@ export class ChatSession {
     this.messages.update((messages) => [
       ...messages,
       { id: this.nextId, role: 'user', text: clean },
-      { id: replyId, role: 'assistant', status: 'pending', track: { target, helper } },
+      { id: replyId, role: 'assistant', status: 'pending' },
     ]);
     this.nextId += 2;
 
-    this.request = this.api
-      .suggest({
-        text: clean,
-        target,
-        helper,
-        level,
-        count: config.wordsPerRequest,
-        locale: currentLocale(),
-      })
-      .pipe(timeout(config.requestTimeoutMs))
-      .subscribe({
-        next: (result) => this.finish(replyId, { status: 'done', result }),
-        error: (error: unknown) =>
-          this.finish(replyId, { status: 'error', ...describeProblem(error) }),
-      });
+    const id = this.conversationId();
+    const message = { text: clean, level, locale: currentLocale() };
+    const turn: Observable<ChatTurnResponse> = id
+      ? this.api.sendMessage(id, message)
+      : this.api.startConversation({ ...message, target, helper });
+
+    this.request = turn.pipe(timeout(config.requestTimeoutMs)).subscribe({
+      next: (result) => {
+        this.words.set(result.words);
+        this.finish(replyId, {
+          status: 'done',
+          text: result.message,
+          added: result.added,
+          removed: result.removed,
+        });
+        if (!id) {
+          // The first answer names the conversation: from now on it lives at /conversations/:id.
+          this.conversationId.set(result.conversation_id);
+          this.track.set({ target, helper });
+          this.router.navigate(['/conversations', result.conversation_id]);
+        }
+      },
+      error: (error: unknown) =>
+        this.finish(replyId, { status: 'error', ...describeProblem(error) }),
+    });
     return true;
   }
 
-  /** Cancels the request in flight; the browser drops the HTTP call. */
+  /** Draws a saved conversation, at /conversations/:id after a reload or from a link. */
+  load(id: string): void {
+    if (id === this.conversationId()) {
+      return;
+    }
+    this.reset();
+    this.loadState.set('loading');
+    this.request = this.api
+      .conversation(id)
+      .pipe(timeout(config.requestTimeoutMs))
+      .subscribe({
+        next: (conversation) => this.show(conversation),
+        error: (error: unknown) =>
+          this.loadState.set(
+            error instanceof HttpErrorResponse && error.status === 404 ? 'missing' : 'failed',
+          ),
+      });
+  }
+
+  /** Cancels the request in flight; the browser drops the HTTP call (the service may still finish). */
   stop(): void {
     this.request?.unsubscribe();
     this.messages.update((messages) =>
@@ -111,6 +180,34 @@ export class ChatSession {
   reset(): void {
     this.stop();
     this.messages.set([]);
+    this.conversationId.set(null);
+    this.track.set(null);
+    this.words.set([]);
+    this.loadState.set('idle');
+  }
+
+  private show(conversation: ConversationResponse): void {
+    const track = { target: conversation.target, helper: conversation.helper };
+    // Track first, so the settings effect sees a match and keeps the conversation.
+    this.track.set(track);
+    this.settingsStore.update(track);
+    this.conversationId.set(conversation.id);
+    this.words.set(conversation.words);
+    this.messages.set(
+      conversation.messages.map((message) =>
+        message.role === 'user'
+          ? { id: this.nextId++, role: 'user', text: message.text }
+          : {
+              id: this.nextId++,
+              role: 'assistant',
+              status: 'done',
+              text: message.text,
+              added: message.added,
+              removed: message.removed,
+            },
+      ),
+    );
+    this.loadState.set('idle');
   }
 
   private finish(id: number, patch: Partial<AssistantMessage>): void {

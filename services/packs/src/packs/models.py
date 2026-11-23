@@ -63,6 +63,79 @@ class ModelAnswer(BaseModel):
     words: list[ModelWord]
 
 
+# --- Chat: a conversation that refines one list of words ---
+
+
+class ModelChatAnswer(BaseModel):
+    """One turn of the chat as the language model returns it: only what changes, never the whole list,
+    so words the user did not ask about cannot change by accident."""
+
+    message: str = Field(
+        description="One or two short sentences to the user, in the interface language: what changed, "
+        "or one short question when the request is too vague to act on."
+    )
+    remove: list[str] = Field(
+        description="Words of the current list to take out, exactly as written in the list."
+    )
+    add: list[ModelWord] = Field(description="New words for the list.")
+    known: list[str] = Field(
+        description="Words the user said in this message that they already know, in the target language."
+    )
+
+
+class ResearchNotes(BaseModel):
+    """What the chat's web research found, as the language model returns it (research.py). A list of
+    single words, so nothing longer than a short expression can be copied from a page."""
+
+    about: str = Field(
+        description="One short sentence in English: what the work or topic is. Never a quote from it."
+    )
+    source: str = Field(description="The address of the page the words come from, or empty.")
+    words: list[str] = Field(
+        description="Up to 40 content words or short expressions (at most three words each) that appear "
+        "in the pages and fit the request, each one alone, in the language it appears in. Never a line, a "
+        "sentence or a part of one. Empty when the pages do not hold what was asked."
+    )
+
+
+class ChatMessageRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000, description="The user's message, in any language.")
+    level: Level | None = Field(default=None, description="Level for new words; may change between turns.")
+    locale: str = Field(
+        default="en", min_length=2, max_length=5, description="Interface language, for the bot's replies."
+    )
+
+
+class StartConversationRequest(ChatMessageRequest):
+    target: str = Field(min_length=2, max_length=3, description="Language being learned; fixed for good.")
+    helper: str = Field(min_length=2, max_length=3, description="Language already known; fixed for good.")
+
+
+class ChatTurnResponse(BaseModel):
+    conversation_id: str = Field(description="The conversation, also the web address /conversations/<id>.")
+    message: str = Field(description="The bot's short reply: what changed, or a question.")
+    words: list[SuggestedWord] = Field(description="The whole list after this turn.")
+    added: list[str] = Field(description="Words that joined the list in this turn.")
+    removed: list[str] = Field(description="Words that left the list in this turn.")
+    model: str
+
+
+class ConversationMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+    added: list[str] = Field(default=[], description="For a reply: words it added.")
+    removed: list[str] = Field(default=[], description="For a reply: words it removed.")
+
+
+class ConversationResponse(BaseModel):
+    id: str
+    target: str
+    helper: str
+    messages: list[ConversationMessage] = Field(description="Oldest first.")
+    words: list[SuggestedWord] = Field(description="The current list.")
+    known: list[str] = Field(description="Words the user said they know.")
+
+
 # --- Look: how the web app looks, designed by the model from what the user writes ---
 
 HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$", description="A color as #RRGGBB.")]

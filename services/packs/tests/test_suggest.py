@@ -8,7 +8,7 @@ from packs.config import Settings, get_settings
 from packs.deps import get_catalog, get_suggester
 from packs.errors import ModelUnavailable
 from packs.main import app
-from packs.models import ModelWord, SuggestRequest
+from packs.models import ModelAnswer, ModelWord, SuggestRequest
 from packs.suggest import match_catalog, run_suggest
 from packs.suggester import build_prompt
 
@@ -51,9 +51,9 @@ class FakeSuggester:
         self.words = words
         self.prompts: list[str] = []
 
-    async def suggest(self, prompt: str) -> list[ModelWord]:
+    async def answer(self, prompt: str) -> ModelAnswer:
         self.prompts.append(prompt)
-        return self.words
+        return ModelAnswer(words=self.words)
 
 
 def word(word: str, translation: str, english: str, level: int = 2) -> ModelWord:
@@ -199,9 +199,9 @@ async def test_run_suggest_passes_the_locale_to_the_prompt():
     class Recording:
         model_name = "recording"
 
-        async def suggest(self, prompt: str) -> list[ModelWord]:
+        async def answer(self, prompt: str) -> ModelAnswer:
             prompts.append(prompt)
-            return []
+            return ModelAnswer(words=[])
 
     request = SuggestRequest(text="a cafe in Rome", target="it", helper="he", locale="ru")
     await run_suggest(request, CATALOG, Recording())
@@ -211,7 +211,7 @@ async def test_run_suggest_passes_the_locale_to_the_prompt():
 class FailingSuggester:
     model_name = "busy-model"
 
-    async def suggest(self, prompt: str) -> list[ModelWord]:
+    async def answer(self, prompt: str) -> ModelAnswer:
         raise RuntimeError("503 UNAVAILABLE")
 
 
