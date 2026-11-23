@@ -134,6 +134,13 @@ html {
 [dir='rtl'] .drawer {
   --drawer-side: -1;
 }
+/* A drawer on the start side (the conversations) slides in from the other edge. */
+.drawer-start {
+  --drawer-side: -1;
+}
+[dir='rtl'] .drawer-start {
+  --drawer-side: 1;
+}
 @keyframes rise {
   from {
     opacity: 0;

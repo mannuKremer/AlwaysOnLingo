@@ -51,8 +51,11 @@ def answer(
     add: list[ModelWord] | None = None,
     remove: list[str] | None = None,
     known: list[str] | None = None,
+    title: str | None = None,
 ) -> ModelChatAnswer:
-    return ModelChatAnswer(message=message, add=add or [], remove=remove or [], known=known or [])
+    return ModelChatAnswer(
+        message=message, add=add or [], remove=remove or [], known=known or [], title=title
+    )
 
 
 OFFICE = word("офис", "משרד", "office")  # in the catalog
@@ -61,11 +64,18 @@ BOSS = word("начальник", "בוס", "boss")  # not in the catalog: gener
 MEETING = word("встреча", "פגישה", "meeting")  # not in the catalog
 
 
-def setup(*answers: ModelChatAnswer | Exception, researcher=None, saver=None):
+def setup(*answers: ModelChatAnswer | Exception, researcher=None, saver=None, needs_title=False):
     model = FakeChatModel(*answers)
     graph = build_chat_graph(saver or InMemorySaver())
     context = ChatContext(
-        target="ru", helper="he", level=None, locale="en", catalog=CATALOG, model=model, researcher=researcher
+        target="ru",
+        helper="he",
+        level=None,
+        locale="en",
+        catalog=CATALOG,
+        model=model,
+        researcher=researcher,
+        needs_title=needs_title,
     )
     return graph, context, model
 
@@ -232,3 +242,31 @@ async def test_a_reply_in_another_alphabet_twice_is_unavailable():
     )
     with pytest.raises(ModelUnavailable):
         await run_turn(graph, "c1", "hello", context)
+
+
+async def test_the_title_is_asked_for_only_while_there_is_none():
+    graph, context, model = setup(answer(title="A new job"), needs_title=True)
+    result = await run_turn(graph, "c1", "a new job", context)
+    assert result.title == "A new job"
+    assert "a short title for the whole conversation" in model.prompts[0]
+
+    graph, context, model = setup(answer(title="Ignored"), needs_title=False)
+    result = await run_turn(graph, "c1", "a new job", context)
+    assert result.title is None  # not asked for: whatever the model says is not a title
+    assert "title: always null" in model.prompts[0]
+
+
+@pytest.mark.parametrize(
+    ("given", "kept"),
+    [
+        ('  "Moving   to Berlin."  ', "Moving to Berlin"),
+        ("", None),
+        ("Ր Եր", None),  # another alphabet: dropped, the next turn names it instead
+        ("Переезд в Берлин", "Переезд в Берлин"),  # the target's alphabet is allowed, like in a message
+        ("word " * 30, ("word " * 16).strip()),  # capped at a word boundary
+    ],
+)
+async def test_the_title_is_tidied_and_checked(given, kept):
+    graph, context, _ = setup(answer(title=given), needs_title=True)
+    result = await run_turn(graph, "c1", "a new job", context)
+    assert result.title == kept

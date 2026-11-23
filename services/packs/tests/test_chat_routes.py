@@ -79,6 +79,7 @@ def test_a_reload_gets_the_whole_conversation_without_counting(chat):
     assert page.status_code == 200
     assert page.json() == {
         "id": conversation_id,
+        "title": None,
         "target": "ru",
         "helper": "he",
         "messages": [
@@ -161,3 +162,116 @@ def test_a_used_up_quota_stops_the_search_but_not_the_turn(chat):
     assert response.json()["message"] == "Words for the song's world"
     assert researcher.made == 0
     assert store.used == MANNU.daily_limit
+
+
+# --- The list of conversations: titles, rename, delete ---
+
+
+def send(client: TestClient, conversation_id: str, text: str = "more"):
+    return client.post(f"/conversations/{conversation_id}/messages", json={"text": text})
+
+
+def test_the_first_answer_names_the_conversation_and_a_later_one_never_renames_it(chat):
+    client, as_, _, _ = chat
+    model = as_(MANNU, answer("Words for work", add=[OFFICE], title="A new job"))
+    first = start(client)
+    assert first.json()["title"] == "A new job"
+    assert "a short title for the whole conversation" in model.prompts[0]
+
+    model = as_(MANNU, answer(add=[BOSS], title="Something else"))
+    second = send(client, first.json()["conversation_id"])
+    assert second.json()["title"] == "A new job"
+    assert "title: always null" in model.prompts[0]  # not even asked
+
+
+def test_a_greeting_leaves_the_title_for_the_next_turn(chat):
+    client, as_, _, _ = chat
+    as_(MANNU, answer("What would you like to learn?"))
+    first = start(client, "hello")
+    assert first.json()["title"] is None
+
+    model = as_(MANNU, answer(add=[OFFICE], title="A new job"))
+    second = send(client, first.json()["conversation_id"], "a new job")
+    assert "a short title for the whole conversation" in model.prompts[0]
+    assert second.json()["title"] == "A new job"
+    assert client.get(f"/conversations/{first.json()['conversation_id']}").json()["title"] == "A new job"
+
+
+def test_the_list_is_mine_newest_first_and_free(chat):
+    client, as_, store, _ = chat
+    as_(MANNU, answer(title="Work"), answer(title="Money"))
+    older = start(client).json()["conversation_id"]
+    newer = start(client).json()["conversation_id"]
+    as_(DANA, answer(title="Dana's"))
+    start(client)
+
+    as_(MANNU)
+    listed = client.get("/conversations").json()
+    assert [(c["id"], c["title"]) for c in listed] == [(newer, "Money"), (older, "Work")]
+    assert set(listed[0]) == {"id", "title", "target", "helper", "updated_at"}
+    assert (listed[0]["target"], listed[0]["helper"]) == ("ru", "he")
+
+    # A new turn moves a conversation to the top.
+    as_(MANNU, answer())
+    send(client, older)
+    assert [c["id"] for c in client.get("/conversations").json()] == [older, newer]
+    assert store.used == 4  # three first messages and one turn; listing is free
+
+
+def test_a_rename_is_trimmed_kept_and_wins_over_the_model(chat):
+    client, as_, _, _ = chat
+    as_(MANNU, answer("What would you like?"))
+    conversation_id = start(client, "hello").json()["conversation_id"]
+
+    renamed = client.patch(f"/conversations/{conversation_id}", json={"title": "  My trip  "})
+    assert renamed.status_code == 200
+    assert renamed.json()["title"] == "My trip"
+
+    # The conversation has a title now, so the model is not asked for one and cannot replace it.
+    model = as_(MANNU, answer(add=[OFFICE], title="A new job"))
+    assert send(client, conversation_id, "a new job").json()["title"] == "My trip"
+    assert "title: always null" in model.prompts[0]
+
+
+@pytest.mark.parametrize("title", ["", "   ", "x" * 81])
+def test_a_rename_must_have_1_to_80_characters(chat, title):
+    client, as_, _, _ = chat
+    as_(MANNU, answer())
+    conversation_id = start(client).json()["conversation_id"]
+    assert client.patch(f"/conversations/{conversation_id}", json={"title": title}).status_code == 422
+
+
+def test_delete_removes_the_row_and_the_checkpoints(chat):
+    client, as_, _, storage = chat
+    as_(MANNU, answer(add=[OFFICE]))
+    conversation_id = start(client).json()["conversation_id"]
+    assert storage.graph.checkpointer.storage.get(conversation_id)
+
+    assert client.delete(f"/conversations/{conversation_id}").status_code == 204
+    assert client.get(f"/conversations/{conversation_id}").status_code == 404
+    assert client.get("/conversations").json() == []
+    assert storage.conversations._rows == {}
+    assert storage.graph.checkpointer.storage.get(conversation_id) is None  # LangGraph's state too
+
+
+def test_strangers_cannot_rename_or_delete(chat):
+    client, as_, _, storage = chat
+    as_(MANNU, answer(add=[OFFICE], title="Mine"))
+    conversation_id = start(client).json()["conversation_id"]
+
+    as_(DANA)
+    assert client.patch(f"/conversations/{conversation_id}", json={"title": "Hers"}).status_code == 404
+    assert client.delete(f"/conversations/{conversation_id}").status_code == 404
+    assert client.get("/conversations").json() == []
+    assert storage.conversations._rows[conversation_id].title == "Mine"
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [("get", "/conversations"), ("patch", "/conversations/x"), ("delete", "/conversations/x")],
+)
+def test_the_iphone_key_has_no_list(chat, method, path):
+    client, as_, *_ = chat
+    as_(Caller("app:ios", 100))
+    kwargs = {"json": {"title": "x"}} if method == "patch" else {}
+    assert getattr(client, method)(path, **kwargs).status_code == 403

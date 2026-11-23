@@ -9,6 +9,7 @@ import { Auth } from '../core/auth';
 import { Track } from '../core/catalog';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
+import { HistoryStore } from './history-store';
 
 export type ReplyProblem = 'unreachable' | 'busy' | 'invalid' | 'quota' | 'timeout' | 'failed';
 
@@ -48,6 +49,7 @@ export class ChatSession {
   private readonly api = inject(PacksApi);
   private readonly settingsStore = inject(SettingsStore);
   private readonly router = inject(Router);
+  private readonly history = inject(HistoryStore);
   private request?: Subscription;
   private nextId = 1;
   private userId?: string;
@@ -55,6 +57,8 @@ export class ChatSession {
   readonly messages = signal<ChatMessage[]>([]);
   /** Set by the first answer, or by loading /conversations/:id. */
   readonly conversationId = signal<string | null>(null);
+  /** Its title: named by the model in the first answer with words, or by the user (Rename). */
+  readonly title = signal<string | null>(null);
   /** The conversation's languages, fixed by its first message. */
   readonly track = signal<Track | null>(null);
   /** The current list of words, as the service returned it last. */
@@ -127,6 +131,7 @@ export class ChatSession {
     this.request = turn.pipe(timeout(config.requestTimeoutMs)).subscribe({
       next: (result) => {
         this.words.set(result.words);
+        this.title.set(result.title ?? null);
         this.finish(replyId, {
           status: 'done',
           text: result.message,
@@ -139,6 +144,8 @@ export class ChatSession {
           this.track.set({ target, helper });
           this.router.navigate(['/conversations', result.conversation_id]);
         }
+        // A new conversation joins the list with its title; an older one moves to the top.
+        this.history.refresh();
       },
       error: (error: unknown) =>
         this.finish(replyId, { status: 'error', ...describeProblem(error) }),
@@ -181,6 +188,7 @@ export class ChatSession {
     this.stop();
     this.messages.set([]);
     this.conversationId.set(null);
+    this.title.set(null);
     this.track.set(null);
     this.words.set([]);
     this.loadState.set('idle');
@@ -192,6 +200,7 @@ export class ChatSession {
     this.track.set(track);
     this.settingsStore.update(track);
     this.conversationId.set(conversation.id);
+    this.title.set(conversation.title ?? null);
     this.words.set(conversation.words);
     this.messages.set(
       conversation.messages.map((message) =>

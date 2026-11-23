@@ -5,6 +5,7 @@ import {
   ChatMessageRequest,
   ChatTurnResponse,
   ConversationResponse,
+  ConversationSummary,
   LookRequest,
   LookResponse,
   MeResponse,
@@ -57,5 +58,23 @@ export class PacksApi {
     return this.http.get<ConversationResponse>(
       `${config.apiBaseUrl}/conversations/${encodeURIComponent(id)}`,
     );
+  }
+
+  /** This user's conversations, the last one used first; not counted in the quota. */
+  conversations(): Observable<ConversationSummary[]> {
+    return this.http.get<ConversationSummary[]>(`${config.apiBaseUrl}/conversations`);
+  }
+
+  /** A new title, 1 to 80 characters; the model never renames the conversation afterwards. */
+  renameConversation(id: string, title: string): Observable<ConversationSummary> {
+    return this.http.patch<ConversationSummary>(
+      `${config.apiBaseUrl}/conversations/${encodeURIComponent(id)}`,
+      { title },
+    );
+  }
+
+  /** Deletes the conversation for good, with everything the service kept of it. */
+  deleteConversation(id: string): Observable<void> {
+    return this.http.delete<void>(`${config.apiBaseUrl}/conversations/${encodeURIComponent(id)}`);
   }
 }

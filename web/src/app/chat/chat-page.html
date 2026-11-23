@@ -1,200 +1,38 @@
-<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-  <div #scroller class="relative min-h-0 flex-1 overflow-y-auto">
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6">
-      @for (message of session.messages(); track message.id) {
-        @if (message.role === 'user') {
-          <div class="flex justify-end pb-2">
-            <p
-              class="rise max-w-[85%] rounded-[1.25rem] rounded-ee-md bg-line px-5 py-3 whitespace-pre-wrap"
-              dir="auto"
-              data-testid="user-message"
-            >
-              {{ message.text }}
-            </p>
-          </div>
-        } @else {
-          <app-assistant-reply [message]="message" />
-        }
-      } @empty {
-        @switch (session.loadState()) {
-          @case ('loading') {
-            <p
-              class="pt-[8vh] text-center text-muted"
-              role="status"
-              data-testid="conversation-loading"
-              i18n="@@chat.loading"
-            >
-              Opening the conversation…
-            </p>
-          }
-          @case ('missing') {
-            <div
-              class="flex flex-col items-center gap-4 pt-[8vh] text-center"
-              data-testid="conversation-missing"
-            >
-              <app-badger mood="curious" [size]="96" />
-              <p class="text-lg" i18n="@@chat.missing">This conversation was not found.</p>
-              <button
-                type="button"
-                class="rounded-xl bg-ink px-5 py-2.5 font-medium text-paper"
-                (click)="newChat()"
-                i18n="@@chat.start_new"
-              >
-                Start a new conversation
-              </button>
-            </div>
-          }
-          @case ('failed') {
-            <div class="flex flex-col items-center gap-4 pt-[8vh] text-center">
-              <app-badger mood="sleepy" [size]="96" />
-              <p role="alert" data-testid="conversation-failed" i18n="@@chat.load_failed">
-                The conversation could not be opened. Reload the page to try again.
-              </p>
-            </div>
-          }
-          @default {
-            <div class="flex flex-col items-center pt-[8vh] text-center">
-              <app-badger mood="happy" [size]="104" />
-              <h1
-                class="mt-6 max-w-xl text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl"
-                i18n="@@chat.empty_title"
-              >
-                What do you need words for?
-              </h1>
-              <p class="mt-4 max-w-md text-lg text-muted" i18n="@@chat.empty_body">
-                Describe a situation or paste a text. You will get the words that matter for it,
-                from the catalog when they are there.
-              </p>
-              <div class="mt-8 flex max-w-2xl flex-wrap justify-center gap-3">
-                @for (example of examples; track example) {
-                  <button
-                    type="button"
-                    class="rounded-xl border border-line bg-surface lift px-4 py-2 text-sm hover:border-edge"
-                    (click)="useExample(example)"
-                  >
-                    {{ example }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
-        }
-      }
-    </div>
-  </div>
-
-  <div class="shrink-0 px-4 pb-4 sm:px-6">
-    <div class="mx-auto w-full max-w-3xl">
-      <div class="flex items-center justify-between gap-2">
-        <app-settings-bar />
-        @if (hasList()) {
-          <button
-            type="button"
-            class="shrink-0 rounded-xl border border-line bg-surface lift px-3 py-1 text-sm font-medium hover:border-edge lg:hidden"
-            (click)="listOpen.set(true)"
-            aria-haspopup="dialog"
-            data-testid="list-toggle"
-            i18n="@@list.open"
-          >
-            Your list ({{ session.words().length }})
-          </button>
-        }
-      </div>
-      <form
-        class="mt-2 flex items-end gap-2 rounded-[1.25rem] border border-edge bg-surface lift p-2 ps-5 transition-colors focus-within:border-ink"
-        (submit)="$event.preventDefault(); submit()"
-      >
-        <textarea
-          rows="1"
-          class="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent py-2 text-lg outline-none placeholder:text-muted focus-visible:outline-none"
-          dir="auto"
-          i18n-placeholder="@@chat.input_placeholder"
-          placeholder="A situation, a plan or a text…"
-          i18n-aria-label="@@chat.input_label"
-          aria-label="Message"
-          [value]="draft()"
-          (input)="draft.set($any($event.target).value)"
-          (keydown)="onKeydown($event)"
-          data-testid="chat-input"
-        ></textarea>
-        @if (session.busy()) {
-          <button
-            type="button"
-            class="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-ink text-paper"
-            (click)="session.stop()"
-            i18n-aria-label="@@chat.stop"
-            aria-label="Stop"
-            data-testid="stop-button"
-          >
-            <span class="size-3 rounded-sm bg-current"></span>
-          </button>
-        } @else {
-          <button
-            type="submit"
-            class="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-ink text-paper disabled:bg-line disabled:text-muted"
-            [disabled]="!canSend()"
-            i18n-aria-label="@@chat.send"
-            aria-label="Send"
-            data-testid="send-button"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              class="size-5 rtl:-scale-x-100"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M12 19V5M5 12l7-7 7 7" />
-            </svg>
-          </button>
-        }
-      </form>
-    </div>
-  </div>
-</div>
-
-@if (hasList() && session.track(); as track) {
+<!-- The conversations: a column on the start side of a wide screen, a drawer on a phone. -->
+@if (!history.collapsed()) {
   <aside
-    class="hidden w-[24rem] shrink-0 flex-col border-s border-line bg-paper lg:flex xl:w-[26rem]"
-    i18n-aria-label="@@list.title"
-    aria-label="Your list"
-    data-testid="list-panel"
+    class="hidden w-72 shrink-0 flex-col border-e border-line bg-paper lg:flex"
+    data-testid="history-column"
   >
-    <app-word-list
-      class="h-full"
-      [words]="session.words()"
-      [track]="track"
-      [added]="session.lastAdded()"
-      [removed]="session.lastRemoved()"
-    />
+    <app-conversation-list class="h-full" [activeId]="session.conversationId()" />
   </aside>
-
-  @if (listOpen()) {
+}
+@if (history.drawerOpen()) {
+  <div
+    class="fixed inset-0 z-40 lg:hidden"
+    role="dialog"
+    aria-modal="true"
+    data-testid="history-drawer"
+  >
+    <button
+      type="button"
+      class="absolute inset-0 bg-ink/40"
+      (click)="history.drawerOpen.set(false)"
+      i18n-aria-label="@@history.close"
+      aria-label="Close the conversations"
+    ></button>
     <div
-      class="fixed inset-0 z-40 lg:hidden"
-      role="dialog"
-      aria-modal="true"
-      data-testid="list-drawer"
+      class="drawer drawer-start absolute inset-y-0 start-0 flex w-[min(20rem,88vw)] flex-col bg-paper shadow-2xl"
     >
-      <button
-        type="button"
-        class="absolute inset-0 bg-ink/40"
-        (click)="listOpen.set(false)"
-        i18n-aria-label="@@list.close"
-        aria-label="Close the list"
-      ></button>
-      <div
-        class="drawer absolute inset-y-0 end-0 flex w-[min(26rem,92vw)] flex-col bg-paper shadow-2xl"
-      >
+      <div class="flex shrink-0 items-center justify-between px-4 pt-3">
+        <h2 class="font-bold tracking-tight" i18n="@@history.title">Conversations</h2>
         <button
           type="button"
-          class="absolute end-3 top-3 z-10 grid size-9 place-items-center rounded-xl text-muted hover:bg-line"
-          (click)="listOpen.set(false)"
-          i18n-aria-label="@@list.close"
-          aria-label="Close the list"
+          class="grid size-9 place-items-center rounded-xl text-muted hover:bg-line"
+          (click)="history.drawerOpen.set(false)"
+          i18n-aria-label="@@history.close"
+          aria-label="Close the conversations"
+          data-testid="history-drawer-close"
         >
           <svg
             aria-hidden="true"
@@ -208,14 +46,250 @@
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
+      </div>
+      <app-conversation-list
+        class="min-h-0 flex-1"
+        [activeId]="session.conversationId()"
+        (chosen)="history.drawerOpen.set(false)"
+      />
+    </div>
+  </div>
+}
+
+<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+  <!-- The conversation's title over both panes; on a phone, the tabs that switch between them. -->
+  @if (pageTitle(); as title) {
+    <div class="shrink-0 px-4 pt-3 sm:px-6 lg:pb-3 lg:border-b lg:border-line">
+      <h1
+        class="truncate text-xl font-extrabold tracking-tight sm:text-2xl"
+        data-testid="conversation-title"
+      >
+        <!-- bdi: a title in another script keeps its letters in order and the heading its side. -->
+        <bdi>{{ title }}</bdi>
+      </h1>
+      @if (hasList()) {
+        <div
+          class="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-line p-1 lg:hidden"
+          role="tablist"
+          data-testid="pane-tabs"
+        >
+          <button
+            type="button"
+            role="tab"
+            class="h-10 rounded-[0.6rem] text-sm font-medium"
+            [class]="tab() === 'chat' ? 'bg-surface lift' : 'text-muted'"
+            [attr.aria-selected]="tab() === 'chat'"
+            (click)="tab.set('chat')"
+            data-testid="tab-chat"
+            i18n="@@chat.tab_conversation"
+          >
+            Conversation
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="flex h-10 items-center justify-center gap-1.5 rounded-[0.6rem] text-sm font-medium"
+            [class]="tab() === 'list' ? 'bg-surface lift' : 'text-muted'"
+            [attr.aria-selected]="tab() === 'list'"
+            (click)="tab.set('list')"
+            data-testid="tab-list"
+          >
+            <span i18n="@@chat.tab_list">List ({{ session.words().length }})</span>
+            @if (tab() === 'chat' && newWords(); as count) {
+              <span
+                class="rounded-full bg-magenta px-1.5 text-xs font-bold text-ink"
+                data-testid="tab-list-new"
+                i18n-title="@@chat.tab_new"
+                title="{{ count }} new"
+                >+{{ count }}</span
+              >
+            }
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="flex min-h-0 flex-1">
+    <!-- The conversation, always shown on a wide screen; on a phone, its own tab. -->
+    <section
+      class="flex min-h-0 min-w-0 flex-1 flex-col"
+      [class]="hasList() && tab() === 'list' ? 'max-lg:hidden' : ''"
+      i18n-aria-label="@@chat.pane_conversation"
+      aria-label="Conversation"
+      data-testid="chat-pane"
+    >
+      <div #scroller class="relative min-h-0 flex-1 overflow-y-auto">
+        <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6">
+          @for (message of session.messages(); track message.id) {
+            @if (message.role === 'user') {
+              <div class="flex justify-end pb-2">
+                <p
+                  class="rise max-w-[85%] rounded-[1.25rem] rounded-ee-md bg-line px-5 py-3 whitespace-pre-wrap"
+                  dir="auto"
+                  data-testid="user-message"
+                >
+                  {{ message.text }}
+                </p>
+              </div>
+            } @else {
+              <app-assistant-reply [message]="message" />
+            }
+          }
+          @if (!session.messages().length) {
+            @switch (session.loadState()) {
+              @case ('loading') {
+                <p
+                  class="pt-[8vh] text-center text-muted"
+                  role="status"
+                  data-testid="conversation-loading"
+                  i18n="@@chat.loading"
+                >
+                  Opening the conversation…
+                </p>
+              }
+              @case ('missing') {
+                <div
+                  class="flex flex-col items-center gap-4 pt-[8vh] text-center"
+                  data-testid="conversation-missing"
+                >
+                  <app-badger mood="curious" [size]="96" />
+                  <p class="text-lg" i18n="@@chat.missing">This conversation was not found.</p>
+                  <button
+                    type="button"
+                    class="rounded-xl bg-ink px-5 py-2.5 font-medium text-paper"
+                    (click)="newChat()"
+                    i18n="@@chat.start_new"
+                  >
+                    Start a new conversation
+                  </button>
+                </div>
+              }
+              @case ('failed') {
+                <div class="flex flex-col items-center gap-4 pt-[8vh] text-center">
+                  <app-badger mood="sleepy" [size]="96" />
+                  <p role="alert" data-testid="conversation-failed" i18n="@@chat.load_failed">
+                    The conversation could not be opened. Reload the page to try again.
+                  </p>
+                </div>
+              }
+              @default {
+                @if (session.conversationId()) {
+                  <div
+                    class="flex flex-col items-center gap-3 pt-[8vh] text-center text-muted"
+                    data-testid="list-empty"
+                  >
+                    <app-badger mood="curious" [size]="80" />
+                    <p i18n="@@list.empty">No words yet. Tell the badger what you need them for.</p>
+                  </div>
+                } @else {
+                  <div class="flex flex-col items-center pt-[8vh] text-center">
+                    <app-badger mood="happy" [size]="104" />
+                    <h1
+                      class="mt-6 max-w-xl text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl"
+                      i18n="@@chat.empty_title"
+                    >
+                      What do you need words for?
+                    </h1>
+                    <p class="mt-4 max-w-md text-lg text-muted" i18n="@@chat.empty_body">
+                      Describe a situation or paste a text. You will get the words that matter for
+                      it, from the catalog when they are there.
+                    </p>
+                    <div class="mt-8 flex max-w-2xl flex-wrap justify-center gap-3">
+                      @for (example of examples; track example) {
+                        <button
+                          type="button"
+                          class="rounded-xl border border-line bg-surface lift px-4 py-2 text-sm hover:border-edge"
+                          (click)="useExample(example)"
+                        >
+                          {{ example }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            }
+          }
+        </div>
+      </div>
+
+      <div class="shrink-0 px-4 pb-4 sm:px-6">
+        <div class="mx-auto w-full max-w-3xl">
+          <app-settings-bar />
+          <form
+            class="mt-2 flex items-end gap-2 rounded-[1.25rem] border border-edge bg-surface lift p-2 ps-5 transition-colors focus-within:border-ink"
+            (submit)="$event.preventDefault(); submit()"
+          >
+            <textarea
+              rows="1"
+              class="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent py-2 text-lg outline-none placeholder:text-muted focus-visible:outline-none"
+              dir="auto"
+              i18n-placeholder="@@chat.input_placeholder"
+              placeholder="A situation, a plan or a text…"
+              i18n-aria-label="@@chat.input_label"
+              aria-label="Message"
+              [value]="draft()"
+              (input)="draft.set($any($event.target).value)"
+              (keydown)="onKeydown($event)"
+              data-testid="chat-input"
+            ></textarea>
+            @if (session.busy()) {
+              <button
+                type="button"
+                class="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-ink text-paper"
+                (click)="session.stop()"
+                i18n-aria-label="@@chat.stop"
+                aria-label="Stop"
+                data-testid="stop-button"
+              >
+                <span class="size-3 rounded-sm bg-current"></span>
+              </button>
+            } @else {
+              <button
+                type="submit"
+                class="grid size-11 shrink-0 place-items-center rounded-[0.8rem] bg-ink text-paper disabled:bg-line disabled:text-muted"
+                [disabled]="!canSend()"
+                i18n-aria-label="@@chat.send"
+                aria-label="Send"
+                data-testid="send-button"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  class="size-5 rtl:-scale-x-100"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 19V5M5 12l7-7 7 7" />
+                </svg>
+              </button>
+            }
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- The list of words, as wide as the conversation beside it; on a phone, its own tab. -->
+    @if (hasList() && session.track(); as track) {
+      <section
+        class="flex min-h-0 min-w-0 flex-1 flex-col border-line lg:border-s"
+        [class]="tab() === 'chat' ? 'max-lg:hidden' : ''"
+        i18n-aria-label="@@list.title"
+        aria-label="Your list"
+        data-testid="list-panel"
+      >
         <app-word-list
-          class="h-full"
+          class="min-h-0 flex-1"
           [words]="session.words()"
           [track]="track"
           [added]="session.lastAdded()"
           [removed]="session.lastRemoved()"
         />
-      </div>
-    </div>
-  }
-}
+      </section>
+    }
+  </div>
+</div>
