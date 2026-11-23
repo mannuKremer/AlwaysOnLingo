@@ -11,7 +11,8 @@ into a 404.
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from langchain_core.messages import HumanMessage
@@ -23,7 +24,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from .chat import ChatContext, TurnResult, build_chat_graph, load_conversation, run_turn
 from .errors import ConversationNotFound
-from .models import ConversationMessage, ConversationResponse
+from .models import ConversationMessage, ConversationResponse, ConversationSummary
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +35,14 @@ class Conversation:
     owner: str  # 'user:<uuid>', the caller id of access.py
     target: str
     helper: str
+    title: str | None = None  # None until the model names it; a rename by the user replaces it
+    updated_at: datetime | None = None
+
+
+# The list of conversations shows at most this many, newest first.
+LIST_LIMIT = 100
+
+_COLUMNS = "id::text, owner, target, helper, title, updated_at"
 
 
 class ConversationStore(Protocol):
@@ -41,7 +50,11 @@ class ConversationStore(Protocol):
 
     async def get(self, conversation_id: str) -> Conversation | None: ...
 
+    async def list(self, owner: str) -> list[Conversation]: ...
+
     async def touch(self, conversation_id: str) -> None: ...
+
+    async def set_title(self, conversation_id: str, title: str, *, only_if_empty: bool = False) -> None: ...
 
     async def delete(self, conversation_id: str) -> None: ...
 
@@ -64,7 +77,7 @@ class PostgresConversationStore:
         async with self._pool.connection() as conn:
             cursor = await conn.execute(
                 "insert into chat.conversations (owner, target, helper) values (%s, %s, %s) "
-                "returning id::text, owner, target, helper",
+                f"returning {_COLUMNS}",
                 (owner, target, helper),
             )
             return Conversation(**await cursor.fetchone())
@@ -75,16 +88,36 @@ class PostgresConversationStore:
             return None
         async with self._pool.connection() as conn:
             cursor = await conn.execute(
-                "select id::text, owner, target, helper from chat.conversations where id = %s",
+                f"select {_COLUMNS} from chat.conversations where id = %s",
                 (conversation_id,),
             )
             row = await cursor.fetchone()
             return Conversation(**row) if row else None
 
+    async def list(self, owner: str) -> list[Conversation]:
+        # The index (owner, updated_at desc) answers this without sorting.
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                f"select {_COLUMNS} from chat.conversations where owner = %s "
+                "order by updated_at desc limit %s",
+                (owner, LIST_LIMIT),
+            )
+            return [Conversation(**row) for row in await cursor.fetchall()]
+
     async def touch(self, conversation_id: str) -> None:
         async with self._pool.connection() as conn:
             await conn.execute(
                 "update chat.conversations set updated_at = now() where id = %s", (conversation_id,)
+            )
+
+    async def set_title(self, conversation_id: str, title: str, *, only_if_empty: bool = False) -> None:
+        # only_if_empty is checked by the database in the same statement, so a rename made while a turn
+        # was running is never overwritten by the model's title.
+        condition = " and title is null" if only_if_empty else ""
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                f"update chat.conversations set title = %s where id = %s{condition}",
+                (title, conversation_id),
             )
 
     async def delete(self, conversation_id: str) -> None:
@@ -95,17 +128,33 @@ class PostgresConversationStore:
 class InMemoryConversationStore:
     def __init__(self) -> None:
         self._rows: dict[str, Conversation] = {}
+        self._last = datetime.min.replace(tzinfo=UTC)
+
+    def _now(self) -> datetime:
+        # Always later than the last one, so two turns in the same microsecond still have an order.
+        self._last = max(datetime.now(UTC), self._last + timedelta(microseconds=1))
+        return self._last
 
     async def create(self, owner: str, target: str, helper: str) -> Conversation:
-        conversation = Conversation(str(uuid.uuid4()), owner, target, helper)
+        conversation = Conversation(str(uuid.uuid4()), owner, target, helper, None, self._now())
         self._rows[conversation.id] = conversation
         return conversation
 
     async def get(self, conversation_id: str) -> Conversation | None:
         return self._rows.get(conversation_id)
 
+    async def list(self, owner: str) -> list[Conversation]:
+        mine = [c for c in self._rows.values() if c.owner == owner]
+        return sorted(mine, key=lambda c: c.updated_at, reverse=True)[:LIST_LIMIT]
+
     async def touch(self, conversation_id: str) -> None:
-        pass
+        if conversation := self._rows.get(conversation_id):
+            self._rows[conversation_id] = replace(conversation, updated_at=self._now())
+
+    async def set_title(self, conversation_id: str, title: str, *, only_if_empty: bool = False) -> None:
+        conversation = self._rows.get(conversation_id)
+        if conversation and not (only_if_empty and conversation.title):
+            self._rows[conversation_id] = replace(conversation, title=title)
 
     async def delete(self, conversation_id: str) -> None:
         self._rows.pop(conversation_id, None)
@@ -158,25 +207,65 @@ async def owned_conversation(storage: ChatStorage, conversation_id: str, owner: 
     return conversation
 
 
+async def _forget(storage: ChatStorage, conversation_id: str) -> None:
+    """Both halves of a conversation: LangGraph's checkpoints (its state) and our row (its owner)."""
+    await storage.graph.checkpointer.adelete_thread(conversation_id)
+    await storage.conversations.delete(conversation_id)
+
+
+async def _after_turn(storage: ChatStorage, conversation: Conversation, result: TurnResult) -> Conversation:
+    """Moves the conversation to the top of the list and keeps the model's title, if it has none yet."""
+    await storage.conversations.touch(conversation.id)
+    if result.title and conversation.title is None:
+        await storage.conversations.set_title(conversation.id, result.title, only_if_empty=True)
+    return await storage.conversations.get(conversation.id) or conversation
+
+
 async def start_conversation(
     storage: ChatStorage, owner: str, text: str, context: ChatContext
 ) -> tuple[Conversation, TurnResult]:
     """A new conversation with its first turn. When the turn fails, nothing of it is left behind."""
     conversation = await storage.conversations.create(owner, context.target, context.helper)
     try:
-        return conversation, await run_turn(storage.graph, conversation.id, text, context)
+        result = await run_turn(storage.graph, conversation.id, text, replace(context, needs_title=True))
     except Exception:
-        await storage.graph.checkpointer.adelete_thread(conversation.id)
-        await storage.conversations.delete(conversation.id)
+        await _forget(storage, conversation.id)
         raise
+    return await _after_turn(storage, conversation, result), result
 
 
 async def continue_conversation(
     storage: ChatStorage, conversation: Conversation, text: str, context: ChatContext
-) -> TurnResult:
+) -> tuple[Conversation, TurnResult]:
+    """One more turn. The model is asked for a title only while the conversation has none."""
+    context = replace(context, needs_title=conversation.title is None)
     result = await run_turn(storage.graph, conversation.id, text, context)
-    await storage.conversations.touch(conversation.id)
-    return result
+    return await _after_turn(storage, conversation, result), result
+
+
+async def list_conversations(storage: ChatStorage, owner: str) -> list[ConversationSummary]:
+    """The caller's conversations, the last one used first."""
+    return [summary(c) for c in await storage.conversations.list(owner)]
+
+
+async def rename_conversation(storage: ChatStorage, conversation: Conversation, title: str) -> Conversation:
+    """The user's title. It replaces the model's, and the model never names this conversation again."""
+    await storage.conversations.set_title(conversation.id, title)
+    return replace(conversation, title=title)
+
+
+async def delete_conversation(storage: ChatStorage, conversation: Conversation) -> None:
+    await _forget(storage, conversation.id)
+
+
+def summary(conversation: Conversation) -> ConversationSummary:
+    return ConversationSummary(
+        id=conversation.id,
+        title=conversation.title,
+        target=conversation.target,
+        helper=conversation.helper,
+        updated_at=conversation.updated_at,
+    )
 
 
 async def read_conversation(storage: ChatStorage, conversation: Conversation) -> ConversationResponse:
@@ -195,6 +284,7 @@ async def read_conversation(storage: ChatStorage, conversation: Conversation) ->
     ]
     return ConversationResponse(
         id=conversation.id,
+        title=conversation.title,
         target=conversation.target,
         helper=conversation.helper,
         messages=messages,

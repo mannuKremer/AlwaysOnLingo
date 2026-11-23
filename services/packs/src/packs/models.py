@@ -3,10 +3,11 @@
 Clients (iPhone, web, Android) follow these shapes; FastAPI publishes them as an OpenAPI schema.
 """
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 import emoji
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 Level = Literal[1, 2, 3]
 
@@ -81,6 +82,11 @@ class ModelChatAnswer(BaseModel):
     known: list[str] = Field(
         description="Words the user said in this message that they already know, in the target language."
     )
+    title: str | None = Field(
+        default=None,
+        description="A short title for the conversation (2 to 6 words) in the interface language, only when "
+        "asked for one; otherwise null.",
+    )
 
 
 class ResearchNotes(BaseModel):
@@ -111,8 +117,13 @@ class StartConversationRequest(ChatMessageRequest):
     helper: str = Field(min_length=2, max_length=3, description="Language already known; fixed for good.")
 
 
+# The longest title a conversation may have, whoever wrote it (the model or a rename).
+TITLE_MAX = 80
+
+
 class ChatTurnResponse(BaseModel):
     conversation_id: str = Field(description="The conversation, also the web address /conversations/<id>.")
+    title: str | None = Field(description="The conversation's title; none until the model has named it.")
     message: str = Field(description="The bot's short reply: what changed, or a question.")
     words: list[SuggestedWord] = Field(description="The whole list after this turn.")
     added: list[str] = Field(description="Words that joined the list in this turn.")
@@ -129,11 +140,27 @@ class ConversationMessage(BaseModel):
 
 class ConversationResponse(BaseModel):
     id: str
+    title: str | None
     target: str
     helper: str
     messages: list[ConversationMessage] = Field(description="Oldest first.")
     words: list[SuggestedWord] = Field(description="The current list.")
     known: list[str] = Field(description="Words the user said they know.")
+
+
+class ConversationSummary(BaseModel):
+    """One row of the list of conversations."""
+
+    id: str
+    title: str | None = Field(description="None until the model has named it; the page then shows the date.")
+    target: str
+    helper: str
+    updated_at: datetime = Field(description="When the last turn happened; a rename does not move it.")
+
+
+class RenameConversationRequest(BaseModel):
+    # Trimmed first, then measured: "  " is too short.
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX)]
 
 
 # --- Look: how the web app looks, designed by the model from what the user writes ---

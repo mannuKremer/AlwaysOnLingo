@@ -16,3 +16,5 @@ export type ChatMessageRequest = components['schemas']['ChatMessageRequest'];
 export type ChatTurnResponse = components['schemas']['ChatTurnResponse'];
 export type ConversationResponse = components['schemas']['ConversationResponse'];
 export type ConversationMessage = components['schemas']['ConversationMessage'];
+export type ConversationSummary = components['schemas']['ConversationSummary'];
+export type RenameConversationRequest = components['schemas']['RenameConversationRequest'];
