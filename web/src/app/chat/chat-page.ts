@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { Badger } from '../badger/badger';
 import { AssistantReply } from './assistant-reply';
 import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
 import { pickExamples } from './examples';
@@ -19,7 +20,7 @@ import { WordList } from './word-list';
 
 @Component({
   selector: 'app-chat-page',
-  imports: [AssistantReply, SettingsBar, WordList],
+  imports: [AssistantReply, Badger, SettingsBar, WordList],
   host: { class: 'flex h-full min-h-0', '(document:keydown.escape)': 'listOpen.set(false)' },
   templateUrl: './chat-page.html',
 })
@@ -78,7 +79,7 @@ export class ChatPage {
 
   protected newChat(): void {
     this.session.reset();
-    this.router.navigateByUrl('/');
+    this.router.navigateByUrl('/chat');
   }
 
   protected useExample(text: string): void {

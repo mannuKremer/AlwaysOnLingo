@@ -3,40 +3,53 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * AlwaysOnLingo: the colors of the app icon (violet to magenta, a mint dot) on lavender paper.
+ * AlwaysOnLingo: calm and nearly white, with one color, honey, used sparingly, and the honey badger.
+ * Primary buttons are ink; cards have a thin line and a small lift below them.
  * One typeface, Rubik (self hosted from npm), because it draws Latin, Cyrillic and Hebrew with the same voice.
+ * The names stay the same as before, because a look (LookStore) redefines exactly these tokens.
  */
 @theme {
-  --color-ink: #1d1745;
-  --color-muted: #6f6a92;
-  --color-line: #e3e0f5;
-  --color-paper: #f4f2ff;
+  --color-ink: #1e1c22;
+  --color-muted: #6a6670;
+  --color-line: #e6e2da;
+  --color-paper: #faf9f6;
   --color-surface: #ffffff;
-  --color-accent: #5b4cf0;
-  --color-accent-soft: #e9e6ff;
-  --color-magenta: #c04fd8;
+  /* Honey as text: dark enough for 4.5:1 on paper, surface and accent-soft. */
+  --color-accent: #8a5a00;
+  --color-accent-soft: #fdf3dc;
+  /* The bright honey of the badger's world; only for fills and marks, never for text on light. */
+  --color-magenta: #f5b93d;
   /* Mint and ember are text on white cards too ("Catalog", "Generated"), so dark enough for 4.5:1. */
   --color-mint: #1f8364;
   --color-ember: #c55017;
   --color-on-accent: #ffffff;
   /* The border of text fields: 3:1 against paper and surface, while line stays soft for dividers. */
-  --color-edge: #8c80d6;
+  --color-edge: #8f8a81;
   --font-sans: 'Rubik Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Dark mode: the same names, night values, so components need no dark: classes. */
 .dark {
-  --color-ink: #efedff;
-  --color-muted: #a19cc7;
-  --color-line: #2c2756;
-  --color-paper: #110e2b;
-  --color-surface: #1b1740;
-  --color-accent: #8478ff;
-  --color-accent-soft: #2a2462;
-  --color-magenta: #d872ee;
+  --color-ink: #eeebe4;
+  --color-muted: #a9a4ae;
+  --color-line: #34313a;
+  --color-paper: #141317;
+  --color-surface: #1d1b21;
+  --color-accent: #f2c063;
+  --color-accent-soft: #3a3020;
+  --color-magenta: #f5b93d;
   --color-mint: #45dcae;
   --color-ember: #f39360;
-  --color-edge: #655cb5;
+  --color-on-accent: #1e1c22;
+  --color-edge: #6e6975;
+}
+
+/* The lift under a card or a button: a line of its own border color, flat, no blur. */
+@utility lift {
+  box-shadow: 0 2px 0 var(--color-line);
+}
+@utility lift-honey {
+  box-shadow: 0 2px 0 var(--color-magenta);
 }
 
 html,
@@ -58,20 +71,6 @@ html {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-}
-
-/* The signature: speech bubbles shaped like the ones in the app icon, with a tail at the bottom corner. */
-.bubble {
-  position: relative;
-  border-radius: 1.5rem;
-}
-.bubble::after {
-  content: '';
-  position: absolute;
-  bottom: -0.55rem;
-  inset-inline-end: 1.4rem;
-  border-inline-start: 1.1rem solid transparent;
-  border-top: 0.75rem solid var(--bubble-color);
 }
 
 @media (prefers-reduced-motion: no-preference) {

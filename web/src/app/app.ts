@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AccountMenu } from './account-menu';
+import { Badger } from './badger/badger';
 import { ChatSession } from './chat/chat-session';
 import { Auth } from './core/auth';
 import { LocalePicker } from './locale-picker';
@@ -15,6 +16,7 @@ import { ThemeToggle } from './theme-toggle';
     RouterOutlet,
     RouterLink,
     AccountMenu,
+    Badger,
     LocalePicker,
     LookBackdrop,
     LookPanel,
@@ -31,6 +33,6 @@ export class App {
 
   protected newChat(): void {
     this.session.reset();
-    this.router.navigateByUrl('/');
+    this.router.navigateByUrl('/chat');
   }
 }

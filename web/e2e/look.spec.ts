@@ -50,7 +50,7 @@ test('designs a look from a description, keeps it after a reload, and goes back'
     await route.fulfill({ json: falafel });
   });
 
-  await page.goto('/');
+  await page.goto('/chat');
   const original = await paper(page);
   await page.getByTestId('look-button').click();
   await expect(page.getByTestId('look-example')).toHaveCount(3);
@@ -78,7 +78,7 @@ test('explains a busy designer and keeps the look', async ({ page }) => {
     route.fulfill({ status: 503, json: { detail: 'busy' } }),
   );
 
-  await page.goto('/');
+  await page.goto('/chat');
   const original = await paper(page);
   await page.getByTestId('look-button').click();
   await page.getByTestId('look-example').first().click();

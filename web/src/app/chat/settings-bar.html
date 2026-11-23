@@ -3,14 +3,14 @@
   cdkOverlayOrigin
   #origin="cdkOverlayOrigin"
   (click)="open.set(!open())"
-  class="inline-flex items-center gap-2 rounded-full bg-accent-soft py-1.5 ps-2.5 pe-3 text-sm font-medium text-accent hover:bg-accent/15"
+  class="inline-flex items-center gap-2 rounded-xl border border-line bg-surface py-1.5 ps-2.5 pe-3 text-sm font-medium text-ink hover:border-edge"
   [attr.aria-expanded]="open()"
   aria-haspopup="dialog"
   data-testid="settings-button"
 >
   <span class="size-2 rounded-full bg-mint"></span>
   <span>{{ summary() }}</span>
-  <span class="text-accent/50">/</span>
+  <span class="text-muted">/</span>
   <span>{{ settings().level | levelLabel }}</span>
 </button>
 
