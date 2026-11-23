@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-test('on a phone the list fills the screen', async ({ page }) => {
+test('on a phone the conversation and the list are two tabs', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await onStart(page, (route) => route.fulfill({ json: firstTurn }));
   await page.route(`**/api/conversations/${conversationId}`, (route) =>
@@ -27,11 +27,15 @@ test('on a phone the list fills the screen', async ({ page }) => {
   await page.getByTestId('chat-input').press('Enter');
 
   await expect(page.getByTestId('reply-text')).toBeVisible();
+  await expect(page.getByTestId('list-panel')).toBeHidden();
+  await page.getByTestId('tab-list').click();
   await expect(page.getByTestId('list-panel').getByTestId('word')).toHaveText([
     'врач',
     'температура',
   ]);
-  await expect(page.getByTestId('list-panel')).toBeInViewport();
+  await expect(page.getByTestId('chat-pane')).toBeHidden();
+  await page.getByTestId('tab-chat').click();
+  await expect(page.getByTestId('chat-input')).toBeVisible();
 });
 
 test('a conversation refines its list and survives a reload at /conversations/:id', async ({
@@ -95,10 +99,9 @@ test('a conversation refines its list and survives a reload at /conversations/:i
 
   await page.reload();
 
-  // Only the latest reply is shown; the whole conversation opens on demand.
-  await expect(page.getByTestId('reply-text')).toHaveText('Swapped one word');
-  await expect(page.getByTestId('user-message')).toHaveCount(0);
-  await page.getByTestId('transcript-toggle').click();
+  // The whole conversation and its list are shown side by side.
+  await expect(page.getByTestId('chat-pane')).toBeVisible();
+  await expect(page.getByTestId('list-panel')).toBeVisible();
   await expect(page.getByTestId('user-message')).toHaveText([
     'I need to see a doctor, I have a fever',
     'I know температура',

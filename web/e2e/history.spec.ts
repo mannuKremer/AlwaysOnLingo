@@ -197,7 +197,12 @@ test('on a phone the conversations open in a drawer from the top bar', async ({ 
   await drawer.getByTestId('history-open').filter({ hasText: 'A visit to the doctor' }).click();
   await expect(drawer).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/conversations/${conversationId}$`));
+  // The conversation tab first, with what the latest reply added counted on the List tab.
+  await expect(page.getByTestId('user-message').first()).toBeVisible();
+  await expect(page.getByTestId('tab-list-new')).toHaveText('+1');
+  await page.getByTestId('tab-list').click();
   await expect(page.getByTestId('word')).toHaveText(['врач', 'аптека']);
+  await expect(page.getByTestId('tab-list-new')).toHaveCount(0);
 });
 
 test('in Hebrew the column sits on the right', async ({ page }) => {

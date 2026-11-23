@@ -140,8 +140,6 @@
     "history.close": "Chiudi le conversazioni",
     "history.title": "Conversazioni",
     "list.empty": "Ancora nessuna parola. Di’ al tasso del miele a cosa ti servono.",
-    "chat.hide_conversation": "Nascondi la conversazione",
-    "chat.show_conversation": "Mostra la conversazione",
     "history.search_label": "Cerca nelle conversazioni",
     "history.search_placeholder": "Cerca",
     "history.today": "Oggi",
@@ -160,6 +158,10 @@
     "history.no_match": " Nessuna conversazione corrisponde. ",
     "history.empty": " Le tue conversazioni appariranno qui. ",
     "history.rename": " Rinomina ",
-    "history.untitled": "Conversazione del {$date}"
+    "history.untitled": "Conversazione del {$date}",
+    "chat.tab_conversation": " Conversazione ",
+    "chat.pane_conversation": "Conversazione",
+    "chat.tab_list": "Lista ({$INTERPOLATION})",
+    "chat.tab_new": "{$INTERPOLATION} nuove"
   }
 }

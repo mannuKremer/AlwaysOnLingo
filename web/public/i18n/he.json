@@ -140,8 +140,6 @@
     "history.close": "סגירת השיחות",
     "history.title": "שיחות",
     "list.empty": "עדיין אין מילים. ספרו לגירית בשביל מה אתם צריכים אותן.",
-    "chat.hide_conversation": "הסתרת השיחה",
-    "chat.show_conversation": "הצגת השיחה",
     "history.search_label": "חיפוש בשיחות",
     "history.search_placeholder": "חיפוש",
     "history.today": "היום",
@@ -160,6 +158,10 @@
     "history.no_match": " אין שיחה שמתאימה. ",
     "history.empty": " השיחות שלכם יופיעו כאן. ",
     "history.rename": " שינוי שם ",
-    "history.untitled": "שיחה מ־{$date}"
+    "history.untitled": "שיחה מ־{$date}",
+    "chat.tab_conversation": " שיחה ",
+    "chat.pane_conversation": "השיחה",
+    "chat.tab_list": "רשימה ({$INTERPOLATION})",
+    "chat.tab_new": "{$INTERPOLATION} חדשות"
   }
 }

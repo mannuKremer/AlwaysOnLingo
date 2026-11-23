@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Badger } from '../badger/badger';
-import { AssistantMessage, ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
+import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
 import { AssistantReply } from './assistant-reply';
 import { ConversationList } from './conversation-list';
 import { pickExamples } from './examples';
@@ -21,9 +21,9 @@ import { SettingsBar } from './settings-bar';
 import { WordList } from './word-list';
 
 /**
- * The chat screen, list first: the conversation's words are the page, the bot's latest reply sits above
- * the input, and the whole conversation opens on demand. Past conversations are in a column on the
- * start side of a wide screen, and in a drawer on a phone.
+ * The chat screen: the conversation and its list of words side by side, equally wide, each scrolling on
+ * its own; on a phone, two tabs. Past conversations are in a column on the start side of a wide screen,
+ * and in a drawer on a phone.
  */
 @Component({
   selector: 'app-chat-page',
@@ -45,15 +45,14 @@ export class ChatPage {
     () => this.draft().trim().length >= MIN_MESSAGE_LENGTH && !this.session.busy(),
   );
   protected readonly hasList = computed(() => this.session.words().length > 0);
-  /** The whole conversation, hidden by default: the list is what matters. */
-  protected readonly transcriptOpen = signal(false);
-  /** The bot's latest answer (or the one on its way), shown in one line above the input. */
-  protected readonly latestReply = computed(() =>
-    this.session
-      .messages()
-      .filter((message): message is AssistantMessage => message.role === 'assistant')
-      .at(-1),
-  );
+  /** On a phone only one pane fits: the conversation or the list. */
+  protected readonly tab = signal<'chat' | 'list'>('chat');
+  /** Words the latest reply added, counted on the List tab while the conversation is shown. */
+  protected readonly newWords = computed(() => {
+    const added = this.session.lastAdded().length;
+    // On the first turn everything is new, as in the list: no count then.
+    return added < this.session.words().length ? added : 0;
+  });
   /** The open conversation's title: as the list knows it (a rename shows at once), else as it came. */
   protected readonly pageTitle = computed(() => {
     const id = this.session.conversationId();
@@ -76,7 +75,7 @@ export class ChatPage {
     effect(() => {
       const id = this.id();
       untracked(() => {
-        this.transcriptOpen.set(false);
+        this.tab.set('chat');
         if (id) {
           this.session.load(id);
         } else if (this.session.conversationId()) {
@@ -88,7 +87,7 @@ export class ChatPage {
     // Keep the newest message of the open conversation in view.
     afterRenderEffect(() => {
       this.session.messages();
-      this.transcriptOpen();
+      this.tab();
       const element = this.scroller()?.nativeElement;
       element?.scrollTo({ top: element.scrollHeight, behavior: 'smooth' });
     });

@@ -140,8 +140,6 @@
     "history.close": "Закрыть разговоры",
     "history.title": "Разговоры",
     "list.empty": "Слов пока нет. Расскажите медоеду, для чего они вам нужны.",
-    "chat.hide_conversation": "Скрыть разговор",
-    "chat.show_conversation": "Показать разговор",
     "history.search_label": "Поиск по разговорам",
     "history.search_placeholder": "Поиск",
     "history.today": "Сегодня",
@@ -160,6 +158,10 @@
     "history.no_match": " Ни один разговор не подходит. ",
     "history.empty": " Здесь появятся ваши разговоры. ",
     "history.rename": " Переименовать ",
-    "history.untitled": "Разговор от {$date}"
+    "history.untitled": "Разговор от {$date}",
+    "chat.tab_conversation": " Разговор ",
+    "chat.pane_conversation": "Разговор",
+    "chat.tab_list": "Список ({$INTERPOLATION})",
+    "chat.tab_new": "новых: {$INTERPOLATION}"
   }
 }
