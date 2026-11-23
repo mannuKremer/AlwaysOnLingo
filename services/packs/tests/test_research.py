@@ -141,11 +141,14 @@ async def test_an_empty_quota_stops_the_search():
     assert tool_results(model) == [NO_SEARCHES]
 
 
-async def test_a_failed_search_tells_the_model_and_goes_on():
-    model = FakeToolModel(search_call("song lyrics"), DONE)
-    researcher = Researcher(model, FakeNotesModel(notes("rain")), FakeSearch(fail=True))
+async def test_a_failed_search_ends_the_searching():
+    """Seen in production: a bad key failed three searches in a row and cost about 8 seconds."""
+    model = FakeToolModel(search_call("song lyrics", "1"), search_call("song text", "2"), DONE)
+    search = FakeSearch(fail=True)
+    researcher = Researcher(model, FakeNotesModel(notes("rain")), search)
     assert await researcher.research("a song", "", "Ru") is None  # no page, so no notes
-    assert tool_results(model) == [SEARCH_FAILED]
+    assert search.queries == ["song lyrics"]  # the second query never reached the search
+    assert tool_results(model) == [SEARCH_FAILED, NO_SEARCHES]
 
 
 async def test_a_failed_notes_call_gives_no_notes():
