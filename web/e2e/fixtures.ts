@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Page, Route } from '@playwright/test';
 
 export const languages = [
   { code: 'en', nativeName: 'English', englishName: 'English', isRightToLeft: false },
@@ -32,6 +32,7 @@ export const conversationId = '7f3a0c2e-1111-4222-8333-444455556666';
 /** The first answer of a conversation, then a second turn that swaps one word. */
 export const firstTurn = {
   conversation_id: conversationId,
+  title: 'A visit to the doctor',
   message: 'Words for a visit to the doctor',
   words: [doctor, fever],
   added: ['врач', 'температура'],
@@ -49,6 +50,7 @@ export const secondTurn = {
 /** The same conversation as GET /conversations/:id returns it after the two turns. */
 export const savedConversation = {
   id: conversationId,
+  title: 'A visit to the doctor',
   target: 'ru',
   helper: 'he',
   messages: [
@@ -65,6 +67,60 @@ export const savedConversation = {
   words: secondTurn.words,
   known: ['температура'],
 };
+
+/** A moment `days` before now, as the service writes updated_at. */
+export function daysAgo(days: number, hour = 12): string {
+  const moment = new Date();
+  moment.setDate(moment.getDate() - days);
+  moment.setHours(hour, 0, 0, 0);
+  return moment.toISOString();
+}
+
+/** The list of conversations as GET /conversations returns it: one in each date group, one untitled. */
+export const pastConversations = [
+  {
+    id: conversationId,
+    title: 'A visit to the doctor',
+    target: 'ru',
+    helper: 'he',
+    updated_at: daysAgo(0),
+  },
+  {
+    id: '8b1c2d3e-2222-4333-8444-555566667777',
+    title: 'Un caffè a Roma',
+    target: 'it',
+    helper: 'en',
+    updated_at: daysAgo(1),
+  },
+  {
+    id: '9c2d3e4f-3333-4444-8555-666677778888',
+    title: null,
+    target: 'ru',
+    helper: 'he',
+    updated_at: daysAgo(3),
+  },
+  {
+    id: 'ad3e4f50-4444-4555-8666-777788889999',
+    title: 'Job interview',
+    target: 'en',
+    helper: 'he',
+    updated_at: daysAgo(30),
+  },
+];
+
+/** GET /conversations answers with `items`; other methods go on to the routes added before this one. */
+export async function fakeHistory(page: Page, items: unknown[] = []): Promise<void> {
+  await page.route('**/api/conversations', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: items }) : route.fallback(),
+  );
+}
+
+/** POST /conversations (a first message) goes to `handler`; the list (GET) is left to fakeHistory. */
+export async function onStart(page: Page, handler: (route: Route) => unknown): Promise<void> {
+  await page.route('**/api/conversations', (route) =>
+    route.request().method() === 'POST' ? handler(route) : route.fallback(),
+  );
+}
 
 /** Replaces the CDN catalog with a small one in which Russian with Hebrew is the default track. */
 export async function fakeCatalog(page: Page): Promise<void> {
@@ -109,6 +165,8 @@ export async function signIn(
     fakeSession(email),
   ] as const);
   await page.route('**/auth/v1/**', (route) => route.fulfill({ status: 204 }));
+  // No past conversations unless a test says otherwise.
+  await fakeHistory(page);
   await page.route('**/api/me', (route) =>
     meStatus === 200
       ? route.fulfill({ json: { caller: 'user:user-1', daily_limit: 50 } })

@@ -3,6 +3,7 @@ import {
   conversationId,
   fakeCatalog,
   firstTurn,
+  onStart,
   savedConversation,
   secondTurn,
   signIn,
@@ -13,26 +14,24 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-test('on a phone the list opens in a drawer', async ({ page }) => {
+test('on a phone the list fills the screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.route('**/api/conversations', (route) => route.fulfill({ json: firstTurn }));
+  await onStart(page, (route) => route.fulfill({ json: firstTurn }));
   await page.route(`**/api/conversations/${conversationId}`, (route) =>
     route.fulfill({ json: savedConversation }),
   );
 
   await page.goto('/chat');
+  await expect(page.getByTestId('history-column')).toBeHidden();
   await page.getByTestId('chat-input').fill('I need to see a doctor');
   await page.getByTestId('chat-input').press('Enter');
 
   await expect(page.getByTestId('reply-text')).toBeVisible();
-  await expect(page.getByTestId('list-panel')).toBeHidden();
-  await page.getByTestId('list-toggle').click();
-  await expect(page.getByTestId('list-drawer').getByTestId('word')).toHaveText([
+  await expect(page.getByTestId('list-panel').getByTestId('word')).toHaveText([
     'врач',
     'температура',
   ]);
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('list-drawer')).toBeHidden();
+  await expect(page.getByTestId('list-panel')).toBeInViewport();
 });
 
 test('a conversation refines its list and survives a reload at /conversations/:id', async ({
@@ -41,7 +40,7 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   let first: Record<string, unknown> | undefined;
   let second: Record<string, unknown> | undefined;
   let authorization: string | null = null;
-  await page.route('**/api/conversations', async (route) => {
+  await onStart(page, async (route) => {
     first = route.request().postDataJSON();
     authorization = await route.request().headerValue('authorization');
     await route.fulfill({ json: firstTurn });
@@ -66,6 +65,7 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   await page.getByTestId('chat-input').press('Enter');
 
   await expect(page).toHaveURL(new RegExp(`/conversations/${conversationId}$`));
+  await expect(page.getByTestId('conversation-title')).toHaveText('A visit to the doctor');
   await expect(page.getByTestId('reply-text')).toHaveText('Words for a visit to the doctor');
   await expect(page.getByTestId('word')).toHaveText(['врач', 'температура']);
   await expect(page.getByTestId('translation').first()).toHaveAttribute('dir', 'rtl');
@@ -95,6 +95,10 @@ test('a conversation refines its list and survives a reload at /conversations/:i
 
   await page.reload();
 
+  // Only the latest reply is shown; the whole conversation opens on demand.
+  await expect(page.getByTestId('reply-text')).toHaveText('Swapped one word');
+  await expect(page.getByTestId('user-message')).toHaveCount(0);
+  await page.getByTestId('transcript-toggle').click();
   await expect(page.getByTestId('user-message')).toHaveText([
     'I need to see a doctor, I have a fever',
     'I know температура',
@@ -105,7 +109,7 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   ]);
   await expect(page.getByTestId('word')).toHaveText(['врач', 'аптека']);
 
-  await page.getByTestId('new-chat').click();
+  await page.getByTestId('history-new-chat').click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByRole('heading', { name: 'What do you need words for?' })).toBeVisible();
 });
@@ -123,9 +127,7 @@ test("someone else's conversation is not found", async ({ page }) => {
 });
 
 test('explains a busy service', async ({ page }) => {
-  await page.route('**/api/conversations', (route) =>
-    route.fulfill({ status: 503, json: { detail: 'busy' } }),
-  );
+  await onStart(page, (route) => route.fulfill({ status: 503, json: { detail: 'busy' } }));
 
   await page.goto('/chat');
   await page.getByTestId('chat-input').fill('Renting an apartment');
@@ -135,7 +137,7 @@ test('explains a busy service', async ({ page }) => {
 });
 
 test('says when the daily quota renews', async ({ page }) => {
-  await page.route('**/api/conversations', (route) =>
+  await onStart(page, (route) =>
     route.fulfill({
       status: 429,
       headers: { 'Retry-After': '3600' },
@@ -153,7 +155,7 @@ test('says when the daily quota renews', async ({ page }) => {
 test('goes to the sign in page when the service no longer accepts the session', async ({
   page,
 }) => {
-  await page.route('**/api/conversations', (route) => route.fulfill({ status: 401, json: {} }));
+  await onStart(page, (route) => route.fulfill({ status: 401, json: {} }));
 
   await page.goto('/chat');
   await page.getByTestId('chat-input').fill('Renting an apartment');

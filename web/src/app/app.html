@@ -1,7 +1,34 @@
 <app-look-backdrop />
 <header
-  class="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2.5 sm:px-6"
+  class="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-3 py-2.5 sm:gap-3 sm:px-6"
 >
+  @if (auth.session() && !auth.blocked() && onChat()) {
+    <!-- Folds the conversations column on a wide screen; opens the drawer on a phone. -->
+    <button
+      type="button"
+      class="-ms-1.5 grid size-9 shrink-0 place-items-center rounded-xl text-muted hover:bg-line hover:text-ink"
+      (click)="toggleHistory()"
+      i18n-aria-label="@@history.toggle"
+      aria-label="Conversations"
+      i18n-title="@@history.toggle"
+      title="Conversations"
+      data-testid="history-toggle"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="size-5 rtl:-scale-x-100"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+        <path d="M9.5 4.5v15" />
+      </svg>
+    </button>
+  }
   @if (auth.session()) {
     <a routerLink="/chat" class="flex items-center gap-2.5 rounded-xl" (click)="newChat()">
       <app-badger [size]="36" />
@@ -13,11 +40,13 @@
       <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
     </a>
   }
-  <div class="ms-auto flex items-center gap-2">
+  <div class="ms-auto flex items-center gap-1 sm:gap-2">
     @if (auth.session() && !auth.blocked()) {
+      <!-- On a wide chat page the column has its own New chat. -->
       <button
         type="button"
         class="flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface lift px-3.5 text-sm font-medium hover:border-edge"
+        [class]="onChat() && !history.collapsed() ? 'lg:hidden' : ''"
         (click)="newChat()"
         data-testid="new-chat"
       >
