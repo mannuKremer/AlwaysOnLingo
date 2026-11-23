@@ -32,6 +32,7 @@
               class="flex flex-col items-center gap-4 pt-[8vh] text-center"
               data-testid="conversation-missing"
             >
+              <app-badger mood="curious" [size]="96" />
               <p class="text-lg" i18n="@@chat.missing">This conversation was not found.</p>
               <button
                 type="button"
@@ -44,14 +45,12 @@
             </div>
           }
           @case ('failed') {
-            <p
-              class="pt-[8vh] text-center"
-              role="alert"
-              data-testid="conversation-failed"
-              i18n="@@chat.load_failed"
-            >
-              The conversation could not be opened. Reload the page to try again.
-            </p>
+            <div class="flex flex-col items-center gap-4 pt-[8vh] text-center">
+              <app-badger mood="sleepy" [size]="96" />
+              <p role="alert" data-testid="conversation-failed" i18n="@@chat.load_failed">
+                The conversation could not be opened. Reload the page to try again.
+              </p>
+            </div>
           }
           @default {
             <div class="flex flex-col items-center pt-[8vh] text-center">

@@ -1,103 +1,106 @@
 @let reply = message();
-@switch (reply.status) {
-  @case ('pending') {
-    <div
-      class="flex items-center gap-3 text-sm text-muted"
-      role="status"
-      data-testid="reply-pending"
-    >
-      <span class="flex gap-1" aria-hidden="true">
-        <span class="size-2 animate-bounce rounded-full bg-accent"></span>
-        <span class="size-2 animate-bounce rounded-full bg-ink [animation-delay:120ms]"></span>
-        <span class="size-2 animate-bounce rounded-full bg-mint [animation-delay:240ms]"></span>
-      </span>
-      <span i18n="@@reply.pending">Looking for words…</span>
-    </div>
-  }
-  @case ('stopped') {
-    <p class="text-sm text-muted" i18n="@@reply.stopped">Stopped.</p>
-  }
-  @case ('error') {
-    <p
-      class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
-      role="alert"
-      data-testid="reply-error"
-    >
-      @switch (reply.problem) {
-        @case ('unreachable') {
-          <ng-container i18n="@@reply.unreachable"
-            >The word service is not available right now. Try again in a moment.</ng-container
-          >
-          @if (development) {
-            <span class="mt-1 block" i18n="@@reply.unreachable_dev"
-              >In development: is the packs service running on port 8001?</span
-            >
-          }
-        }
-        @case ('busy') {
-          <ng-container i18n="@@reply.busy"
-            >The word service is busy. Try again in a moment.</ng-container
-          >
-        }
-        @case ('timeout') {
-          <ng-container i18n="@@reply.timeout">No answer for too long. Try again.</ng-container>
-        }
-        @case ('quota') {
-          @if (renewsAt(); as time) {
-            <ng-container i18n="@@reply.quota_until"
-              >You have used today's requests. More at {{ time }}.</ng-container
-            >
-          } @else {
-            <ng-container i18n="@@reply.quota"
-              >You have used today's requests. More tomorrow.</ng-container
-            >
-          }
-        }
-        @case ('invalid') {
-          <ng-container i18n="@@reply.invalid"
-            >The service could not read this request.</ng-container
-          >
-        }
-        @default {
-          <ng-container i18n="@@reply.failed">Something went wrong. Try again.</ng-container>
-        }
+<div class="flex items-end gap-3">
+  <app-badger [mood]="mood()" [size]="40" />
+  <div class="min-w-0 flex-1">
+    @switch (reply.status) {
+      @case ('pending') {
+        <div
+          class="flex items-center gap-3 text-sm text-muted"
+          role="status"
+          data-testid="reply-pending"
+        >
+          <span class="flex gap-1" aria-hidden="true">
+            <span class="size-2 animate-bounce rounded-full bg-accent"></span>
+            <span class="size-2 animate-bounce rounded-full bg-ink [animation-delay:120ms]"></span>
+            <span class="size-2 animate-bounce rounded-full bg-mint [animation-delay:240ms]"></span>
+          </span>
+          <span i18n="@@reply.pending">Looking for words…</span>
+        </div>
       }
-    </p>
-  }
-  @case ('done') {
-    <div class="rise flex items-end gap-3" data-testid="reply-done">
-      <app-badger [size]="40" />
-      <div
-        class="flex min-w-0 flex-col gap-2.5 rounded-[1.25rem] rounded-es-md border border-line bg-surface lift px-4 py-3"
-      >
-        <p class="max-w-2xl whitespace-pre-wrap" dir="auto" data-testid="reply-text">
-          {{ reply.text }}
+      @case ('stopped') {
+        <p class="text-sm text-muted" i18n="@@reply.stopped">Stopped.</p>
+      }
+      @case ('error') {
+        <p
+          class="w-fit rounded-[1.25rem] rounded-es-md border border-ember/50 bg-surface lift px-4 py-3 text-sm"
+          role="alert"
+          data-testid="reply-error"
+        >
+          @switch (reply.problem) {
+            @case ('unreachable') {
+              <ng-container i18n="@@reply.unreachable"
+                >The word service is not available right now. Try again in a moment.</ng-container
+              >
+              @if (development) {
+                <span class="mt-1 block" i18n="@@reply.unreachable_dev"
+                  >In development: is the packs service running on port 8001?</span
+                >
+              }
+            }
+            @case ('busy') {
+              <ng-container i18n="@@reply.busy"
+                >The word service is busy. Try again in a moment.</ng-container
+              >
+            }
+            @case ('timeout') {
+              <ng-container i18n="@@reply.timeout">No answer for too long. Try again.</ng-container>
+            }
+            @case ('quota') {
+              @if (renewsAt(); as time) {
+                <ng-container i18n="@@reply.quota_until"
+                  >You have used today's requests. More at {{ time }}.</ng-container
+                >
+              } @else {
+                <ng-container i18n="@@reply.quota"
+                  >You have used today's requests. More tomorrow.</ng-container
+                >
+              }
+            }
+            @case ('invalid') {
+              <ng-container i18n="@@reply.invalid"
+                >The service could not read this request.</ng-container
+              >
+            }
+            @default {
+              <ng-container i18n="@@reply.failed">Something went wrong. Try again.</ng-container>
+            }
+          }
         </p>
-        @if (reply.added?.length || reply.removed?.length) {
-          <p class="flex flex-wrap items-center gap-1.5 text-sm" data-testid="reply-changes">
-            <span class="sr-only" i18n="@@reply.changes">Changes to the list:</span>
-            @for (word of reply.removed; track word) {
-              <span
-                class="rounded-lg bg-line px-2.5 py-0.5 text-muted line-through"
-                dir="auto"
-                data-testid="removed-word"
-                >−{{ word }}</span
-              >
-            }
-            @for (word of shownAdded(); track word) {
-              <span
-                class="rounded-lg bg-line px-2.5 py-0.5 font-medium"
-                dir="auto"
-                data-testid="added-word"
-                ><span class="font-bold text-mint" aria-hidden="true">+</span>{{ word }}</span
-              >
-            }
-            @if (hiddenAdded(); as more) {
-              <span class="px-1 text-muted" i18n="@@reply.more_added">and {{ more }} more</span>
-            }
+      }
+      @case ('done') {
+        <div
+          class="rise flex w-fit min-w-0 flex-col gap-2.5 rounded-[1.25rem] rounded-es-md border border-line bg-surface lift px-4 py-3"
+          data-testid="reply-done"
+        >
+          <p class="max-w-2xl whitespace-pre-wrap" dir="auto" data-testid="reply-text">
+            {{ reply.text }}
           </p>
-        }
-      </div>
-    </div>
-  }
-}
+          @if (reply.added?.length || reply.removed?.length) {
+            <p class="flex flex-wrap items-center gap-1.5 text-sm" data-testid="reply-changes">
+              <span class="sr-only" i18n="@@reply.changes">Changes to the list:</span>
+              @for (word of reply.removed; track word) {
+                <span
+                  class="rounded-lg bg-line px-2.5 py-0.5 text-muted line-through"
+                  dir="auto"
+                  data-testid="removed-word"
+                  >−{{ word }}</span
+                >
+              }
+              @for (word of shownAdded(); track word) {
+                <span
+                  class="rounded-lg bg-line px-2.5 py-0.5 font-medium"
+                  dir="auto"
+                  data-testid="added-word"
+                  ><span class="font-bold text-mint" aria-hidden="true">+</span>{{ word }}</span
+                >
+              }
+              @if (hiddenAdded(); as more) {
+                <span class="px-1 text-muted" i18n="@@reply.more_added">and {{ more }} more</span>
+              }
+            </p>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

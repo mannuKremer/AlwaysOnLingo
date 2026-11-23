@@ -1,10 +1,27 @@
 import { Component, computed, input } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { Badger } from '../badger/badger';
+import { Badger, BadgerMood } from '../badger/badger';
 import { currentLocale } from '../../i18n';
 import { AssistantMessage } from './chat-session';
 
 const MAX_CHIPS = 6;
+
+/**
+ * How the badger looks beside a reply: happy when words came, curious when the bot asks back
+ * (a reply that changed nothing) or could not read the request, napping when the service is down,
+ * busy or out of today's quota.
+ */
+export function replyMood(reply: AssistantMessage): BadgerMood {
+  switch (reply.status) {
+    case 'done':
+      if (reply.added?.length) return 'happy';
+      return reply.removed?.length ? 'neutral' : 'curious';
+    case 'error':
+      return reply.problem === 'invalid' ? 'curious' : 'sleepy';
+    default:
+      return 'neutral';
+  }
+}
 
 /** The answer to one message: a waiting line, the bot's reply with what it changed, or what went wrong. */
 @Component({
@@ -15,6 +32,7 @@ const MAX_CHIPS = 6;
 export class AssistantReply {
   readonly message = input.required<AssistantMessage>();
   protected readonly development = environment.development;
+  protected readonly mood = computed(() => replyMood(this.message()));
 
   /** A long first answer would fill the chat with chips: show a few, the list panel has them all. */
   protected readonly shownAdded = computed(() => (this.message().added ?? []).slice(0, MAX_CHIPS));
