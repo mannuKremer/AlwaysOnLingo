@@ -158,7 +158,7 @@ describe('ChatSession', () => {
     TestBed.inject(SettingsStore).update({ target: 'it' });
     TestBed.tick();
     expect(chat.conversationId()).toBeNull();
-    expect(home).toHaveBeenCalledWith('/');
+    expect(home).toHaveBeenCalledWith('/chat');
   });
 
   it('names the problem when the service fails', () => {

@@ -33,6 +33,6 @@ export class App {
 
   protected newChat(): void {
     this.session.reset();
-    this.router.navigateByUrl('/');
+    this.router.navigateByUrl('/chat');
   }
 }

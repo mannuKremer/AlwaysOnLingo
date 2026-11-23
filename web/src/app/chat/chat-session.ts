@@ -97,7 +97,7 @@ export class ChatSession {
       if (track && (track.target !== target || track.helper !== helper)) {
         untracked(() => {
           this.reset();
-          this.router.navigateByUrl('/');
+          this.router.navigateByUrl('/chat');
         });
       }
     });

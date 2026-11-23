@@ -2,10 +2,17 @@
 <header
   class="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2.5 sm:px-6"
 >
-  <a routerLink="/" class="flex items-center gap-2.5 rounded-xl" (click)="newChat()">
-    <app-badger [size]="36" />
-    <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
-  </a>
+  @if (auth.session()) {
+    <a routerLink="/chat" class="flex items-center gap-2.5 rounded-xl" (click)="newChat()">
+      <app-badger [size]="36" />
+      <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
+    </a>
+  } @else {
+    <a routerLink="/" class="flex items-center gap-2.5 rounded-xl">
+      <app-badger [size]="36" />
+      <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
+    </a>
+  }
   <div class="ms-auto flex items-center gap-2">
     @if (auth.session() && !auth.blocked()) {
       <button
@@ -35,6 +42,14 @@
     <app-theme-toggle />
     @if (auth.session()) {
       <app-account-menu />
+    } @else {
+      <a
+        routerLink="/sign-in"
+        class="flex h-9 items-center rounded-xl bg-ink px-3.5 text-sm font-medium text-paper"
+        data-testid="nav-sign-in"
+        i18n="@@nav.sign_in"
+        >Sign in</a
+      >
     }
   </div>
 </header>

@@ -20,7 +20,7 @@ test('on a phone the list opens in a drawer', async ({ page }) => {
     route.fulfill({ json: savedConversation }),
   );
 
-  await page.goto('/');
+  await page.goto('/chat');
   await page.getByTestId('chat-input').fill('I need to see a doctor');
   await page.getByTestId('chat-input').press('Enter');
 
@@ -54,7 +54,7 @@ test('a conversation refines its list and survives a reload at /conversations/:i
     route.fulfill({ json: savedConversation }),
   );
 
-  await page.goto('/');
+  await page.goto('/chat');
   await expect(page.getByRole('heading', { name: 'What do you need words for?' })).toBeVisible();
   await expect(page.getByTestId('settings-button')).toContainText('Russian from Hebrew');
 
@@ -106,7 +106,7 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   await expect(page.getByTestId('word')).toHaveText(['врач', 'аптека']);
 
   await page.getByTestId('new-chat').click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByRole('heading', { name: 'What do you need words for?' })).toBeVisible();
 });
 
@@ -119,7 +119,7 @@ test("someone else's conversation is not found", async ({ page }) => {
 
   await expect(page.getByTestId('conversation-missing')).toContainText('was not found');
   await page.getByRole('button', { name: 'Start a new conversation' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/chat$/);
 });
 
 test('explains a busy service', async ({ page }) => {
@@ -127,7 +127,7 @@ test('explains a busy service', async ({ page }) => {
     route.fulfill({ status: 503, json: { detail: 'busy' } }),
   );
 
-  await page.goto('/');
+  await page.goto('/chat');
   await page.getByTestId('chat-input').fill('Renting an apartment');
   await page.getByTestId('send-button').click();
 
@@ -143,7 +143,7 @@ test('says when the daily quota renews', async ({ page }) => {
     }),
   );
 
-  await page.goto('/');
+  await page.goto('/chat');
   await page.getByTestId('chat-input').fill('Renting an apartment');
   await page.getByTestId('send-button').click();
 
@@ -155,7 +155,7 @@ test('goes to the sign in page when the service no longer accepts the session', 
 }) => {
   await page.route('**/api/conversations', (route) => route.fulfill({ status: 401, json: {} }));
 
-  await page.goto('/');
+  await page.goto('/chat');
   await page.getByTestId('chat-input').fill('Renting an apartment');
   await page.getByTestId('send-button').click();
 

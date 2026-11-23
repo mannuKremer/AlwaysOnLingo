@@ -1,0 +1,196 @@
+<section
+  class="mx-auto flex max-w-6xl flex-wrap items-center gap-14 px-5 pt-14 pb-20 sm:px-8 sm:pt-20"
+>
+  <div class="flex min-w-0 flex-[1_1_28rem] flex-col gap-6">
+    <span
+      class="self-start rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent"
+      i18n="@@landing.badge"
+      >Learn words without lessons</span
+    >
+    <h1
+      class="text-5xl leading-[1.02] font-extrabold tracking-tight sm:text-7xl"
+      data-testid="landing-title"
+      i18n="@@landing.title"
+    >
+      Your words, everywhere.
+    </h1>
+    <p class="max-w-lg text-lg leading-relaxed text-muted sm:text-xl" i18n="@@landing.lead">
+      Tell it what's coming up in your life. It picks the words that matter to you and shows them on
+      your Lock Screen, dozens of times a day. No lessons. No streaks.
+    </p>
+    <div class="flex flex-wrap gap-3">
+      <a
+        routerLink="/chat"
+        class="rounded-2xl bg-ink px-6 py-3.5 text-lg font-semibold text-paper shadow-[0_3px_0_black]"
+        data-testid="landing-start"
+        i18n="@@landing.start"
+        >Start with a situation</a
+      >
+      <a
+        href="#how"
+        class="rounded-2xl border border-line bg-surface lift px-6 py-3.5 text-lg font-medium"
+        i18n="@@landing.how_link"
+        >See how it works</a
+      >
+    </div>
+  </div>
+
+  <!-- A phone's Lock Screen with the Lock Screen Card: a sample word, the same in every interface language. -->
+  <div class="relative flex min-w-0 flex-[1_1_24rem] justify-center">
+    <div
+      class="flex h-[34rem] w-[17rem] flex-col items-center rounded-[2.75rem] border-[10px] border-[#1e1c22] bg-[#3b3346] px-4 pt-14 pb-5 text-white"
+      role="img"
+      i18n-aria-label="@@landing.phone_label"
+      aria-label="A Lock Screen showing an Italian word and its English translation"
+    >
+      <span class="text-[4.5rem] leading-none font-semibold tracking-tight" aria-hidden="true"
+        >9:41</span
+      >
+      <div
+        class="mt-auto flex flex-col gap-1 self-stretch rounded-3xl bg-[#faf9f6] px-5 py-4 text-[#1e1c22]"
+        aria-hidden="true"
+      >
+        <span class="flex items-center justify-between">
+          <span class="text-xs font-semibold tracking-wider text-[#6a6670] uppercase"
+            >Italiano</span
+          >
+          <span class="size-2 rounded-full bg-[#1f8364]"></span>
+        </span>
+        <span class="text-3xl font-bold tracking-tight" lang="it">il conto</span>
+        <span class="text-lg font-medium text-[#8a5a00]" lang="en">the bill</span>
+      </div>
+    </div>
+    <app-badger class="absolute start-[calc(50%-14rem)] -bottom-5" mood="happy" [size]="140" />
+  </div>
+</section>
+
+<section id="how" class="border-y border-line bg-surface">
+  <div class="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-20 sm:px-8">
+    <h2 class="text-4xl font-bold tracking-tight" i18n="@@landing.how_title">How it works</h2>
+    <ol class="grid gap-5 md:grid-cols-3">
+      <li class="flex flex-col gap-4 rounded-3xl border border-line bg-paper lift p-6">
+        <span class="grid size-9 place-items-center rounded-xl bg-ink font-bold text-paper">1</span>
+        <h3 class="text-xl font-semibold" i18n="@@landing.step1_title">Tell it what's coming</h3>
+        <p class="leading-relaxed text-muted" i18n="@@landing.step1_body">
+          A new job, a move, a trip, an article you want to read.
+        </p>
+        <p
+          class="mt-auto max-w-[90%] self-end rounded-[1.1rem] rounded-ee-md bg-line px-4 py-2.5 text-sm"
+          i18n="@@landing.step1_example"
+        >
+          I start at a coffee shop next week.
+        </p>
+      </li>
+      <li class="flex flex-col gap-4 rounded-3xl border border-line bg-paper lift p-6">
+        <span class="grid size-9 place-items-center rounded-xl bg-ink font-bold text-paper">2</span>
+        <h3 class="text-xl font-semibold" i18n="@@landing.step2_title">Get your own words</h3>
+        <p class="leading-relaxed text-muted" i18n="@@landing.step2_body">
+          Refine the list together. Say what you already know.
+        </p>
+        <div class="mt-auto flex flex-col gap-2" aria-hidden="true">
+          <span class="rounded-xl border border-line bg-surface px-3 py-2 text-sm"
+            ><b class="font-semibold" lang="it">il caffè</b>
+            <span class="text-muted" lang="en"> · coffee</span></span
+          >
+          <span class="rounded-xl border border-magenta bg-surface px-3 py-2 text-sm"
+            ><b class="font-semibold" lang="it">macinare</b>
+            <span class="text-muted" lang="en"> · to grind</span></span
+          >
+        </div>
+      </li>
+      <li class="flex flex-col gap-4 rounded-3xl border border-line bg-paper lift p-6">
+        <span class="grid size-9 place-items-center rounded-xl bg-ink font-bold text-paper">3</span>
+        <h3 class="text-xl font-semibold" i18n="@@landing.step3_title">See them all day</h3>
+        <p class="leading-relaxed text-muted" i18n="@@landing.step3_body">
+          On your Lock Screen, a new word every few minutes. One glance is enough.
+        </p>
+        <div
+          class="mt-auto flex items-baseline gap-2.5 rounded-2xl bg-[#3b3346] px-4 py-3 text-white"
+          aria-hidden="true"
+        >
+          <span class="text-xl font-bold" lang="it">la tazza</span>
+          <span class="text-sm opacity-85" lang="en">the cup</span>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="mx-auto grid max-w-6xl gap-6 px-5 py-20 sm:px-8 md:grid-cols-2">
+  <div class="flex flex-col gap-4 rounded-3xl border border-line bg-surface lift p-8">
+    <h2 class="text-3xl font-bold tracking-tight" i18n="@@landing.checked_title">
+      Checked words first
+    </h2>
+    <p class="text-lg leading-relaxed text-muted" i18n="@@landing.checked_body">
+      Words come from a reviewed catalog when they are there. A word the model wrote is marked, so
+      you always know which is which.
+    </p>
+    <div class="mt-2 flex flex-col gap-2 text-sm">
+      <span class="flex items-center gap-2"
+        ><span class="size-2.5 rounded-full bg-mint" aria-hidden="true"></span
+        ><span i18n="@@landing.checked_catalog">From the catalog, checked</span></span
+      >
+      <span class="flex items-center gap-2"
+        ><span class="size-2.5 rounded-full bg-ember" aria-hidden="true"></span
+        ><span i18n="@@landing.checked_generated"
+          >Suggested by the model, not checked yet</span
+        ></span
+      >
+    </div>
+  </div>
+  <div class="flex flex-col gap-4 rounded-3xl border border-line bg-surface lift p-8">
+    <h2 class="text-3xl font-bold tracking-tight" i18n="@@landing.look_title">
+      Make it look like you
+    </h2>
+    <p class="text-lg leading-relaxed text-muted" i18n="@@landing.look_body">
+      Describe a mood, a place or a food, and the site takes its colors.
+    </p>
+    <p
+      class="mt-2 self-start rounded-[1.1rem] rounded-es-md bg-line px-4 py-2.5 text-sm"
+      i18n="@@landing.look_example"
+    >
+      Falafel frying in deep oil
+    </p>
+    <div class="flex gap-2" aria-hidden="true">
+      <span class="size-11 rounded-xl bg-[#f6e7c8]"></span>
+      <span class="size-11 rounded-xl bg-[#d9a441]"></span>
+      <span class="size-11 rounded-xl bg-[#9a5b1e]"></span>
+      <span class="size-11 rounded-xl bg-[#4e6b2e]"></span>
+      <span class="size-11 rounded-xl bg-[#2b2118]"></span>
+    </div>
+  </div>
+</section>
+
+<section class="bg-ink text-paper">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-5 py-20 sm:px-8">
+    <!-- A paper circle behind it: the badger is dark and would vanish into the ink. -->
+    <div class="grid shrink-0 place-items-center rounded-full bg-paper p-6">
+      <app-badger mood="sleepy" [size]="140" />
+    </div>
+    <div class="flex min-w-0 flex-[1_1_26rem] flex-col gap-4">
+      <h2
+        class="text-4xl leading-tight font-extrabold tracking-tight"
+        i18n="@@landing.badger_title"
+      >
+        The badger doesn't care if you skip a day.
+      </h2>
+      <p class="max-w-xl text-lg leading-relaxed opacity-80" i18n="@@landing.badger_body">
+        Seeing a word again and again does the work. There is nothing to keep up with and nothing to
+        feel bad about.
+      </p>
+      <a
+        routerLink="/chat"
+        class="mt-2 self-start rounded-2xl bg-magenta px-6 py-3.5 text-lg font-semibold text-[#1e1c22]"
+        i18n="@@landing.start"
+        >Start with a situation</a
+      >
+    </div>
+  </div>
+</section>
+
+<footer
+  class="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-5 py-7 text-sm text-muted sm:px-8"
+>
+  <span>AlwaysOnLingo</span>
+  <a routerLink="/privacy" class="underline" i18n="@@landing.privacy">Privacy</a>
+</footer>

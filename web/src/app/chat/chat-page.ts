@@ -79,7 +79,7 @@ export class ChatPage {
 
   protected newChat(): void {
     this.session.reset();
-    this.router.navigateByUrl('/');
+    this.router.navigateByUrl('/chat');
   }
 
   protected useExample(text: string): void {
