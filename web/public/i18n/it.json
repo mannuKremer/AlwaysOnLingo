@@ -89,7 +89,6 @@
     "look.example_blossom": "Ciliegi in fiore in primavera",
     "look.example_sea": "In fondo al mare",
     "look.example_rain": "Una città piovosa di notte",
-    "look.open": "Disegna l'aspetto",
     "look.title": "Il tuo aspetto",
     "look.intro": "Descrivi un'atmosfera, un luogo o una cosa, e il sito ne prende i colori.",
     "look.pending": "Sto disegnando…",
@@ -98,7 +97,6 @@
     "look.input_label": "Descrivi un aspetto",
     "look.undo": "Annulla",
     "look.default": "Aspetto originale",
-    "look.done": "Fatto",
     "reply.changes": "Modifiche alla lista:",
     "chat.loading": " Apro la conversazione… ",
     "chat.missing": "Questa conversazione non è stata trovata.",
@@ -162,6 +160,8 @@
     "chat.tab_conversation": " Conversazione ",
     "chat.pane_conversation": "Conversazione",
     "chat.tab_list": "Lista ({$INTERPOLATION})",
-    "chat.tab_new": "{$INTERPOLATION} nuove"
+    "chat.tab_new": "{$INTERPOLATION} nuove",
+    "settings.open": "Impostazioni",
+    "settings.close": "Chiudi le impostazioni"
   }
 }

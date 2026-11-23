@@ -1,4 +1,3 @@
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import {
   Component,
   ElementRef,
@@ -12,23 +11,16 @@ import { currentLocale } from '../../i18n';
 import { pickLookExamples } from './examples';
 import { LookMessage, LookSession, MIN_LOOK_LENGTH } from './look-session';
 
-const BELOW: ConnectedPosition[] = [
-  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 10 },
-  { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 10 },
-];
-
-/** A palette button in the top bar that opens a small chat for designing the site's look. */
+/** A small chat that designs the site's look, shown in the settings panel. */
 @Component({
-  selector: 'app-look-panel',
-  imports: [CdkConnectedOverlay, CdkOverlayOrigin],
-  templateUrl: './look-panel.html',
+  selector: 'app-look-designer',
+  templateUrl: './look-designer.html',
+  host: { class: 'flex min-h-0 flex-col' },
 })
-export class LookPanel {
+export class LookDesigner {
   protected readonly session = inject(LookSession);
-  protected readonly open = signal(false);
   protected readonly draft = signal('');
-  protected readonly positions = BELOW;
-  protected readonly examples = signal<string[]>([]);
+  protected readonly examples = signal(pickLookExamples(3));
   protected readonly canSend = computed(
     () => this.draft().trim().length >= MIN_LOOK_LENGTH && !this.session.busy(),
   );
@@ -42,21 +34,6 @@ export class LookPanel {
       const list = this.list()?.nativeElement;
       list?.scrollTo({ top: list.scrollHeight });
     });
-  }
-
-  protected toggle(): void {
-    if (this.open()) {
-      this.close();
-    } else {
-      this.examples.set(pickLookExamples(3));
-      this.open.set(true);
-    }
-  }
-
-  protected close(): void {
-    this.open.set(false);
-    this.session.close();
-    this.draft.set('');
   }
 
   protected submit(text = this.draft()): void {

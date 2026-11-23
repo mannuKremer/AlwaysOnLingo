@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 
 export type BadgerMood = 'neutral' | 'happy' | 'curious' | 'sleepy';
 
@@ -41,16 +41,36 @@ const FACES: Record<BadgerMood, Face> = {
   },
 };
 
-/** The honey badger: the product's character, a head drawn in SVG with one of four moods. Decoration only. */
+/**
+ * The honey badger: the product's character, a head drawn in SVG with one of four moods. Decoration only,
+ * with one small joy: a tap makes it hop and smile, and a heart floats up.
+ */
 @Component({
   selector: 'app-badger',
   templateUrl: './badger.html',
-  host: { class: 'inline-block shrink-0 leading-none', 'aria-hidden': 'true' },
+  host: {
+    class: 'inline-block shrink-0 cursor-pointer leading-none',
+    'aria-hidden': 'true',
+    '[class.badger-boop]': 'booped()',
+    '(click)': 'boop()',
+  },
 })
 export class Badger {
   readonly mood = input<BadgerMood>('neutral');
   /** The width and height in pixels. */
   readonly size = input(36);
 
-  protected readonly face = computed(() => FACES[this.mood()]);
+  protected readonly booped = signal(false);
+  protected readonly face = computed(() => FACES[this.booped() ? 'happy' : this.mood()]);
+  private timer?: ReturnType<typeof setTimeout>;
+
+  protected boop(): void {
+    clearTimeout(this.timer);
+    // Off and on again, so a second tap restarts the hop.
+    this.booped.set(false);
+    this.timer = setTimeout(() => {
+      this.booped.set(true);
+      this.timer = setTimeout(() => this.booped.set(false), 900);
+    }, 20);
+  }
 }

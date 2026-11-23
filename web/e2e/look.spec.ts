@@ -52,7 +52,7 @@ test('designs a look from a description, keeps it after a reload, and goes back'
 
   await page.goto('/chat');
   const original = await paper(page);
-  await page.getByTestId('look-button').click();
+  await page.getByTestId('site-settings-button').click();
   await expect(page.getByTestId('look-example')).toHaveCount(3);
 
   await page.getByTestId('look-input').fill('falafel jumping in deep oil');
@@ -62,11 +62,10 @@ test('designs a look from a description, keeps it after a reload, and goes back'
   expect(body).toMatchObject({ text: 'falafel jumping in deep oil', current: null, locale: 'en' });
   await expect.poll(() => paper(page)).toBe('#fbf3e4');
 
-  await page.getByTestId('look-done').click();
   await page.reload();
   await expect.poll(() => paper(page)).toBe('#fbf3e4');
 
-  await page.getByTestId('look-button').click();
+  await page.getByTestId('site-settings-button').click();
   await page.getByTestId('look-default').click();
   await expect.poll(() => paper(page)).toBe(original);
   await page.getByTestId('look-undo').click();
@@ -80,9 +79,49 @@ test('explains a busy designer and keeps the look', async ({ page }) => {
 
   await page.goto('/chat');
   const original = await paper(page);
-  await page.getByTestId('look-button').click();
+  await page.getByTestId('site-settings-button').click();
   await page.getByTestId('look-example').first().click();
 
   await expect(page.getByTestId('look-error')).toContainText('busy');
   expect(await paper(page)).toBe(original);
+});
+
+test('keeps designing while the settings are closed, and stays open while the page is used', async ({
+  page,
+}) => {
+  let answer: () => void = () => undefined;
+  await page.route('**/api/look', async (route) => {
+    await new Promise<void>((resolve) => (answer = resolve));
+    await route.fulfill({ json: falafel });
+  });
+
+  await page.goto('/chat');
+  await page.getByTestId('site-settings-button').click();
+  await page.getByTestId('look-input').fill('falafel jumping in deep oil');
+  await page.getByTestId('look-input').press('Enter');
+
+  // A click on the page does not close the panel.
+  await page.locator('main').click({ position: { x: 10, y: 10 } });
+  await expect(page.getByTestId('site-settings-panel')).toBeVisible();
+
+  await page.getByTestId('site-settings-close').click();
+  await expect(page.getByTestId('site-settings-panel')).toBeHidden();
+  answer();
+  await expect.poll(() => paper(page)).toBe('#fbf3e4');
+
+  await page.getByTestId('site-settings-button').click();
+  await expect(page.getByTestId('look-reply')).toHaveText(falafel.message);
+  await expect(page.getByTestId('look-undo')).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('site-settings-panel')).toBeHidden();
+});
+
+test('signed out visitors get theme and language, but not the look', async ({ page }) => {
+  await page.context().clearCookies();
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto('/');
+  await page.getByTestId('site-settings-button').click();
+  await expect(page.getByTestId('locale-picker')).toBeVisible();
+  await expect(page.getByTestId('theme-dark')).toBeVisible();
+  await expect(page.getByTestId('look-input')).toHaveCount(0);
 });

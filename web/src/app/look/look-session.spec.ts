@@ -104,13 +104,4 @@ describe('LookSession', () => {
     expect(store.look()).toBeNull();
     expect(session.messages().at(-1)).toMatchObject({ status: 'error', problem: 'busy' });
   });
-
-  it('keeps the look but forgets the conversation when closed', () => {
-    const { session, store } = setup(() => of(reply(falafel, 'a')));
-    session.send('falafel');
-    session.close();
-    expect(store.look()).toEqual(falafel);
-    expect(session.messages()).toEqual([]);
-    expect(session.canUndo()).toBe(false);
-  });
 });

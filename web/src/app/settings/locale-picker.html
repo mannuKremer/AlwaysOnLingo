@@ -1,0 +1,29 @@
+<div
+  role="radiogroup"
+  i18n-aria-label="@@nav.interface_language"
+  aria-label="Interface language"
+  class="grid grid-cols-2 gap-1.5"
+  data-testid="locale-picker"
+>
+  @for (option of locales; track option.code) {
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="option.code === locale"
+      [attr.lang]="option.code"
+      (click)="pick(option.code)"
+      class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start text-sm"
+      [class]="
+        option.code === locale
+          ? 'border-accent bg-accent-soft font-semibold'
+          : 'border-line hover:border-edge'
+      "
+      [attr.data-testid]="'locale-' + option.code"
+    >
+      {{ option.name }}
+      @if (option.code === locale) {
+        <span class="size-2 rounded-full bg-mint"></span>
+      }
+    </button>
+  }
+</div>

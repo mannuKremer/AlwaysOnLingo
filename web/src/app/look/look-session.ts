@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Subscription, timeout } from 'rxjs';
+import { timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
 import { Look, LookTurn } from '../api/types';
 import { ReplyProblem, describeProblem } from '../chat/chat-session';
@@ -23,12 +23,12 @@ export const MIN_LOOK_LENGTH = 2;
 /**
  * A short conversation about the site's look. Every answer is applied at once, so the site itself is
  * the preview; Undo walks back through the looks of this conversation, Default returns to the site's own.
+ * It lives as long as the page, so hiding the settings panel neither stops a request nor forgets anything.
  */
 @Injectable({ providedIn: 'root' })
 export class LookSession {
   private readonly api = inject(PacksApi);
   private readonly store = inject(LookStore);
-  private request?: Subscription;
   private nextId = 1;
   /** The looks before each change, newest last. */
   private readonly previous = signal<(Look | null)[]>([]);
@@ -55,7 +55,7 @@ export class LookSession {
     ]);
     this.nextId += 2;
 
-    this.request = this.api
+    this.api
       .look({ text: clean, current: this.store.look(), history, locale: currentLocale() })
       .pipe(timeout(config.requestTimeoutMs))
       .subscribe({
@@ -85,13 +85,6 @@ export class LookSession {
     if (this.custom()) {
       this.change(null);
     }
-  }
-
-  /** Cancels a request in flight and forgets the conversation; the look itself stays. */
-  close(): void {
-    this.request?.unsubscribe();
-    this.messages.set([]);
-    this.previous.set([]);
   }
 
   private change(look: Look | null): void {

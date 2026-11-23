@@ -64,11 +64,7 @@
         <span class="hidden sm:inline" i18n="@@nav.new_chat">New chat</span>
       </button>
     }
-    @if (auth.session() && !auth.blocked()) {
-      <app-look-panel />
-    }
-    <app-locale-picker />
-    <app-theme-toggle />
+    <app-site-settings [withLook]="!!auth.session() && !auth.blocked()" />
     @if (auth.session()) {
       <app-account-menu />
     } @else {

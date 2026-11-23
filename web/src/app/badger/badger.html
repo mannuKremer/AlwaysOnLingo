@@ -1,5 +1,10 @@
 @let f = face();
-<svg viewBox="0 0 120 120" [attr.width]="size()" [attr.height]="size()" class="block">
+<svg
+  viewBox="0 0 120 120"
+  [attr.width]="size()"
+  [attr.height]="size()"
+  class="badger-body block overflow-visible"
+>
   <!-- The body is a little lighter at night, so the badger stays visible on dark paper. -->
   <g class="fill-[#2a2630] dark:fill-[#4a4552]">
     <circle cx="24" cy="44" r="13" />
@@ -33,5 +38,14 @@
   @if (f.zzz) {
     <text x="100" y="24" font-size="18" font-weight="700" fill="#8c8594">z</text>
     <text x="110" y="12" font-size="12" font-weight="700" fill="#8c8594">z</text>
+  }
+  @if (booped()) {
+    <path
+      class="badger-heart"
+      d="M60 22 C 60 14, 48 12, 48 21 C 48 28, 60 33, 60 36 C 60 33, 72 28, 72 21 C 72 12, 60 14, 60 22 Z"
+      fill="#f5b93d"
+      stroke="#b97a12"
+      stroke-width="2"
+    />
   }
 </svg>

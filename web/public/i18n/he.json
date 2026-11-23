@@ -89,7 +89,6 @@
     "look.example_blossom": "פריחת דובדבן באביב",
     "look.example_sea": "עמוק מתחת לים",
     "look.example_rain": "עיר גשומה בלילה",
-    "look.open": "עיצוב המראה",
     "look.title": "המראה שלך",
     "look.intro": "תארו אווירה, מקום או דבר, והאתר יקבל את הצבעים שלו.",
     "look.pending": "מעצב…",
@@ -98,7 +97,6 @@
     "look.input_label": "תארו מראה",
     "look.undo": "בטל",
     "look.default": "המראה המקורי",
-    "look.done": "סיום",
     "reply.changes": "שינויים ברשימה:",
     "chat.loading": " פותח את השיחה… ",
     "chat.missing": "השיחה הזו לא נמצאה.",
@@ -162,6 +160,8 @@
     "chat.tab_conversation": " שיחה ",
     "chat.pane_conversation": "השיחה",
     "chat.tab_list": "רשימה ({$INTERPOLATION})",
-    "chat.tab_new": "{$INTERPOLATION} חדשות"
+    "chat.tab_new": "{$INTERPOLATION} חדשות",
+    "settings.open": "הגדרות",
+    "settings.close": "סגירת ההגדרות"
   }
 }
