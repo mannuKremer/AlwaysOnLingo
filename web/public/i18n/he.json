@@ -105,6 +105,7 @@
     "reply.more_added": "ועוד {$INTERPOLATION}",
     "list.title": "הרשימה שלך",
     "list.new": "חדש",
+    "list.listen": "השמעה",
     "list.removed": "יצאו מהרשימה עכשיו",
     "reply.unreachable_dev": "בפיתוח: האם שירות packs רץ על פורט 8001?",
     "list.from_catalog": "{$INTERPOLATION} מהקטלוג, נבדקו",

@@ -108,6 +108,7 @@
     "list.generated": "{$INTERPOLATION} suggested by the model, not checked yet",
     "word_card.verified_title": "This word is in the reviewed catalog",
     "word_card.generated_title": "Suggested by the model and not reviewed yet",
+    "list.listen": "Listen",
     "list.new": "New",
     "list.removed": "Left the list just now",
     "landing.badge": "Learn words without lessons",

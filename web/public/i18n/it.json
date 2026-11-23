@@ -105,6 +105,7 @@
     "reply.more_added": "e altre {$INTERPOLATION}",
     "list.title": "La tua lista",
     "list.new": "Nuova",
+    "list.listen": "Ascolta",
     "list.removed": "Appena tolte dalla lista",
     "reply.unreachable_dev": "In sviluppo: il servizio packs è in esecuzione sulla porta 8001?",
     "list.from_catalog": "{$INTERPOLATION} dal catalogo, verificate",

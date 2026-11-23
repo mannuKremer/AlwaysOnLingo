@@ -10,6 +10,8 @@ export interface Language {
   nativeName: string;
   englishName: string;
   isRightToLeft: boolean;
+  /** The locale of its voices (`ru-RU`), for reading words aloud. */
+  speechLocale?: string;
 }
 
 export interface Track {

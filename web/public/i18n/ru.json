@@ -105,6 +105,7 @@
     "reply.more_added": "и ещё {$INTERPOLATION}",
     "list.title": "Ваш список",
     "list.new": "Новое",
+    "list.listen": "Прослушать",
     "list.removed": "Только что убраны из списка",
     "reply.unreachable_dev": "В разработке: запущен ли сервис packs на порту 8001?",
     "list.from_catalog": "{$INTERPOLATION} из каталога, проверены",
