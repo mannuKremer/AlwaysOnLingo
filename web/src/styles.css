@@ -71,6 +71,16 @@ html {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+
+  /* Tailwind 4 gives buttons the default arrow; anything clickable shows the hand. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem'],
+  [role='tab'],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
