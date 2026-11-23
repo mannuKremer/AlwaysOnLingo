@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Badger } from '../badger/badger';
+import { ResizeHandle } from '../resize-handle/resize-handle';
 import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
 import { AssistantReply } from './assistant-reply';
 import { ConversationList } from './conversation-list';
@@ -21,13 +22,13 @@ import { SettingsBar } from './settings-bar';
 import { WordList } from './word-list';
 
 /**
- * The chat screen: the conversation and its list of words side by side, equally wide, each scrolling on
- * its own; on a phone, two tabs. Past conversations are in a column on the start side of a wide screen,
+ * The chat screen: the conversation and its list of words side by side, equally wide until the user drags
+ * the handle between them, each scrolling on its own; on a phone, two tabs. Past conversations are in a column on the start side of a wide screen,
  * and in a drawer on a phone.
  */
 @Component({
   selector: 'app-chat-page',
-  imports: [AssistantReply, Badger, ConversationList, SettingsBar, WordList],
+  imports: [AssistantReply, Badger, ConversationList, ResizeHandle, SettingsBar, WordList],
   host: {
     class: 'flex h-full min-h-0',
     '(document:keydown.escape)': 'history.drawerOpen.set(false)',

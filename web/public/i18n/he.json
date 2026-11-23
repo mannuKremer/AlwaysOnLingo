@@ -163,6 +163,9 @@
     "chat.tab_list": "רשימה ({$INTERPOLATION})",
     "chat.tab_new": "{$INTERPOLATION} חדשות",
     "settings.open": "הגדרות",
-    "settings.close": "סגירת ההגדרות"
+    "settings.close": "סגירת ההגדרות",
+    "resize.history": "רוחב השיחות",
+    "resize.list": "רוחב הרשימה",
+    "resize.hint": "גררו כדי לשנות את הרוחב, לחיצה כפולה מחזירה את הרוחב המקורי"
   }
 }

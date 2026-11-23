@@ -163,6 +163,9 @@
     "chat.tab_list": "Lista ({$INTERPOLATION})",
     "chat.tab_new": "{$INTERPOLATION} nuove",
     "settings.open": "Impostazioni",
-    "settings.close": "Chiudi le impostazioni"
+    "settings.close": "Chiudi le impostazioni",
+    "resize.history": "Larghezza delle conversazioni",
+    "resize.list": "Larghezza della lista",
+    "resize.hint": "Trascina per ridimensionare, doppio clic per la larghezza originale"
   }
 }
