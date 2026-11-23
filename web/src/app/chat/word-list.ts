@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { SuggestedWord } from '../api/types';
 import { Catalog, Track } from '../core/catalog';
+import { Speech } from '../core/speech';
 import { LevelLabelPipe } from './level-label.pipe';
 
 /** The conversation's current list, in its own panel: one compact row per word, the latest changes marked. */
@@ -12,6 +13,7 @@ import { LevelLabelPipe } from './level-label.pipe';
 })
 export class WordList {
   private readonly catalog = inject(Catalog);
+  protected readonly speech = inject(Speech);
 
   readonly words = input.required<SuggestedWord[]>();
   readonly track = input.required<Track>();
@@ -30,4 +32,10 @@ export class WordList {
   });
   protected readonly targetDirection = computed(() => this.catalog.direction(this.track().target));
   protected readonly helperDirection = computed(() => this.catalog.direction(this.track().helper));
+  /** No button at all when the browser has no voice for the target language. */
+  protected readonly canListen = computed(() => this.speech.canSpeak(this.track().target));
+
+  protected listen(word: string): void {
+    this.speech.speak(word, this.track().target);
+  }
 }

@@ -1,10 +1,34 @@
 import { Page, Route } from '@playwright/test';
 
 export const languages = [
-  { code: 'en', nativeName: 'English', englishName: 'English', isRightToLeft: false },
-  { code: 'he', nativeName: 'עברית', englishName: 'Hebrew', isRightToLeft: true },
-  { code: 'it', nativeName: 'Italiano', englishName: 'Italian', isRightToLeft: false },
-  { code: 'ru', nativeName: 'Русский', englishName: 'Russian', isRightToLeft: false },
+  {
+    code: 'en',
+    nativeName: 'English',
+    englishName: 'English',
+    isRightToLeft: false,
+    speechLocale: 'en-US',
+  },
+  {
+    code: 'he',
+    nativeName: 'עברית',
+    englishName: 'Hebrew',
+    isRightToLeft: true,
+    speechLocale: 'he-IL',
+  },
+  {
+    code: 'it',
+    nativeName: 'Italiano',
+    englishName: 'Italian',
+    isRightToLeft: false,
+    speechLocale: 'it-IT',
+  },
+  {
+    code: 'ru',
+    nativeName: 'Русский',
+    englishName: 'Russian',
+    isRightToLeft: false,
+    speechLocale: 'ru-RU',
+  },
 ];
 
 const doctor = {
