@@ -4,24 +4,13 @@ import { AccountMenu } from './account-menu';
 import { Badger } from './badger/badger';
 import { ChatSession } from './chat/chat-session';
 import { Auth } from './core/auth';
-import { LocalePicker } from './locale-picker';
 import { LookBackdrop } from './look/look-backdrop';
-import { LookPanel } from './look/look-panel';
-import { ThemeToggle } from './theme-toggle';
+import { SiteSettings } from './settings/site-settings';
 
-/** The frame: one top bar for the whole site (new chat, design, language, theme, account) and the page under it. */
+/** The frame: one top bar for the whole site (new chat, settings, account) and the page under it. */
 @Component({
   selector: 'app-root',
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    AccountMenu,
-    Badger,
-    LocalePicker,
-    LookBackdrop,
-    LookPanel,
-    ThemeToggle,
-  ],
+  imports: [RouterOutlet, RouterLink, AccountMenu, Badger, LookBackdrop, SiteSettings],
   // No background of its own: the page shows the paper, with the look's pattern on it.
   host: { class: 'flex h-dvh flex-col text-ink' },
   templateUrl: './app.html',

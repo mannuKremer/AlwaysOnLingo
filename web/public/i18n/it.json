@@ -89,7 +89,6 @@
     "look.example_blossom": "Ciliegi in fiore in primavera",
     "look.example_sea": "In fondo al mare",
     "look.example_rain": "Una città piovosa di notte",
-    "look.open": "Disegna l'aspetto",
     "look.title": "Il tuo aspetto",
     "look.intro": "Descrivi un'atmosfera, un luogo o una cosa, e il sito ne prende i colori.",
     "look.pending": "Sto disegnando…",
@@ -98,7 +97,6 @@
     "look.input_label": "Descrivi un aspetto",
     "look.undo": "Annulla",
     "look.default": "Aspetto originale",
-    "look.done": "Fatto",
     "reply.changes": "Modifiche alla lista:",
     "chat.loading": " Apro la conversazione… ",
     "chat.missing": "Questa conversazione non è stata trovata.",
@@ -137,6 +135,8 @@
     "landing.look_example": "Falafel che friggono nell’olio bollente",
     "landing.badger_title": "Al tasso del miele non importa se salti un giorno.",
     "landing.badger_body": "Vedere una parola più e più volte fa tutto il lavoro. Non c’è niente da tenere il passo e niente di cui sentirsi in colpa.",
-    "landing.privacy": "Privacy"
+    "landing.privacy": "Privacy",
+    "settings.open": "Impostazioni",
+    "settings.close": "Chiudi le impostazioni"
   }
 }

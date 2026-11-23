@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { Theme, readTheme, storeTheme } from '../theme';
+import { Theme, readTheme, storeTheme } from '../../theme';
 
 interface ThemeOption {
   value: Theme;
