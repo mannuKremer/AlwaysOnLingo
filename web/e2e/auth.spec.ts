@@ -69,6 +69,14 @@ test('the privacy page is open to everyone, from the sign in page', async ({ pag
   await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
 });
 
+test('the privacy page follows the interface language', async ({ page }) => {
+  await fakeCatalog(page);
+  await page.addInitScript(() => localStorage.setItem('locale', 'he'));
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { name: 'פרטיות', level: 1 })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+});
+
 test('a signed in visitor who opens the landing page goes on to the chat', async ({ page }) => {
   await signIn(page);
   await page.goto('/');

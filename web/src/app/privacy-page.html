@@ -1,62 +1,67 @@
-<article class="mx-auto max-w-2xl space-y-5 text-start leading-relaxed" dir="ltr" lang="en">
-  <h1 class="text-4xl font-extrabold tracking-tight">Privacy</h1>
-  <p class="text-muted">AlwaysOnLingo web app. Last updated November 23, 2026.</p>
+<article class="mx-auto max-w-2xl space-y-5 text-start leading-relaxed">
+  <h1 class="text-4xl font-extrabold tracking-tight" i18n="@@privacy.title">Privacy</h1>
+  <p class="text-muted" i18n="@@privacy.updated">
+    AlwaysOnLingo web app. Last updated November 23, 2026.
+  </p>
 
-  <h2 class="pt-2 text-xl font-bold">What we keep</h2>
+  <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.keep.title">What we keep</h2>
   <ul class="list-disc space-y-2 ps-6">
-    <li>
+    <li i18n="@@privacy.keep.account">
       Your account: when you continue with Google, our sign in provider (Supabase) keeps your email
       address, name and Google account id, so you can sign in again.
     </li>
-    <li>The invite list: the email addresses allowed to use the site.</li>
-    <li>A count of your requests per day, to keep the daily limit.</li>
-    <li>
+    <li i18n="@@privacy.keep.invites">
+      The invite list: the email addresses allowed to use the site.
+    </li>
+    <li i18n="@@privacy.keep.usage">A count of your requests per day, to keep the daily limit.</li>
+    <li i18n="@@privacy.keep.conversations">
       Your conversations: what you write in the chat, the bot's replies, your word list and the
       words you said you know, in our database (Supabase), so you can come back to a conversation.
       They stay until you ask us to delete them.
     </li>
   </ul>
 
-  <h2 class="pt-2 text-xl font-bold">What you write</h2>
-  <p>
+  <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.write.title">What you write</h2>
+  <p i18n="@@privacy.write.model">
     Your message, the conversation so far and your learning settings are sent to our word service,
     which asks a language model for words and checks them against our word catalog. The model is
     reached through OpenRouter, which passes the request to a model provider such as Google or
     Anthropic. Do not write anything you would not want a language model provider to process.
   </p>
-  <p>
+  <p i18n="@@privacy.write.search">
     When you ask about a song, a book or a topic the model does not know, the service may search the
     web through Tavily. Only a short search query is sent (a few keywords, such as a title and an
     artist), not your message. The pages found are used for that one reply and are not kept.
   </p>
-  <p>
+  <p i18n="@@privacy.write.tracing">
     To find and fix mistakes, each request is recorded in LangSmith, a tool for inspecting language
     model applications: your message, the model's answer and how long it took. Only we can see these
     records.
   </p>
 
-  <h2 class="pt-2 text-xl font-bold">In your browser</h2>
-  <p>
+  <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.browser.title">In your browser</h2>
+  <p i18n="@@privacy.browser.text">
     Your session, your learning settings, the interface language and the theme are kept in your
     browser's local storage. Signing out removes the session. There are no ads, no analytics and no
     third party trackers.
   </p>
 
-  <h2 class="pt-2 text-xl font-bold">Who runs it</h2>
-  <p>
+  <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.who.title">Who runs it</h2>
+  <p i18n="@@privacy.who.text">
     The site is hosted on Google Firebase and Google Cloud, and accounts and conversations live in
     Supabase. What you write reaches only the services named above (OpenRouter and the model
     provider it chooses, Tavily for search queries, LangSmith). We do not sell your data or share it
     with anyone else.
   </p>
 
-  <h2 class="pt-2 text-xl font-bold">Deleting your data</h2>
+  <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.delete.title">Deleting your data</h2>
   <p>
-    Write to
-    <a class="text-accent underline" href="mailto:mannukremer@gmail.com"
+    <span i18n="@@privacy.delete.text"
+      >To delete your account, invite, request counts and conversations, write to</span
+    >
+    <a class="text-accent underline" href="mailto:mannukremer@gmail.com" dir="ltr"
       >mannukremer&#64;gmail.com</a
     >
-    and your account, invite, request counts and conversations will be deleted.
   </p>
 
   <p class="pt-4">
