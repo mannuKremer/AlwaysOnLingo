@@ -2,68 +2,61 @@
 <header
   class="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-3 py-2.5 sm:gap-3 sm:px-6"
 >
-  @if (auth.session() && !auth.blocked() && onChat()) {
-    <!-- Folds the conversations column on a wide screen; opens the drawer on a phone. -->
-    <button
-      type="button"
-      class="-ms-1.5 grid size-9 shrink-0 place-items-center rounded-xl text-muted hover:bg-line hover:text-ink"
-      (click)="toggleHistory()"
-      i18n-aria-label="@@history.toggle"
-      aria-label="Conversations"
-      i18n-title="@@history.toggle"
-      title="Conversations"
-      data-testid="history-toggle"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        class="size-5 rtl:-scale-x-100"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
-        <path d="M9.5 4.5v15" />
-      </svg>
-    </button>
-  }
   @if (auth.session()) {
-    <a routerLink="/chat" class="flex items-center gap-2.5 rounded-xl" (click)="newChat()">
+    <a routerLink="/home" class="flex shrink-0 items-center gap-2.5 rounded-xl">
       <app-badger [size]="36" />
-      <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
+      <span class="hidden text-lg font-bold tracking-tight md:inline">AlwaysOnLingo</span>
     </a>
   } @else {
-    <a routerLink="/" class="flex items-center gap-2.5 rounded-xl">
+    <a routerLink="/" class="flex shrink-0 items-center gap-2.5 rounded-xl">
       <app-badger [size]="36" />
       <span class="hidden text-lg font-bold tracking-tight sm:inline">AlwaysOnLingo</span>
     </a>
   }
-  <div class="ms-auto flex items-center gap-1 sm:gap-2">
-    @if (auth.session() && !auth.blocked()) {
-      <!-- On a wide chat page the column has its own New chat. -->
-      <button
-        type="button"
-        class="flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface lift px-3.5 text-sm font-medium hover:border-edge"
-        [class]="onChat() && !history.collapsed() ? 'lg:hidden' : ''"
-        (click)="newChat()"
-        data-testid="new-chat"
+  @if (auth.session() && !auth.blocked()) {
+    <!-- The site's sections; each keeps its own controls inside its page. On a phone the logo is Home. -->
+    <nav
+      class="flex min-w-0 items-center gap-0.5 sm:ms-2 sm:gap-1"
+      i18n-aria-label="@@nav.sections"
+      aria-label="Sections"
+      data-testid="site-tabs"
+    >
+      <a
+        routerLink="/home"
+        class="hidden h-9 items-center rounded-xl px-2.5 text-sm font-medium whitespace-nowrap sm:flex sm:px-3.5"
+        [class]="
+          section() === 'home' ? 'bg-line text-ink' : 'text-muted hover:bg-line hover:text-ink'
+        "
+        [attr.aria-current]="section() === 'home' ? 'page' : null"
+        data-testid="tab-home"
+        i18n="@@nav.home"
+        >Home</a
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          class="size-4"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        <span class="hidden sm:inline" i18n="@@nav.new_chat">New chat</span>
-      </button>
-    }
+      <a
+        [routerLink]="createLink()"
+        class="flex h-9 items-center rounded-xl px-2.5 text-sm font-medium whitespace-nowrap sm:px-3.5"
+        [class]="
+          section() === 'create' ? 'bg-line text-ink' : 'text-muted hover:bg-line hover:text-ink'
+        "
+        [attr.aria-current]="section() === 'create' ? 'page' : null"
+        data-testid="tab-create"
+        i18n="@@nav.create"
+        >Create</a
+      >
+      <a
+        routerLink="/lists"
+        class="flex h-9 items-center rounded-xl px-2.5 text-sm font-medium whitespace-nowrap sm:px-3.5"
+        [class]="
+          section() === 'lists' ? 'bg-line text-ink' : 'text-muted hover:bg-line hover:text-ink'
+        "
+        [attr.aria-current]="section() === 'lists' ? 'page' : null"
+        data-testid="tab-lists"
+        i18n="@@nav.lists"
+        >My lists</a
+      >
+    </nav>
+  }
+  <div class="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
     <app-site-settings [withLook]="!!auth.session() && !auth.blocked()" />
     @if (auth.session()) {
       <app-account-menu />
