@@ -163,6 +163,9 @@
     "chat.tab_list": "Список ({$INTERPOLATION})",
     "chat.tab_new": "новых: {$INTERPOLATION}",
     "settings.open": "Настройки",
-    "settings.close": "Закрыть настройки"
+    "settings.close": "Закрыть настройки",
+    "resize.history": "Ширина списка разговоров",
+    "resize.list": "Ширина списка слов",
+    "resize.hint": "Потяните, чтобы изменить ширину; двойной щелчок вернёт исходную"
   }
 }

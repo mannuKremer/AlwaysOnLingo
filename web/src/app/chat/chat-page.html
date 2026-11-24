@@ -1,11 +1,23 @@
 <!-- The conversations: a column on the start side of a wide screen, a drawer on a phone. -->
 @if (!history.collapsed()) {
   <aside
-    class="hidden w-72 shrink-0 flex-col border-e border-line bg-paper lg:flex"
+    class="hidden min-w-56 flex-[0_1_18rem] flex-col bg-paper lg:flex"
     data-testid="history-column"
   >
     <app-conversation-list class="h-full" [activeId]="session.conversationId()" />
   </aside>
+  <div
+    appResizeHandle
+    resize="previous"
+    storageKey="history-width"
+    [max]="448"
+    class="max-lg:hidden"
+    i18n-aria-label="@@resize.history"
+    aria-label="Width of the conversations"
+    i18n-title="@@resize.hint"
+    title="Drag to resize, double-click for the original width"
+    data-testid="history-resize"
+  ></div>
 }
 @if (history.drawerOpen()) {
   <div
@@ -56,7 +68,7 @@
   </div>
 }
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+<div class="flex min-h-0 min-w-0 flex-1 flex-col lg:min-w-[36rem]">
   <!-- The conversation's title over both panes; on a phone, the tabs that switch between them. -->
   @if (pageTitle(); as title) {
     <div class="shrink-0 px-4 pt-3 sm:px-6 lg:pb-3 lg:border-b lg:border-line">
@@ -113,7 +125,7 @@
   <div class="flex min-h-0 flex-1">
     <!-- The conversation, always shown on a wide screen; on a phone, its own tab. -->
     <section
-      class="flex min-h-0 min-w-0 flex-1 flex-col"
+      class="flex min-h-0 min-w-0 flex-1 flex-col lg:min-w-72"
       [class]="hasList() && tab() === 'list' ? 'max-lg:hidden' : ''"
       i18n-aria-label="@@chat.pane_conversation"
       aria-label="Conversation"
@@ -273,10 +285,21 @@
       </div>
     </section>
 
-    <!-- The list of words, as wide as the conversation beside it; on a phone, its own tab. -->
+    <!-- The list of words, as wide as the conversation beside it until the handle moves; on a phone, its own tab. -->
     @if (hasList() && session.track(); as track) {
+      <div
+        appResizeHandle
+        resize="next"
+        storageKey="list-width"
+        class="max-lg:hidden"
+        i18n-aria-label="@@resize.list"
+        aria-label="Width of the list"
+        i18n-title="@@resize.hint"
+        title="Drag to resize, double-click for the original width"
+        data-testid="list-resize"
+      ></div>
       <section
-        class="flex min-h-0 min-w-0 flex-1 flex-col border-line lg:border-s"
+        class="flex min-h-0 min-w-0 flex-1 flex-col lg:min-w-64"
         [class]="tab() === 'chat' ? 'max-lg:hidden' : ''"
         i18n-aria-label="@@list.title"
         aria-label="Your list"
