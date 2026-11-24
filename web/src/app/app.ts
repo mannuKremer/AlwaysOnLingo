@@ -1,21 +1,27 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AccountMenu } from './account-menu';
 import { Badger } from './badger/badger';
 import { ChatSession } from './chat/chat-session';
-import { HistoryStore } from './chat/history-store';
 import { Auth } from './core/auth';
 import { LookBackdrop } from './look/look-backdrop';
 import { SiteSettings } from './settings/site-settings';
 
-/** As Tailwind's lg: from here on the conversations are a column, below it a drawer. */
-const WIDE = '(min-width: 64rem)';
+/** The site's sections, as tabs in the top bar. */
+export type Section = 'create' | 'lists';
+
+/** Which section a path belongs to; none for the pages outside them (sign in, privacy). */
+export function sectionOf(url: string): Section | null {
+  if (/^\/(chat|conversations)(\/|$|\?)/.test(url)) return 'create';
+  if (/^\/lists(\/|$|\?)/.test(url)) return 'lists';
+  return null;
+}
 
 /**
- * The frame: one top bar for the whole site (conversations, new chat, settings, account)
- * and the page under it.
+ * The frame: one top bar for the whole site (the logo, the sections, settings, account) and the page under it.
+ * What belongs to one section, like the conversations and New chat, lives in that section's page.
  */
 @Component({
   selector: 'app-root',
@@ -28,22 +34,16 @@ export class App {
   protected readonly auth = inject(Auth);
   private readonly session = inject(ChatSession);
   private readonly router = inject(Router);
-  protected readonly history = inject(HistoryStore);
-  /** The conversations button belongs to the chat pages, where the column and the drawer live. */
-  protected readonly onChat = toSignal(
+  protected readonly section = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map((event) => /^\/(chat|conversations)(\/|$|\?)/.test(event.urlAfterRedirects)),
+      map((event) => sectionOf(event.urlAfterRedirects)),
     ),
-    { initialValue: false },
+    { initialValue: null },
   );
-
-  protected toggleHistory(): void {
-    this.history.toggle(matchMedia(WIDE).matches);
-  }
-
-  protected newChat(): void {
-    this.session.reset();
-    this.router.navigateByUrl('/chat');
-  }
+  /** Create comes back to the open conversation, so a visit to another section loses nothing. */
+  protected readonly createLink = computed(() => {
+    const id = this.session.conversationId();
+    return id ? `/conversations/${id}` : '/chat';
+  });
 }

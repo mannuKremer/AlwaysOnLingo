@@ -166,6 +166,18 @@
     "settings.close": "סגירת ההגדרות",
     "resize.history": "רוחב השיחות",
     "resize.list": "רוחב הרשימה",
-    "resize.hint": "גררו כדי לשנות את הרוחב, לחיצה כפולה מחזירה את הרוחב המקורי"
+    "resize.hint": "גררו כדי לשנות את הרוחב, לחיצה כפולה מחזירה את הרוחב המקורי",
+    "nav.sections": "אזורים",
+    "nav.create": "יצירה",
+    "nav.lists": "הרשימות שלי",
+    "lists.title": " הרשימות שלי ",
+    "lists.subtitle": " הרשימות ששמרת מהשיחות שלך. אחת מהן מתחלפת במסך הנעילה. ",
+    "lists.new": "רשימה חדשה",
+    "lists.preview": " תצוגה מקדימה עם רשימות לדוגמה. שמירת רשימה משיחה תגיע בקרוב. ",
+    "lists.count": "{$INTERPOLATION} מילים",
+    "lists.on_lock_screen": "במסך הנעילה",
+    "lists.more": " ועוד {$INTERPOLATION} ",
+    "lists.show_on_lock_screen": " הצגה במסך הנעילה ",
+    "lists.open_conversation": " פתיחת השיחה "
   }
 }

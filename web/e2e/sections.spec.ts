@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+import {
+  conversationId,
+  fakeCatalog,
+  fakeHistory,
+  pastConversations,
+  savedConversation,
+  signIn,
+} from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  await fakeCatalog(page);
+  await signIn(page);
+  await fakeHistory(page, pastConversations);
+  await page.route(`**/api/conversations/${conversationId}`, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: savedConversation })
+      : route.fallback(),
+  );
+});
+
+test('the top bar has the sections, and the chat keeps its own controls', async ({ page }) => {
+  await page.goto('/chat');
+
+  await expect(page.getByTestId('tab-create')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('tab-lists')).not.toHaveAttribute('aria-current');
+  // The conversations and New chat belong to the chat page, not to the site's bar.
+  await expect(page.locator('header').getByTestId('history-toggle')).toHaveCount(0);
+  await expect(page.locator('header').getByTestId('new-chat')).toHaveCount(0);
+  await expect(page.getByTestId('history-toggle')).toBeVisible();
+});
+
+test('My lists is a mockup, and Create comes back to the open conversation', async ({ page }) => {
+  await page.goto(`/conversations/${conversationId}`);
+  await expect(page.getByTestId('conversation-title')).toBeVisible();
+
+  await page.getByTestId('tab-lists').click();
+  await expect(page).toHaveURL(/\/lists$/);
+  await expect(page.getByTestId('tab-lists')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('lists-preview')).toBeVisible();
+  await expect(page.getByTestId('list-card')).toHaveCount(3);
+  await expect(page.getByTestId('list-on-lock-screen')).toHaveCount(1);
+  await expect(page.getByTestId('history-column')).toHaveCount(0);
+
+  await page.getByTestId('tab-create').click();
+  await expect(page).toHaveURL(new RegExp(`/conversations/${conversationId}$`));
+});
+
+test('on a phone the sections fit in the top bar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/lists');
+
+  const header = page.locator('header');
+  await expect(page.getByTestId('tab-lists')).toBeVisible();
+  await expect(page.getByTestId('account-menu')).toBeInViewport();
+  const width = await header.evaluate((element) => element.scrollWidth - element.clientWidth);
+  expect(width).toBe(0);
+});
