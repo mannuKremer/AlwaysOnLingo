@@ -21,8 +21,11 @@ import { HistoryStore, conversationTitle } from './history-store';
 import { SettingsBar } from './settings-bar';
 import { WordList } from './word-list';
 
+/** As Tailwind's lg: from here on the conversations are a column, below it a drawer. */
+const WIDE = '(min-width: 64rem)';
+
 /**
- * The chat screen: the conversation and its list of words side by side, equally wide until the user drags
+ * The chat screen, the Create section: the conversation and its list of words side by side, equally wide until the user drags
  * the handle between them, each scrolling on its own; on a phone, two tabs. Past conversations are in a column on the start side of a wide screen,
  * and in a drawer on a phone.
  */
@@ -107,6 +110,10 @@ export class ChatPage {
     if (this.canSend() && this.session.send(this.draft())) {
       this.draft.set('');
     }
+  }
+
+  protected toggleHistory(): void {
+    this.history.toggle(matchMedia(WIDE).matches);
   }
 
   protected newChat(): void {

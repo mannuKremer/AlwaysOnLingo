@@ -1,0 +1,130 @@
+<div class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+  <div class="flex items-center gap-4">
+    <app-badger class="max-sm:hidden" mood="happy" [size]="64" />
+    <div>
+      <h1 class="text-2xl font-extrabold tracking-tight sm:text-4xl" i18n="@@home.title">
+        Welcome back
+      </h1>
+      <p class="mt-1 text-muted" i18n="@@home.subtitle">
+        Your words are on your Lock Screen. Nothing to do here, unless you feel like it.
+      </p>
+    </div>
+  </div>
+
+  <!-- Until there are saved lists, the page says plainly what is a sample. -->
+  <div
+    class="flex items-center gap-3 rounded-2xl border border-dashed border-edge bg-accent-soft px-4 py-3"
+    role="note"
+    data-testid="home-preview"
+  >
+    <app-badger mood="curious" [size]="40" />
+    <p class="text-sm" i18n="@@home.preview">
+      A preview: the Lock Screen and the week are samples. Your conversations are real.
+    </p>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-5">
+    <!-- The Lock Screen as the phone shows it now. -->
+    <section class="flex flex-col gap-3 lg:col-span-3" data-testid="home-lock-screen">
+      <h2 class="text-lg font-bold tracking-tight" i18n="@@home.now">On your Lock Screen now</h2>
+      <div
+        class="flex min-h-80 flex-col justify-between rounded-[2rem] bg-ink p-5 text-paper sm:p-6"
+      >
+        <div class="pt-2 text-center">
+          <p class="text-sm opacity-70">{{ day }}</p>
+          <p class="text-6xl font-bold tracking-tight">{{ time }}</p>
+        </div>
+        <div class="rounded-2xl bg-paper/10 p-4 backdrop-blur" data-testid="home-word">
+          <p class="text-3xl font-extrabold tracking-tight">
+            <bdi>{{ sample.word }}</bdi>
+          </p>
+          <p class="mt-1 text-xl text-magenta">
+            <bdi>{{ sample.translation }}</bdi>
+          </p>
+        </div>
+      </div>
+      <p class="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+        <span i18n="@@home.from_list">From the list</span>
+        <bdi class="font-medium text-ink">{{ sample.list }}</bdi>
+        <span>·</span>
+        <span i18n="@@home.every">Changes every 20 minutes</span>
+        <span>·</span>
+        <a routerLink="/lists" class="font-medium text-accent underline" i18n="@@home.change_list"
+          >Change the list</a
+        >
+      </p>
+    </section>
+
+    <!-- The user's own latest conversations. -->
+    <section class="flex flex-col gap-3 lg:col-span-2" data-testid="home-recent">
+      <h2 class="text-lg font-bold tracking-tight" i18n="@@home.continue">
+        Pick up where you left off
+      </h2>
+      <div class="flex flex-col gap-1 rounded-2xl border border-line bg-surface lift p-2">
+        @for (item of recent(); track item.id) {
+          <a
+            [routerLink]="['/conversations', item.id]"
+            class="rounded-xl px-3 py-2.5 hover:bg-line"
+            data-testid="home-conversation"
+          >
+            <span class="block truncate font-medium"
+              ><bdi>{{ title(item) }}</bdi></span
+            >
+            <span class="block text-xs text-muted"
+              ><bdi dir="ltr">{{ item.target }} → {{ item.helper }}</bdi></span
+            >
+          </a>
+        } @empty {
+          <p class="px-3 py-2.5 text-sm text-muted" i18n="@@home.no_conversations">
+            No conversations yet.
+          </p>
+        }
+        <a
+          routerLink="/chat"
+          class="mt-1 flex h-10 items-center justify-center gap-1.5 rounded-xl bg-ink text-sm font-medium text-paper"
+          (click)="newConversation()"
+          data-testid="home-new"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            class="size-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span i18n="@@home.new">New conversation</span>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    <section class="rounded-2xl border border-line bg-surface lift p-5" data-testid="home-week">
+      <h2 class="font-bold tracking-tight" i18n="@@home.week_title">This week</h2>
+      <p class="mt-1 text-muted" i18n="@@home.week_body">
+        {{ sample.words }} words from your list were on your Lock Screen, each about
+        {{ sample.times }} times.
+      </p>
+    </section>
+    <section
+      class="flex items-start justify-between gap-3 rounded-2xl border border-dashed border-edge p-5"
+      data-testid="home-practice"
+    >
+      <div>
+        <h2 class="font-bold tracking-tight" i18n="@@home.practice_title">Practice</h2>
+        <p class="mt-1 text-muted" i18n="@@home.practice_body">
+          Short games with your own words, whenever you feel like it.
+        </p>
+      </div>
+      <span
+        class="shrink-0 rounded-full bg-line px-2.5 py-1 text-xs font-medium text-muted"
+        i18n="@@home.soon"
+        >Coming soon</span
+      >
+    </section>
+  </div>
+</div>

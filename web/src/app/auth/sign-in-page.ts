@@ -31,7 +31,7 @@ export class SignInPage {
     const signedIn = await this.auth.signInWithPassword(this.email().trim(), this.secret());
     this.busy.set(false);
     if (signedIn) {
-      this.router.navigateByUrl('/chat');
+      this.router.navigateByUrl('/home');
     }
   }
 }

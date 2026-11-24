@@ -182,7 +182,7 @@ test('a new conversation appears at the top after its first answer', async ({ pa
   await expect(page.getByTestId('conversation-title')).toHaveText('Renting a flat');
 });
 
-test('on a phone the conversations open in a drawer from the top bar', async ({ page }) => {
+test('on a phone the conversations open in a drawer from the chat page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/chat');
   await expect(page.getByTestId('history-column')).toBeHidden();
