@@ -48,11 +48,28 @@ test('My lists is a mockup, and Create comes back to the open conversation', asy
 
 test('on a phone the sections fit in the top bar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
-  await page.goto('/lists');
+  await page.goto('/home');
 
   const header = page.locator('header');
-  await expect(page.getByTestId('tab-lists')).toBeVisible();
+  // The logo is Home there, so the Home tab steps aside.
+  await expect(page.getByTestId('tab-home')).toBeHidden();
+  await expect(page.getByTestId('tab-lists')).toBeInViewport({ ratio: 1 });
   await expect(page.getByTestId('account-menu')).toBeInViewport();
   const width = await header.evaluate((element) => element.scrollWidth - element.clientWidth);
   expect(width).toBe(0);
+});
+
+test('Home is where a signed in user lands, with their own conversations', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('home-preview')).toBeVisible();
+  await expect(page.getByTestId('home-word')).toBeVisible();
+  await expect(page.getByTestId('home-conversation')).toHaveCount(4);
+
+  await page.getByTestId('home-conversation').first().click();
+  await expect(page).toHaveURL(new RegExp(`/conversations/${conversationId}$`));
+  // The logo leads Home from anywhere.
+  await page.locator('header a').first().click();
+  await expect(page).toHaveURL(/\/home$/);
 });

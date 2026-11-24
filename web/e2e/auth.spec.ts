@@ -32,11 +32,11 @@ test('an account that is not invited sees why and can switch', async ({ page }) 
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test('an invited user reaches the chat and can sign out', async ({ page }) => {
+test('an invited user reaches Home and can sign out', async ({ page }) => {
   await signIn(page);
   await page.goto('/sign-in');
 
-  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page).toHaveURL(/\/home$/);
   await page.getByTestId('account-menu').click();
   await expect(page.getByTestId('account-email')).toHaveText('mannu@example.com');
   await page.getByTestId('sign-out').click();
@@ -69,12 +69,12 @@ test('the privacy page is open to everyone, from the sign in page', async ({ pag
   await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
 });
 
-test('a signed in visitor who opens the landing page goes on to the chat', async ({ page }) => {
+test('a signed in visitor who opens the landing page goes on to Home', async ({ page }) => {
   await signIn(page);
   await page.goto('/');
 
-  await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByTestId('chat-input')).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByTestId('home-word')).toBeVisible();
 });
 
 test('the landing page starts a chat through the sign in page', async ({ page }) => {

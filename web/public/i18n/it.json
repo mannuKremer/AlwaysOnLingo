@@ -178,6 +178,22 @@
     "lists.on_lock_screen": "Sulla schermata di blocco",
     "lists.more": " e altre {$INTERPOLATION} ",
     "lists.show_on_lock_screen": " Mostra sulla schermata di blocco ",
-    "lists.open_conversation": " Apri la conversazione "
+    "lists.open_conversation": " Apri la conversazione ",
+    "nav.home": "Home",
+    "home.title": " Bentornato ",
+    "home.subtitle": " Le tue parole sono sulla schermata di blocco. Qui non c’è niente da fare, a meno che tu non ne abbia voglia. ",
+    "home.preview": " Un’anteprima: la schermata di blocco e la settimana sono esempi. Le tue conversazioni sono vere. ",
+    "home.now": "Ora sulla schermata di blocco",
+    "home.from_list": "Dalla lista",
+    "home.every": "Cambia ogni 20 minuti",
+    "home.change_list": "Cambia lista",
+    "home.continue": " Riprendi da dove eri rimasto ",
+    "home.no_conversations": " Ancora nessuna conversazione. ",
+    "home.new": "Nuova conversazione",
+    "home.week_title": "Questa settimana",
+    "home.week_body": " {$INTERPOLATION} parole della tua lista sono state sulla schermata di blocco, ognuna circa {$INTERPOLATION_1} volte. ",
+    "home.practice_title": "Pratica",
+    "home.practice_body": " Brevi giochi con le tue parole, quando ne hai voglia. ",
+    "home.soon": "Presto"
   }
 }

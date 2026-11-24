@@ -178,6 +178,22 @@
     "lists.on_lock_screen": "במסך הנעילה",
     "lists.more": " ועוד {$INTERPOLATION} ",
     "lists.show_on_lock_screen": " הצגה במסך הנעילה ",
-    "lists.open_conversation": " פתיחת השיחה "
+    "lists.open_conversation": " פתיחת השיחה ",
+    "nav.home": "בית",
+    "home.title": " ברוכים השבים ",
+    "home.subtitle": " המילים שלך על מסך הנעילה. אין פה מה לעשות, אלא אם בא לך. ",
+    "home.preview": " תצוגה מקדימה: מסך הנעילה והשבוע הם דוגמה. השיחות שלך אמיתיות. ",
+    "home.now": "עכשיו במסך הנעילה",
+    "home.from_list": "מהרשימה",
+    "home.every": "מתחלפת כל 20 דקות",
+    "home.change_list": "החלפת רשימה",
+    "home.continue": " להמשיך מאיפה שהפסקת ",
+    "home.no_conversations": " עוד אין שיחות. ",
+    "home.new": "שיחה חדשה",
+    "home.week_title": "השבוע",
+    "home.week_body": " {$INTERPOLATION} מילים מהרשימה שלך הופיעו במסך הנעילה, כל אחת בערך {$INTERPOLATION_1} פעמים. ",
+    "home.practice_title": "תרגול",
+    "home.practice_body": " משחקים קצרים עם המילים שלך, מתי שמתחשק. ",
+    "home.soon": "בקרוב"
   }
 }

@@ -3,7 +3,7 @@
   class="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-3 py-2.5 sm:gap-3 sm:px-6"
 >
   @if (auth.session()) {
-    <a [routerLink]="createLink()" class="flex shrink-0 items-center gap-2.5 rounded-xl">
+    <a routerLink="/home" class="flex shrink-0 items-center gap-2.5 rounded-xl">
       <app-badger [size]="36" />
       <span class="hidden text-lg font-bold tracking-tight md:inline">AlwaysOnLingo</span>
     </a>
@@ -14,13 +14,24 @@
     </a>
   }
   @if (auth.session() && !auth.blocked()) {
-    <!-- The site's sections; each keeps its own controls inside its page. -->
+    <!-- The site's sections; each keeps its own controls inside its page. On a phone the logo is Home. -->
     <nav
       class="flex min-w-0 items-center gap-0.5 sm:ms-2 sm:gap-1"
       i18n-aria-label="@@nav.sections"
       aria-label="Sections"
       data-testid="site-tabs"
     >
+      <a
+        routerLink="/home"
+        class="hidden h-9 items-center rounded-xl px-2.5 text-sm font-medium whitespace-nowrap sm:flex sm:px-3.5"
+        [class]="
+          section() === 'home' ? 'bg-line text-ink' : 'text-muted hover:bg-line hover:text-ink'
+        "
+        [attr.aria-current]="section() === 'home' ? 'page' : null"
+        data-testid="tab-home"
+        i18n="@@nav.home"
+        >Home</a
+      >
       <a
         [routerLink]="createLink()"
         class="flex h-9 items-center rounded-xl px-2.5 text-sm font-medium whitespace-nowrap sm:px-3.5"

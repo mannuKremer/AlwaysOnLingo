@@ -10,10 +10,11 @@ import { LookBackdrop } from './look/look-backdrop';
 import { SiteSettings } from './settings/site-settings';
 
 /** The site's sections, as tabs in the top bar. */
-export type Section = 'create' | 'lists';
+export type Section = 'home' | 'create' | 'lists';
 
 /** Which section a path belongs to; none for the pages outside them (sign in, privacy). */
 export function sectionOf(url: string): Section | null {
+  if (/^\/home(\/|$|\?)/.test(url)) return 'home';
   if (/^\/(chat|conversations)(\/|$|\?)/.test(url)) return 'create';
   if (/^\/lists(\/|$|\?)/.test(url)) return 'lists';
   return null;
