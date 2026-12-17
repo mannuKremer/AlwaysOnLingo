@@ -11,7 +11,7 @@ Your words, everywhere. AI decides which words matter to you; ambient exposure p
 - Which words: personal, made by AI from what the user tells it or gives it (an intent like a new job or a move, a story, an article, a file, a photo), matched against a verified catalog, and adapted over time to what the user already knows.
 - Where: on the surfaces the user already looks at dozens of times a day, starting with the iPhone Lock Screen. No sessions, no streaks, no obligation.
 
-Neither half is unique alone: many apps add AI, and a word list from a chatbot is forgotten the next day. A personal list seen fifty times a day is not. The AI is the heart of the product; ambient exposure is how it is delivered. Active practice (games, quizzes) lives in a separate web app, so the phone stays calm.
+Neither half is unique alone: many apps add AI, and a word list from a chatbot is forgotten the next day. A personal list seen fifty times a day is not. The AI is the heart of the product; ambient exposure is how it is delivered. The site and the phone are one product with one account (decided December 17): the same bot, the same lists, later the same practice. A feature is built on the site first, where the loop is fast, and comes to the phone when it is settled; the site keeps what only a site needs (the landing page). The Lock Screen stays calm: it shows words and asks for nothing.
 
 ## Where We Are Honestly
 
@@ -72,6 +72,8 @@ One name per thing, used the same way in the UI, the code and this document.
 | Word Widget | The WidgetKit widget, on the Lock Screen (small, one color) and the Home Screen (designed card) | `WordWidget` |
 | Lock Screen Card | The full width designed card at the bottom of the Lock Screen and in the Dynamic Island. Technically a Live Activity | `LockScreenCardActivity`, `LockScreenCardAttributes`, `LockScreenCardController` |
 | Settings | Track, level, only favorites and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
+| Account | The same Supabase account on the site and the phone. On the phone it is optional, in Settings: Google in the production app, a password for the local test user in Lingo Dev; the session is kept in the Keychain and refreshes itself | `Account` (app, `supabase-swift` Auth); build settings `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SIGN_IN_METHOD`; Info.plist `LingoSupabaseURL`, `LingoSupabaseKey`, `LingoSignInMethod` |
+| Lock Screen list | The list the user put on the Lock Screen in My lists, on the phone: downloaded when the app opens, in background refresh and with Check my list, kept in the App Group. While there is one, the Word Widget, the Lock Screen Card and the Words tab rotate through its words in its own languages (the list wins over Learn and Translate to); without one, the catalog as before | `GET /lists/lock-screen` (service); `LockScreenList`, `LockScreenListCache`, `ContentStore.lockScreenCards` (LingoCore); `LockScreenListSync` (app) |
 | Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
 | Category | The topic of a concept (food, verbs, animals, work, money, technology, psychometric, ...). One per concept for now; every category needs an icon in `CategoryIcon` | `Concept.category`, `CategoryIcon` |
 | Word detail | The full screen for one word: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted, all languages on demand, a star | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
@@ -137,6 +139,8 @@ iPhone app:
 - Words tab: the list of the current rotation, with search and swipe to star.
 - Word detail: card, Listen (built in iOS voices, offline), category pages, all languages, star.
 - Create tab: text in, words out, through `POST /suggest` (Dev app: the Mac; production: Cloud Run). Nothing is saved yet.
+- Account in Settings (optional): Continue with Google in the production app, an email and password form in Lingo Dev (the local test user from `supabase/seed.sql`, against the local Supabase on the Mac). Signed in, Settings says which list is on the Lock Screen, with Check my list and Sign out (this phone only).
+- The Lock Screen list: the list chosen in My lists on the site, rotated by the widget, the card and the Words tab instead of the catalog (see Lock Screen list in the naming table). A word the model generated has no card of its own yet: opening it says Word not found.
 - Settings tab: Learn, Translate to, Level, Only favorites, Change every; Lock Screen Card switch; Content (version, words in this track, words in all languages, check for new words); background update log.
 
 Web app (`web/`, run locally with `npm start`):
@@ -289,7 +293,7 @@ Paused here to build the web app; resume from this point.
 
 Moved to OpenRouter (November 16). The first preset (`@preset/course-default`, free models first) took about 11 seconds for words and 27 for a look: Nemotron, a free reasoning model, spent about 90% of its tokens thinking and sometimes returned broken colors. A preset of its own, `@preset/lingo` (November 17): Gemini 3.5 Flash Lite, Gemini 3.1 Flash Lite, Claude Haiku 5.5 as fallbacks, no reasoning settings (Gemini 3.5 Flash Lite refuses `reasoning.enabled: false`, and does not think by default anyway). About 2.5 seconds for words and 2 for a look. OpenRouter caches a preset for a few minutes after an edit. The cloud service moved too (November 21): `openrouter-api-key` in Secret Manager, passed by the `Packs service` workflow with `LLM_MODEL=@preset/lingo`; the Gemini key stays as the fallback.
 
-Next: the eval run again to measure the matching fix against the baseline, tracing in the cloud service, a fix for the level (and for `level_match` at level 3) measured against the baseline, and the saved list (step 7 of the web app, below) on the Lock Screen of the iPhone.
+Next: the eval run again to measure the matching fix against the baseline, tracing in the cloud service, a fix for the level (and for `level_match` at level 3) measured against the baseline, and Google sign in on the production iPhone app (step 8 of the web app, below).
 
 ### 3. Agentic AI, practiced on this product
 
@@ -312,7 +316,7 @@ With a paid account the server can push updates to the Live Activity (for exampl
 
 ### 5. Web app: the AI workbench, later also practice
 
-The web app (`web/`, Angular) comes before the rest of the roadmap, because it is where the agentic work is practiced: workflows, LangGraph, several agents, and later a live view of how an agent thinks. A browser gives a much faster loop than the iPhone (no Xcode, no TestFlight, no shared Wi‑Fi) and room to show an agent's steps. It is not a copy of the iPhone app: it starts as one chat screen, and other screens come only when the bot needs them (for example to show a pack it built). Active practice (games, quizzes) comes later, in the same app.
+The web app (`web/`, Angular) comes before the rest of the roadmap, because it is where the agentic work is practiced: workflows, LangGraph, several agents, and later a live view of how an agent thinks. A browser gives a much faster loop than the iPhone (no Xcode, no TestFlight, no shared Wi‑Fi) and room to show an agent's steps. It started as one chat screen, and other screens come only when the bot needs them. Since December 17 the site and the phone are one product (see Vision): what is built here first (the chat, My lists, later practice) comes to the phone afterwards.
 
 The product idea: Create becomes a conversation. The user describes a need, the bot proposes words, and they refine the list together (I already know caffè, give me something more spoken) before it is saved as a pack that rotates on the Lock Screen.
 
@@ -358,7 +362,13 @@ Decisions (October 31):
     - Its own schema, `lists` (migration `20261217120000_lists`), closed like `chat` and reached only by `packs_chat` through the chat's pool: a list outlives its conversation (`on delete set null`), its words go with it (`on delete cascade`). One list per user on the Lock Screen is a partial unique index (`where on_lock_screen`); moving it turns the old one off first, then the new one on, in one transaction that locks the user's lists.
     - Routes, signed in users only, all free, 404 for someone else's list: `GET /lists`, `POST /lists` (201 new, 200 saved again, 422 for an empty list), `GET`, `PATCH` (title, `on_lock_screen`) and `DELETE /lists/:id`.
     - Tested with pgTAP, pytest (the routes, and the store against the local Postgres), Vitest and Playwright (`lists.spec.ts`). Not yet tried with the real model and the cloud database.
-  - Next: the saved list on the iPhone's Lock Screen (the phone has no accounts and one shared key, so how it finds its user's list is the first decision), or step 2 of the path (embeddings, which also fix matching by the wrong meaning: card payment matched map, "to withdraw" matched "to attract"). Then a shared design language for the iPhone and the web.
+  - Step 8, done (December 17): the saved list on the iPhone's Lock Screen. The phone had no accounts, only a shared key that is every phone at once, so it could not know whose list to show. Of three ways (a pairing link, a code, a real account), the account: the same Supabase account on both, with a QR code later only as a shortcut. Learned first with an explainer page and a short animated walkthrough (OAuth, PKCE, the token, the checks in `access.py`). Decisions:
+    - The official `supabase-swift`, Auth only (PKCE, refresh and the Keychain are security code worth a library), added to the app target only; the widget reads files and needs no account.
+    - Signing in is optional, in Settings. The production app signs in with Google in a system window (`ASWebAuthenticationSession`), back through `alwaysonlingo://auth-callback`, which must be in the production project's Redirect URLs; Lingo Dev signs in with a password against the local Supabase, reached on the network as `<Mac>.local:54321`. Apple sign in comes before the App Store (required next to Google).
+    - The service needed one route, `GET /lists/lock-screen`: the list with every word, or 204 when none (403 for the shared key). The phone is just another client with a token.
+    - The list wins: while one is on the Lock Screen, every surface shows its words in its own languages, whatever Learn says. Learn, Translate to and Level are still kept per device; moving them to the account is a feature of its own.
+    - Tested with Swift Testing (decoding, the list winning, the catalog without one, the rotation, the cache) and pytest; by hand in Lingo Dev on a real phone against the Mac: signed in, the list showed, another list chosen on the site replaced it after Check my list.
+  - Next: Google on the production app (the Redirect URL, then a release), then the chat (Create) on the phone with the same conversations, then settings in the account. Or step 2 of the path (embeddings, which also fix matching by the wrong meaning: card payment matched map, "to withdraw" matched "to attract"). Then a shared design language for the iPhone and the web.
 
 Going online (decisions of October 31):
 - Hosting: Firebase Hosting in the same Google Cloud project (`alwaysonlingo`), with a rewrite of `/api` to the Cloud Run service. The same origin as in development, so no CORS and no change in the code. Free tier; the default `*.web.app` address first, a custom domain later.

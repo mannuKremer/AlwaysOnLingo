@@ -36,6 +36,15 @@ struct ContentView: View {
     @AppStorage(SharedSettings.favoritesOnlyKey, store: SharedSettings.defaults)
     private var favoritesOnly = false
 
+    /// The account shared with the site, and the list it put on the Lock Screen there (nil: the catalog).
+    @State private var account = Account.shared
+    @State private var lockScreenList = SharedSettings.lockScreenList
+    @State private var signInEmail = ""
+    @State private var signInPassword = ""
+    @State private var isSigningIn = false
+    @State private var isSyncingList = false
+    @State private var accountError: String?
+
     private var track: Track {
         Track(target: LanguageCode(rawValue: targetCode), helper: LanguageCode(rawValue: helperCode))
             ?? store.defaultTrack
@@ -111,7 +120,7 @@ struct ContentView: View {
             List {
                 // A search looks in every level, so a word can be found even when its level is not selected.
                 // Without a search the list shows exactly what the widget rotates through.
-                let rotating = store.rotationCards(in: track, level: level, favorites: favoritesOnly ? favorites.ids : nil)
+                let rotating = store.lockScreenCards(list: lockScreenList, track: track, level: level, favorites: favoritesOnly ? favorites.ids : nil)
                 let words = query.isEmpty
                     ? rotating
                     : WordSearch.filter(store.cards(in: track), query: query)
@@ -142,7 +151,9 @@ struct ContentView: View {
                         }
                     }
                 } header: {
-                    if query.isEmpty {
+                    if query.isEmpty, let lockScreenList {
+                        Text("\(lockScreenList.title) · \(rotationLabel) · \(words.count)")
+                    } else if query.isEmpty {
                         Text("\(languagesLabel) · \(rotationLabel) · \(words.count)")
                     } else {
                         Text("\(words.count) found in all levels")
@@ -161,6 +172,10 @@ struct ContentView: View {
     private var settingsTab: some View {
         NavigationStack {
             List {
+                if account.isConfigured {
+                    accountSection
+                }
+
                 Section {
                     // The language chosen in the other row is shown greyed out, so both can never be the same.
                     languagePicker("Learn", selection: $targetCode, disabled: helperCode)
@@ -257,6 +272,112 @@ struct ContentView: View {
         }
     }
 
+    /// Sign in (Lingo Dev: the local test user with a password), and the list on the Lock Screen.
+    @ViewBuilder
+    private var accountSection: some View {
+        Section {
+            if let email = account.email {
+                LabeledContent("Signed in", value: email)
+                LabeledContent("On the Lock Screen") {
+                    if let lockScreenList {
+                        Text("\(lockScreenList.title) · \(lockScreenList.words.count)")
+                    } else {
+                        Text("Words from the catalog")
+                    }
+                }
+                Button {
+                    Task { await syncLockScreenList() }
+                } label: {
+                    HStack {
+                        Text("Check my list")
+                        Spacer()
+                        if isSyncingList { ProgressView() }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .disabled(isSyncingList)
+                Button("Sign out", role: .destructive) {
+                    Task {
+                        await account.signOut()
+                        await syncLockScreenList()
+                    }
+                }
+            } else if account.method == .google {
+                Button {
+                    Task { await signIn() }
+                } label: {
+                    HStack {
+                        Text("Continue with Google")
+                        Spacer()
+                        if isSigningIn { ProgressView() }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .disabled(isSigningIn)
+            } else {
+                TextField("Email", text: $signInEmail)
+                    .textContentType(.username)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                SecureField("Password", text: $signInPassword)
+                    .textContentType(.password)
+                Button {
+                    Task { await signIn() }
+                } label: {
+                    HStack {
+                        Text("Sign in")
+                        Spacer()
+                        if isSigningIn { ProgressView() }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .disabled(isSigningIn || signInEmail.isEmpty || signInPassword.isEmpty)
+            }
+        } header: {
+            Text("Account")
+        } footer: {
+            if let accountError {
+                Text(accountError).foregroundStyle(.red)
+            } else if account.isSignedIn {
+                Text("Put a list on the Lock Screen in My lists on the site. While one is there, the widget and the card show its words, in its languages; without one, the words below.")
+            } else {
+                Text("Sign in with the same account as on the site to see your lists here.")
+            }
+        }
+    }
+
+    private func signIn() async {
+        isSigningIn = true
+        defer { isSigningIn = false }
+        do {
+            if account.method == .google {
+                try await account.signInWithGoogle()
+            } else {
+                try await account.signIn(email: signInEmail, password: signInPassword)
+            }
+            signInPassword = ""
+            accountError = nil
+            await syncLockScreenList()
+        } catch {
+            accountError = error.localizedDescription
+        }
+    }
+
+    /// Asks the service for the list on the Lock Screen; every surface follows when it changed.
+    private func syncLockScreenList() async {
+        guard !isSyncingList else { return }
+        isSyncingList = true
+        defer { isSyncingList = false }
+        do {
+            try await LockScreenListSync.run()
+            accountError = nil
+        } catch {
+            accountError = error.localizedDescription
+        }
+        lockScreenList = SharedSettings.lockScreenList
+    }
+
     /// Version and build number of the installed app, e.g. 1.0 (2).
     private var appVersion: String {
         let info = Bundle.main.infoDictionary
@@ -339,6 +460,7 @@ struct ContentView: View {
             await LockScreenCardController.show()
         }
         await checkContent()
+        await syncLockScreenList()
     }
 
     /// Asks the CDN for new words. On success every surface switches to them.
