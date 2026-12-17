@@ -18,7 +18,7 @@ struct WordProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (WordEntry) -> Void) {
         let store = ContentStore.reload()
-        completion(WordEntry(date: Date(), card: store.card(at: Date(), in: SharedSettings.track, rotation: SharedSettings.rotation, level: SharedSettings.level, favorites: SharedSettings.rotationFavorites)))
+        completion(WordEntry(date: Date(), card: store.lockScreenCard(at: Date(), list: SharedSettings.lockScreenList, track: SharedSettings.track, rotation: SharedSettings.rotation, level: SharedSettings.level, favorites: SharedSettings.rotationFavorites)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WordEntry>) -> Void) {
@@ -31,7 +31,8 @@ struct WordProvider: TimelineProvider {
         // WidgetKit asks again when the entries run out; the app also reloads it when settings change.
         let slotsAhead = min(Int(12 * 3600 / rotation.slotLength), 720)
         // Build the word list once: with thousands of concepts, rebuilding it for every slot is too slow for a widget.
-        let available = store.rotationCards(in: track, level: level, favorites: SharedSettings.rotationFavorites)
+        // The list on the Lock Screen, chosen on the site, wins over the catalog.
+        let available = store.lockScreenCards(list: SharedSettings.lockScreenList, track: track, level: level, favorites: SharedSettings.rotationFavorites)
         let entries = rotation
             .upcomingSlots(from: Date(), count: slotsAhead)
             .map { date in

@@ -843,6 +843,75 @@
         }
       }
     },
+    "/lists/lock-screen": {
+      "get": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "On Lock Screen",
+        "description": "The list on the Lock Screen with every word, in one request: what the iPhone shows.\n204 when the caller has none on it, so the phone goes back to the catalog.",
+        "operationId": "on_lock_screen_lists_lock_screen_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No list is on the Lock Screen."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/lists/{list_id}": {
       "get": {
         "tags": [

@@ -10,6 +10,12 @@
 	<string>$(PACKS_BASE_URL)</string>
 	<key>LingoPacksKey</key>
 	<string>$(PACKS_API_KEY)</string>
+	<key>LingoSupabaseURL</key>
+	<string>$(SUPABASE_URL)</string>
+	<key>LingoSupabaseKey</key>
+	<string>$(SUPABASE_PUBLISHABLE_KEY)</string>
+	<key>LingoSignInMethod</key>
+	<string>$(SIGN_IN_METHOD)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

@@ -69,6 +69,8 @@ enum LockScreenCardController {
         scheduleBackgroundRefresh()
         // New words are worth fetching even when the card is off: the widget uses them too.
         _ = try? await ContentUpdater.run()
+        // The list chosen on the site may have changed since the app was open.
+        _ = try? await LockScreenListSync.run()
         guard isRunning else { return }
         await refresh()
         BackgroundRefreshLog.record(Date())
@@ -84,7 +86,7 @@ enum LockScreenCardController {
 
     private static func currentState(track: Track) -> LockScreenCardAttributes.ContentState? {
         ContentStore.shared
-            .card(at: Date(), in: track, rotation: SharedSettings.rotation, level: SharedSettings.level(for: track.target), favorites: SharedSettings.rotationFavorites)
+            .lockScreenCard(at: Date(), list: SharedSettings.lockScreenList, track: track, rotation: SharedSettings.rotation, level: SharedSettings.level(for: track.target), favorites: SharedSettings.rotationFavorites)
             .map(LockScreenCardAttributes.ContentState.init(card:))
     }
 }

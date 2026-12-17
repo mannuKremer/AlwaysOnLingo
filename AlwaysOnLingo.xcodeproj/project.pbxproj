@@ -12,6 +12,7 @@
 		473B0B993073D62C0082BC86 /* AlwaysOnLingoWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 473B0B893073D62B0082BC86 /* AlwaysOnLingoWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		473B0BA03073DB0F0082BC86 /* LingoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 473B0B9F3073DB0F0082BC86 /* LingoCore */; };
 		A10000000000000000000061 /* LingoCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000062 /* LingoCore */; };
+		A10000000000000000000072 /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000071 /* Auth */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -107,6 +108,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000061 /* LingoCore in Frameworks */,
+				A10000000000000000000072 /* Auth in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -188,6 +190,7 @@
 			name = AlwaysOnLingo;
 			packageProductDependencies = (
 				A10000000000000000000062 /* LingoCore */,
+				A10000000000000000000071 /* Auth */,
 			);
 			productName = AlwaysOnLingo;
 			productReference = A1000000000000000000000A /* AlwaysOnLingo.app */;
@@ -222,6 +225,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A10000000000000000000060 /* XCLocalSwiftPackageReference "LingoCore" */,
+				A10000000000000000000070 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000002 /* Products */;
@@ -495,6 +499,9 @@
 				LINGO_URL_SCHEME = alwaysonlingodev;
 				PACKS_API_KEY = "local-dev";
 				PACKS_BASE_URL = "http://Mannus-MacBook-Air.local:8001";
+				SIGN_IN_METHOD = password;
+				SUPABASE_PUBLISHABLE_KEY = sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH;
+				SUPABASE_URL = "http://Mannus-MacBook-Air.local:54321";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -529,6 +536,9 @@
 				LINGO_URL_SCHEME = alwaysonlingo;
 				PACKS_API_KEY = "";
 				PACKS_BASE_URL = "https://packs-290055998223.europe-west1.run.app";
+				SIGN_IN_METHOD = google;
+				SUPABASE_PUBLISHABLE_KEY = sb_publishable_xX7qyEBZvtoQy216QphogA_lgxBBo1N;
+				SUPABASE_URL = "https://cvmelcofukynpefksgom.supabase.co";
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -577,6 +587,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A10000000000000000000070 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.55.9;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		473B0B9F3073DB0F0082BC86 /* LingoCore */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -587,6 +608,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000060 /* XCLocalSwiftPackageReference "LingoCore" */;
 			productName = LingoCore;
+		};
+		A10000000000000000000071 /* Auth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000070 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Auth;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
