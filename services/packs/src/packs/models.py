@@ -121,14 +121,20 @@ class StartConversationRequest(ChatMessageRequest):
 TITLE_MAX = 80
 
 
-class ChatTurnResponse(BaseModel):
+class ChatRunState(BaseModel):
+    """A conversation's state after a turn. A streamed turn sends it as the AG-UI state snapshot; the
+    reply text travels apart, as text message events."""
+
     conversation_id: str = Field(description="The conversation, also the web address /conversations/<id>.")
     title: str | None = Field(description="The conversation's title; none until the model has named it.")
-    message: str = Field(description="The bot's short reply: what changed, or a question.")
     words: list[SuggestedWord] = Field(description="The whole list after this turn.")
     added: list[str] = Field(description="Words that joined the list in this turn.")
     removed: list[str] = Field(description="Words that left the list in this turn.")
     model: str
+
+
+class ChatTurnResponse(ChatRunState):
+    message: str = Field(description="The bot's short reply: what changed, or a question.")
 
 
 class ConversationMessage(BaseModel):

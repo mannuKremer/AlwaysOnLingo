@@ -1199,11 +1199,6 @@
             "title": "Title",
             "description": "The conversation's title; none until the model has named it."
           },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "The bot's short reply: what changed, or a question."
-          },
           "words": {
             "items": {
               "$ref": "#/components/schemas/SuggestedWord"
@@ -1231,17 +1226,22 @@
           "model": {
             "type": "string",
             "title": "Model"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "The bot's short reply: what changed, or a question."
           }
         },
         "type": "object",
         "required": [
           "conversation_id",
           "title",
-          "message",
           "words",
           "added",
           "removed",
-          "model"
+          "model",
+          "message"
         ],
         "title": "ChatTurnResponse"
       },

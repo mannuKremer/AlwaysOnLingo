@@ -263,11 +263,6 @@ export interface components {
        */
       title: string | null;
       /**
-       * Message
-       * @description The bot's short reply: what changed, or a question.
-       */
-      message: string;
-      /**
        * Words
        * @description The whole list after this turn.
        */
@@ -284,6 +279,11 @@ export interface components {
       removed: string[];
       /** Model */
       model: string;
+      /**
+       * Message
+       * @description The bot's short reply: what changed, or a question.
+       */
+      message: string;
     };
     /** ConversationMessage */
     ConversationMessage: {
