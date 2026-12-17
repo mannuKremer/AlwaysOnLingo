@@ -2,11 +2,12 @@
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
-from test_suggest import CATALOG, word
+from test_suggest import CATALOG
+from test_suggest import word as suggested
 
 from packs.chat import MAX_WORDS, ChatContext, WordFound, build_chat_graph, load_conversation, run_turn
 from packs.errors import ModelUnavailable
-from packs.models import ModelChatAnswer, ModelWord
+from packs.models import ModelChatAnswer, ModelChatWord
 
 pytestmark = pytest.mark.anyio
 
@@ -53,7 +54,7 @@ class FakeResearcher:
 
 def answer(
     message: str = "ok",
-    add: list[ModelWord] | None = None,
+    add: list[ModelChatWord] | None = None,
     remove: list[str] | None = None,
     known: list[str] | None = None,
     title: str | None = None,
@@ -61,6 +62,11 @@ def answer(
     return ModelChatAnswer(
         message=message, add=add or [], remove=remove or [], known=known or [], title=title
     )
+
+
+def word(text: str, translation: str, english: str, level: int = 2, group: str = "At work") -> ModelChatWord:
+    """A word as the chat's model writes it: like /suggest's, in a situation."""
+    return ModelChatWord(**suggested(text, translation, english, level).model_dump(), group=group)
 
 
 OFFICE = word("офис", "משרד", "office")  # in the catalog
@@ -231,6 +237,19 @@ async def test_a_reply_in_another_alphabet_is_asked_again():
     result = await run_turn(graph, "c1", "hello", context)
     assert result.message == "What would you like to learn?"
     assert len(model.prompts) == 2
+
+
+async def test_each_word_keeps_its_situation_and_the_next_prompt_sees_it():
+    graph, context, model = setup(
+        answer(add=[OFFICE, word("касса", "קופה", "cash register", group="At the counter")]),
+        answer(),
+    )
+    result = await run_turn(graph, "c1", "a new job", context)
+    assert [(w.word, w.group) for w in result.words] == [("офис", "At work"), ("касса", "At the counter")]
+
+    await run_turn(graph, "c1", "more", context)
+    # So that more words join the same situations, written the same way.
+    assert "- касса (קופה) [group: At the counter]" in model.prompts[1]
 
 
 async def found_while_writing(graph, context, text: str) -> list[str]:

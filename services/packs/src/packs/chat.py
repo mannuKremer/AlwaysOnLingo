@@ -25,7 +25,7 @@ from .catalog import Catalog
 from .config import Settings
 from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
-from .models import TITLE_MAX, ModelChatAnswer, ModelWord, SuggestedWord
+from .models import TITLE_MAX, ModelChatAnswer, ModelChatWord, SuggestedWord
 from .research import AllowSearch, Researcher
 from .scripts import written_in
 from .suggest import match_catalog
@@ -138,6 +138,12 @@ def _title_line(context: ChatContext) -> str:
   quotes, no final period. Null when the message gives nothing to act on."""
 
 
+def _list_line(word: SuggestedWord) -> str:
+    """One word of the current list in the prompt, with its group, so more words join the same one."""
+    group = f" [group: {word.group}]" if word.group else ""
+    return f"- {word.word} ({word.translation}){group}"
+
+
 def build_chat_prompt(state: ChatState, context: ChatContext, notes: str | None = None) -> str:
     """What the model sees: not the state as it is, but a picture built from it. Research notes are
     only in the prompt of their turn, never in the state."""
@@ -149,7 +155,7 @@ def build_chat_prompt(state: ChatState, context: ChatContext, notes: str | None 
         if context.level
         else "New words may be at any level; rate each one (1 basic, 2 intermediate, 3 advanced)."
     )
-    current = "\n".join(f"- {w.word} ({w.translation})" for w in state["words"]) or "(empty)"
+    current = "\n".join(_list_line(w) for w in state["words"]) or "(empty)"
     known = ", ".join(state["known"]) or "(none yet)"
     history = _history(state)
     return f"""You help a person build a list of words to learn in {target}. They already know {helper}.
@@ -163,15 +169,19 @@ Words they already know (never add these): {known}
 Each turn, answer with only what changes:
 - remove: words of the current list to take out, written exactly as in the list.
 - add: new words. For each: word in {target} in its dictionary base form, translation in {helper},
-  english (the English base form; verbs start with "to "), level 1 to 3, and reason (a few words on
-  why it fits).
+  english (the English base form; verbs start with "to "), level 1 to 3, reason (a few words on
+  why it fits), and group (the situation it is for, 2 to 4 words, like "At the counter").
+  Words of one situation share exactly the same group; list them one situation after another.
 - known: words the user says in this message that they already know, in {target}. Take them out too.
 - message: one or two short sentences on what you changed.
 {_title_line(context)}
 
 How to read requests:
 - A situation or a text (a new job, a trip, an article): add words for it. The first request of a
-  conversation usually gets 15 to 20 words.
+  conversation gets about 8 words, the most useful first, in 2 or 3 situations of it; the message
+  then names another situation you could add next. A small list to start, never a long one.
+- "More", "more about X", yes to your offer: add about 6 to 8 words, in the situations of the list
+  (the same group, written the same way) or in a new one.
 - "I know X": put X in known and remove it.
 - "More spoken", "harder", "fewer about food": replace only the words that do not fit; keep the rest.
 - A new topic altogether: remove the words that no longer fit and add new ones.
@@ -192,8 +202,8 @@ Rules:
 - Content words only: no names, no numbers, no function words.
 - No duplicates, and nothing already in the list.
 - {level_line}
-- Write message and every reason in the language whose code is "{context.locale}", whatever the
-  language of the user's message.
+- Write message, every reason and every group in the language whose code is "{context.locale}",
+  whatever the language of the user's message.
 - The list holds at most {MAX_WORDS} words.
 
 The conversation so far:
@@ -222,7 +232,8 @@ def _reply_written_right(answer: ModelChatAnswer, context: ChatContext) -> bool:
     if allowed is None:
         return True
     allowed.add("LATIN")
-    return all(written_in(text, allowed) for text in [answer.message, *(w.reason for w in answer.add)])
+    texts = [answer.message, *(w.reason for w in answer.add), *(w.group for w in answer.add)]
+    return all(written_in(text, allowed) for text in texts)
 
 
 def _clean_title(answer: ModelChatAnswer, context: ChatContext) -> str | None:
@@ -287,7 +298,7 @@ class _Preview:
             self.taken = {_key(w.word) for w in kept} | leaving
             self.room = MAX_WORDS - len(kept)
         try:
-            candidate = ModelWord.model_validate(raw)
+            candidate = ModelChatWord.model_validate(raw)
         except ValidationError:
             return  # a word the model got wrong; the whole answer will say so
         context = self.context

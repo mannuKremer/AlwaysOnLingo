@@ -36,6 +36,11 @@ class SuggestedWord(BaseModel):
     reason: str = Field(description="Why this word fits the request, in a few words.")
     concept_id: str | None = Field(default=None, description="Set when the word was found in the catalog.")
     verified: bool = Field(description="True when it comes from the reviewed catalog, false when generated.")
+    group: str | None = Field(
+        default=None,
+        description="The situation the chat put the word in, in the interface language; "
+        "none for words from /suggest or from before groups.",
+    )
 
 
 class SuggestResponse(BaseModel):
@@ -65,6 +70,15 @@ class ModelAnswer(BaseModel):
     words: list[ModelWord]
 
 
+class ModelChatWord(ModelWord):
+    """A word of the chat: also the situation it belongs to, so the page can group the list."""
+
+    group: str = Field(
+        description="The situation the word belongs to, 2 to 4 words in the interface language "
+        '(like "At the counter"). Words of one situation have exactly the same group.'
+    )
+
+
 # --- Chat: a conversation that refines one list of words ---
 
 
@@ -86,7 +100,7 @@ class ModelChatAnswer(BaseModel):
     known: list[str] = Field(
         description="Words the user said in this message that they already know, in the target language."
     )
-    add: list[ModelWord] = Field(description="New words for the list.")
+    add: list[ModelChatWord] = Field(description="New words for the list, each in its situation.")
     title: str | None = Field(
         default=None,
         description="A short title for the conversation (2 to 6 words) in the interface language, only when "

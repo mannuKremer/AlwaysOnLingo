@@ -1073,6 +1073,11 @@ export interface components {
        * @description True when it comes from the reviewed catalog, false when generated.
        */
       verified: boolean;
+      /**
+       * Group
+       * @description The situation the chat put the word in, in the interface language; none for words from /suggest or from before groups.
+       */
+      group?: string | null;
     };
     /**
      * SystemMessage

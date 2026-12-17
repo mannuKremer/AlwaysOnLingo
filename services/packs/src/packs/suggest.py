@@ -5,7 +5,7 @@ from langsmith import traceable
 
 from .catalog import Catalog
 from .errors import ModelUnavailable
-from .models import ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
+from .models import ModelChatWord, ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
 from .suggester import Suggester, build_prompt
 from .tracing import request_only
 
@@ -45,6 +45,11 @@ def _without_catalog(inputs: dict) -> dict:
 
 
 @traceable(name="match_catalog", process_inputs=_without_catalog)
+def _group(candidate: ModelWord) -> str | None:
+    """The chat's words come in situations; /suggest's do not."""
+    return candidate.group.strip() if isinstance(candidate, ModelChatWord) else None
+
+
 def match_catalog(
     candidates: list[ModelWord], catalog: Catalog, target: str, helper: str
 ) -> list[SuggestedWord]:
@@ -69,6 +74,7 @@ def match_catalog(
                 reason=candidate.reason,
                 concept_id=concept.id,
                 verified=True,
+                group=_group(candidate),
             )
         else:
             key = f"{target}:{candidate.word.casefold()}"
@@ -78,6 +84,7 @@ def match_catalog(
                 level=clamp_level(candidate.level),
                 reason=candidate.reason,
                 verified=False,
+                group=_group(candidate),
             )
         if key in seen:
             continue

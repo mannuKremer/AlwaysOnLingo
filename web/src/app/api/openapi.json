@@ -2984,6 +2984,18 @@
             "type": "boolean",
             "title": "Verified",
             "description": "True when it comes from the reviewed catalog, false when generated."
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "The situation the chat put the word in, in the interface language; none for words from /suggest or from before groups."
           }
         },
         "type": "object",
