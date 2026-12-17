@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { environment } from '../environments/environment';
 import { NotInvitedPage } from './auth/not-invited-page';
 import { SignInPage } from './auth/sign-in-page';
 import { ChatPage } from './chat/chat-page';
@@ -21,5 +22,14 @@ export const routes: Routes = [
   { path: 'sign-in', component: SignInPage, canActivate: [signedOutGuard] },
   { path: 'not-invited', component: NotInvitedPage, canActivate: [notInvitedGuard] },
   { path: 'privacy', component: PrivacyPage },
+  // Learning pages, in development only, loaded lazily so they stay out of the main bundle.
+  ...(environment.development
+    ? [
+        {
+          path: 'learn/ag-ui',
+          loadComponent: () => import('./learn/ag-ui-toy-page').then((page) => page.AgUiToyPage),
+        },
+      ]
+    : []),
   { path: '**', redirectTo: '' },
 ];
