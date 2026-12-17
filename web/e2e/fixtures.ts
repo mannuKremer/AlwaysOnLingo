@@ -197,3 +197,42 @@ export async function signIn(
       : route.fulfill({ status: meStatus, json: { detail: meDetail } }),
   );
 }
+
+/** Two saved lists as GET /lists returns them, the first on the Lock Screen. */
+export const savedLists = [
+  {
+    id: 'list-doctor',
+    title: 'A visit to the doctor',
+    target: 'ru',
+    helper: 'he',
+    conversation_id: conversationId,
+    on_lock_screen: true,
+    word_count: 8,
+    preview: [
+      { word: 'врач', translation: 'רופא' },
+      { word: 'аптека', translation: 'בית מרקחת' },
+    ],
+    updated_at: daysAgo(0),
+  },
+  {
+    id: 'list-cafe',
+    title: 'Un caffè a Roma',
+    target: 'it',
+    helper: 'en',
+    conversation_id: null,
+    on_lock_screen: false,
+    word_count: 2,
+    preview: [
+      { word: 'caffè', translation: 'coffee' },
+      { word: 'il conto', translation: 'the bill' },
+    ],
+    updated_at: daysAgo(2),
+  },
+];
+
+/** GET /lists answers with `items`; other methods go on to the routes added before this one. */
+export async function fakeLists(page: Page, items: unknown[] = []): Promise<void> {
+  await page.route('**/api/lists', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: items }) : route.fallback(),
+  );
+}

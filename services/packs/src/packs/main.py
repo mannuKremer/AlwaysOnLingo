@@ -9,8 +9,8 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .conversations import open_chat_storage
-from .errors import ConversationNotFound, ModelUnavailable
-from .routes import chat, look, words
+from .errors import ConversationNotFound, ListNotFound, ModelUnavailable, NothingToSave
+from .routes import chat, lists, look, words
 from .tracing import configure_tracing
 
 
@@ -54,6 +54,18 @@ async def conversation_not_found(_: Request, error: ConversationNotFound) -> JSO
     return JSONResponse(status_code=404, content={"detail": str(error)})
 
 
+@app.exception_handler(ListNotFound)
+async def list_not_found(_: Request, error: ListNotFound) -> JSONResponse:
+    # 404 also for someone else's list, like a conversation.
+    return JSONResponse(status_code=404, content={"detail": str(error)})
+
+
+@app.exception_handler(NothingToSave)
+async def nothing_to_save(_: Request, error: NothingToSave) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
 app.include_router(words.router)
 app.include_router(look.router)
 app.include_router(chat.router)
+app.include_router(lists.router)

@@ -190,7 +190,6 @@
     "lists.title": " Le mie liste ",
     "lists.subtitle": " Le liste salvate dalle tue conversazioni. Una di esse scorre sulla schermata di blocco. ",
     "lists.new": "Nuova lista",
-    "lists.preview": " Un’anteprima con liste di esempio. Presto potrai salvare una lista da una conversazione. ",
     "lists.count": "{$INTERPOLATION} parole",
     "lists.on_lock_screen": "Sulla schermata di blocco",
     "lists.more": " e altre {$INTERPOLATION} ",
@@ -211,6 +210,20 @@
     "home.week_body": " {$INTERPOLATION} parole della tua lista sono state sulla schermata di blocco, ognuna circa {$INTERPOLATION_1} volte. ",
     "home.practice_title": "Pratica",
     "home.practice_body": " Brevi giochi con le tue parole, quando ne hai voglia. ",
-    "home.soon": "Presto"
+    "home.soon": "Presto",
+    "list.saved": "Salvata in Le mie liste",
+    "list.save_changes": "Salva le modifiche",
+    "list.save": "Salva la lista",
+    "list.changed": " La lista è cambiata da quando l’hai salvata. ",
+    "list.save_failed": " La lista non è stata salvata. Riprova tra un momento. ",
+    "lists.loading": " Caricamento delle tue liste… ",
+    "lists.failed": "Non è stato possibile caricare le tue liste.",
+    "lists.retry": " Riprova ",
+    "lists.empty": " Ancora nessuna lista. Descrivi una situazione in Crea, poi premi Salva la lista. ",
+    "lists.phone_note": " L’app per iPhone non mostra ancora le tue liste. Quella che metti qui sulla schermata di blocco sarà quella che mostrerà. ",
+    "lists.action_failed": " Non ha funzionato. Riprova tra un momento. ",
+    "lists.delete_confirm": " Elimina per sempre ",
+    "lists.delete_cancel": " Tienila ",
+    "lists.delete": " Elimina "
   }
 }

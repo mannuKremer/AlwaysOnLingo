@@ -248,4 +248,53 @@ describe('ChatSession', () => {
     expect(lastReply(session).status).toBe('stopped');
     expect(session.busy()).toBe(false);
   });
+
+  it('saves the list, and a reply that changes the words asks to save again', () => {
+    const saveList = vi.fn(() => of({ id: 'list-1' }));
+    const sendMessage = vi.fn(() =>
+      of<ChatTurnResponse>({ ...response, message: 'Nothing new', added: [], removed: [] }),
+    );
+    const chat = setup({ startConversation: () => of(response), saveList, sendMessage });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    chat.send('a new job');
+    expect(chat.saveState()).toBe('unsaved');
+    chat.save();
+    expect(saveList).toHaveBeenCalledWith('c-1');
+    expect(chat.saveState()).toBe('saved');
+
+    // A reply that changed nothing keeps the copy current; one that changed the words does not.
+    chat.send('hello');
+    expect(chat.saveState()).toBe('saved');
+    sendMessage.mockReturnValue(of({ ...response, added: ['стол'], removed: [] }));
+    chat.send('more words');
+    expect(chat.saveState()).toBe('changed');
+  });
+
+  it('says when saving failed, and forgets the saved list with the conversation', () => {
+    const chat = setup({
+      conversation: () =>
+        of<ConversationResponse>({
+          id: 'c-1',
+          title: 'A new job',
+          target: 'ru',
+          helper: 'he',
+          messages: [],
+          words: [office],
+          known: [],
+          saved_list: { id: 'list-1', up_to_date: false },
+        }),
+      saveList: () => throwError(() => new HttpErrorResponse({ status: 503 })),
+    });
+    chat.load('c-1');
+    expect(chat.saveState()).toBe('changed');
+
+    chat.save();
+    expect(chat.saveFailed()).toBe(true);
+    expect(chat.saving()).toBe(false);
+
+    chat.reset();
+    expect(chat.saveState()).toBe('unsaved');
+    expect(chat.saveFailed()).toBe(false);
+  });
 });

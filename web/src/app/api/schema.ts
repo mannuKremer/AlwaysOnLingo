@@ -153,6 +153,59 @@ export interface paths {
     patch: operations['rename_conversations__conversation_id__patch'];
     trace?: never;
   };
+  '/lists': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Mine
+     * @description The caller's lists, the last saved first.
+     */
+    get: operations['list_mine_lists_get'];
+    put?: never;
+    /**
+     * Save
+     * @description Saves the conversation's list: 201 the first time, 200 when it replaces the words of the
+     *     list it already has. 404 when the conversation is not the caller's, 422 when its list is empty.
+     */
+    post: operations['save_lists_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{list_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read
+     * @description The list with every word.
+     */
+    get: operations['read_lists__list_id__get'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete
+     * @description Deletes the list and its words; the conversation it came from stays.
+     */
+    delete: operations['delete_lists__list_id__delete'];
+    options?: never;
+    head?: never;
+    /**
+     * Update
+     * @description Renames the list, puts it on the Lock Screen (any other comes off) or takes it off.
+     */
+    patch: operations['update_lists__list_id__patch'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -258,6 +311,8 @@ export interface components {
        * @description Words the user said they know.
        */
       known: string[];
+      /** @description The list saved from it, if any. */
+      saved_list?: components['schemas']['SavedListStatus'] | null;
     };
     /**
      * ConversationSummary
@@ -286,6 +341,83 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components['schemas']['ValidationError'][];
+    };
+    /** ListPreviewWord */
+    ListPreviewWord: {
+      /** Word */
+      word: string;
+      /** Translation */
+      translation: string;
+    };
+    /** ListResponse */
+    ListResponse: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      /** Target */
+      target: string;
+      /** Helper */
+      helper: string;
+      /**
+       * Conversation Id
+       * @description The conversation it was saved from; none once deleted.
+       */
+      conversation_id: string | null;
+      /** On Lock Screen */
+      on_lock_screen: boolean;
+      /** Word Count */
+      word_count: number;
+      /**
+       * Preview
+       * @description The first few words, in the list's order.
+       */
+      preview: components['schemas']['ListPreviewWord'][];
+      /**
+       * Updated At
+       * Format: date-time
+       * @description When it was last saved; a rename does not move it.
+       */
+      updated_at: string;
+      /**
+       * Words
+       * @description Every word, in the list's order.
+       */
+      words: components['schemas']['SuggestedWord'][];
+    };
+    /**
+     * ListSummary
+     * @description One card in My lists.
+     */
+    ListSummary: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      /** Target */
+      target: string;
+      /** Helper */
+      helper: string;
+      /**
+       * Conversation Id
+       * @description The conversation it was saved from; none once deleted.
+       */
+      conversation_id: string | null;
+      /** On Lock Screen */
+      on_lock_screen: boolean;
+      /** Word Count */
+      word_count: number;
+      /**
+       * Preview
+       * @description The first few words, in the list's order.
+       */
+      preview: components['schemas']['ListPreviewWord'][];
+      /**
+       * Updated At
+       * Format: date-time
+       * @description When it was last saved; a rename does not move it.
+       */
+      updated_at: string;
     };
     /** Look */
     Look: {
@@ -440,6 +572,27 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** SaveListRequest */
+    SaveListRequest: {
+      /**
+       * Conversation Id
+       * @description Saves this conversation's list; saving again replaces the words.
+       */
+      conversation_id: string;
+    };
+    /**
+     * SavedListStatus
+     * @description What the chat page needs to know about its list: is it saved, and is the saved copy current.
+     */
+    SavedListStatus: {
+      /** Id */
+      id: string;
+      /**
+       * Up To Date
+       * @description False when the conversation's list changed since it was saved.
+       */
+      up_to_date: boolean;
+    };
     /** StartConversationRequest */
     StartConversationRequest: {
       /**
@@ -552,6 +705,19 @@ export interface components {
        * @description True when it comes from the reviewed catalog, false when generated.
        */
       verified: boolean;
+    };
+    /**
+     * UpdateListRequest
+     * @description A rename, the Lock Screen, or both.
+     */
+    UpdateListRequest: {
+      /** Title */
+      title?: string | null;
+      /**
+       * On Lock Screen
+       * @description True puts it on the Lock Screen and takes any other off; false takes it off.
+       */
+      on_lock_screen?: boolean | null;
     };
     /** ValidationError */
     ValidationError: {
@@ -898,6 +1064,187 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ConversationSummary'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_mine_lists_get: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListSummary'][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  save_lists_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveListRequest'];
+      };
+    };
+    responses: {
+      /** @description The conversation's list, saved again. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListResponse'];
+        };
+      };
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  read_lists__list_id__get: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        list_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  delete_lists__list_id__delete: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        list_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  update_lists__list_id__patch: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        list_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateListRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListResponse'];
         };
       };
       /** @description Validation Error */

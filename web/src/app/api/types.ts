@@ -18,3 +18,7 @@ export type ConversationResponse = components['schemas']['ConversationResponse']
 export type ConversationMessage = components['schemas']['ConversationMessage'];
 export type ConversationSummary = components['schemas']['ConversationSummary'];
 export type RenameConversationRequest = components['schemas']['RenameConversationRequest'];
+export type SavedListStatus = components['schemas']['SavedListStatus'];
+export type ListSummary = components['schemas']['ListSummary'];
+export type ListResponse = components['schemas']['ListResponse'];
+export type UpdateListRequest = components['schemas']['UpdateListRequest'];

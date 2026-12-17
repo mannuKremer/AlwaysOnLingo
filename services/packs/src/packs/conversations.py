@@ -11,7 +11,7 @@ into a 404.
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
@@ -24,7 +24,14 @@ from psycopg_pool import AsyncConnectionPool
 
 from .chat import ChatContext, TurnResult, build_chat_graph, load_conversation, run_turn
 from .errors import ConversationNotFound
-from .models import ConversationMessage, ConversationResponse, ConversationSummary
+from .list_store import InMemoryListStore, ListStore, PostgresListStore
+from .models import (
+    ConversationMessage,
+    ConversationResponse,
+    ConversationSummary,
+    SavedListStatus,
+    SuggestedWord,
+)
 
 log = logging.getLogger(__name__)
 
@@ -167,6 +174,8 @@ class ChatStorage:
     graph: CompiledStateGraph
     conversations: ConversationStore
     close: Callable[[], Awaitable[None]]
+    # The lists saved from conversations, in the same database (their own schema, the same pool).
+    lists: ListStore = field(default_factory=InMemoryListStore)
 
 
 async def _nothing_to_close() -> None:
@@ -193,7 +202,9 @@ async def open_chat_storage(database_url: str) -> ChatStorage:
     # Creates LangGraph's own tables the first time (in `chat`, the role's search_path); afterwards it
     # finds them in checkpoint_migrations and does nothing.
     await saver.setup()
-    return ChatStorage(build_chat_graph(saver), PostgresConversationStore(pool), pool.close)
+    return ChatStorage(
+        build_chat_graph(saver), PostgresConversationStore(pool), pool.close, PostgresListStore(pool)
+    )
 
 
 # --- The three things the web chat does, without HTTP: the route checks the caller and the quota ---
@@ -210,6 +221,8 @@ async def owned_conversation(storage: ChatStorage, conversation_id: str, owner: 
 async def _forget(storage: ChatStorage, conversation_id: str) -> None:
     """Both halves of a conversation: LangGraph's checkpoints (its state) and our row (its owner)."""
     await storage.graph.checkpointer.adelete_thread(conversation_id)
+    # A list saved from it stays (it is a copy); only its link to the conversation goes.
+    await storage.lists.detach_conversation(conversation_id)
     await storage.conversations.delete(conversation_id)
 
 
@@ -282,12 +295,29 @@ async def read_conversation(storage: ChatStorage, conversation: Conversation) ->
         )
         for m in state.get("messages", [])
     ]
+    words = state.get("words", [])
     return ConversationResponse(
         id=conversation.id,
         title=conversation.title,
         target=conversation.target,
         helper=conversation.helper,
         messages=messages,
-        words=state.get("words", []),
+        words=words,
         known=state.get("known", []),
+        saved_list=await saved_list(storage, conversation.id, words),
     )
+
+
+def _same_words(a: list[SuggestedWord], b: list[SuggestedWord]) -> bool:
+    """The same words with the same translations, in the same order: what the Lock Screen would show."""
+    return [(w.word, w.translation) for w in a] == [(w.word, w.translation) for w in b]
+
+
+async def saved_list(
+    storage: ChatStorage, conversation_id: str, words: list[SuggestedWord]
+) -> SavedListStatus | None:
+    """The list saved from this conversation, and whether it still holds the conversation's list."""
+    saved = await storage.lists.for_conversation(conversation_id)
+    if saved is None:
+        return None
+    return SavedListStatus(id=saved.id, up_to_date=_same_words(await storage.lists.words(saved.id), words))

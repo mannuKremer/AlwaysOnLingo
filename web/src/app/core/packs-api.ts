@@ -6,12 +6,15 @@ import {
   ChatTurnResponse,
   ConversationResponse,
   ConversationSummary,
+  ListResponse,
+  ListSummary,
   LookRequest,
   LookResponse,
   MeResponse,
   SuggestRequest,
   StartConversationRequest,
   SuggestResponse,
+  UpdateListRequest,
 } from '../api/types';
 import { config } from '../config';
 
@@ -76,5 +79,33 @@ export class PacksApi {
   /** Deletes the conversation for good, with everything the service kept of it. */
   deleteConversation(id: string): Observable<void> {
     return this.http.delete<void>(`${config.apiBaseUrl}/conversations/${encodeURIComponent(id)}`);
+  }
+
+  /** This user's saved lists, the last saved first; not counted in the quota. */
+  lists(): Observable<ListSummary[]> {
+    return this.http.get<ListSummary[]>(`${config.apiBaseUrl}/lists`);
+  }
+
+  /**
+   * Saves the conversation's current list: a new list the first time, new words in the same list
+   * afterwards. The service reads the words from the conversation itself, never from the browser.
+   */
+  saveList(conversationId: string): Observable<ListResponse> {
+    return this.http.post<ListResponse>(`${config.apiBaseUrl}/lists`, {
+      conversation_id: conversationId,
+    });
+  }
+
+  /** A rename, or the Lock Screen: putting one list on it takes any other off. */
+  updateList(id: string, change: UpdateListRequest): Observable<ListResponse> {
+    return this.http.patch<ListResponse>(
+      `${config.apiBaseUrl}/lists/${encodeURIComponent(id)}`,
+      change,
+    );
+  }
+
+  /** Deletes the list and its words; the conversation it came from stays. */
+  deleteList(id: string): Observable<void> {
+    return this.http.delete<void>(`${config.apiBaseUrl}/lists/${encodeURIComponent(id)}`);
   }
 }

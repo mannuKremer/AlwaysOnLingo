@@ -1,5 +1,60 @@
 <header class="shrink-0 px-5 pt-5 pb-3">
-  <h2 class="text-lg font-bold tracking-tight" i18n="@@list.title">Your list</h2>
+  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <h2 class="text-lg font-bold tracking-tight" i18n="@@list.title">Your list</h2>
+    <!-- Save copies the list to My lists; after a reply that changed it, Save again updates the copy. -->
+    <div class="flex items-center gap-2" data-testid="save-list" [attr.data-state]="saveState()">
+      @if (saveState() === 'saved') {
+        <a
+          routerLink="/lists"
+          class="flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-accent"
+          data-testid="save-list-saved"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            class="size-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m5 12 5 5L20 7" />
+          </svg>
+          <span i18n="@@list.saved">Saved in My lists</span>
+        </a>
+      } @else {
+        <button
+          type="button"
+          class="flex h-9 items-center gap-1.5 rounded-xl bg-ink px-3 text-sm font-medium text-paper disabled:opacity-60"
+          [disabled]="saving() || !canSave() || !words().length"
+          (click)="save.emit()"
+          data-testid="save-list-button"
+        >
+          @if (saveState() === 'changed') {
+            <span i18n="@@list.save_changes">Save changes</span>
+          } @else {
+            <span i18n="@@list.save">Save list</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+  @if (saveState() === 'changed') {
+    <p class="mt-1 text-sm text-muted" data-testid="save-list-changed" i18n="@@list.changed">
+      The list changed since you saved it.
+    </p>
+  }
+  @if (saveFailed()) {
+    <p
+      class="mt-1 text-sm text-accent"
+      role="alert"
+      data-testid="save-list-failed"
+      i18n="@@list.save_failed"
+    >
+      The list was not saved. Try again in a moment.
+    </p>
+  }
   <!-- The legend: what the colored dots of the rows mean. -->
   <div class="mt-1 flex flex-col gap-0.5 text-sm text-muted" data-testid="reply-words-summary">
     <p class="flex items-center gap-2">

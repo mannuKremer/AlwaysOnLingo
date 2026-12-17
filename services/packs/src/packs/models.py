@@ -138,6 +138,13 @@ class ConversationMessage(BaseModel):
     removed: list[str] = Field(default=[], description="For a reply: words it removed.")
 
 
+class SavedListStatus(BaseModel):
+    """What the chat page needs to know about its list: is it saved, and is the saved copy current."""
+
+    id: str
+    up_to_date: bool = Field(description="False when the conversation's list changed since it was saved.")
+
+
 class ConversationResponse(BaseModel):
     id: str
     title: str | None
@@ -146,6 +153,7 @@ class ConversationResponse(BaseModel):
     messages: list[ConversationMessage] = Field(description="Oldest first.")
     words: list[SuggestedWord] = Field(description="The current list.")
     known: list[str] = Field(description="Words the user said they know.")
+    saved_list: SavedListStatus | None = Field(default=None, description="The list saved from it, if any.")
 
 
 class ConversationSummary(BaseModel):
@@ -158,9 +166,54 @@ class ConversationSummary(BaseModel):
     updated_at: datetime = Field(description="When the last turn happened; a rename does not move it.")
 
 
+# Trimmed first, then measured: "  " is too short. For conversations and lists alike.
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX)]
+
+
 class RenameConversationRequest(BaseModel):
-    # Trimmed first, then measured: "  " is too short.
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX)]
+    title: Title
+
+
+# --- Lists: a conversation's list saved as its own thing ("My lists" in the web app) ---
+
+
+class ListPreviewWord(BaseModel):
+    word: str
+    translation: str
+
+
+class ListSummary(BaseModel):
+    """One card in My lists."""
+
+    id: str
+    title: str
+    target: str
+    helper: str
+    conversation_id: str | None = Field(description="The conversation it was saved from; none once deleted.")
+    on_lock_screen: bool
+    word_count: int
+    preview: list[ListPreviewWord] = Field(description="The first few words, in the list's order.")
+    updated_at: datetime = Field(description="When it was last saved; a rename does not move it.")
+
+
+class ListResponse(ListSummary):
+    words: list[SuggestedWord] = Field(description="Every word, in the list's order.")
+
+
+class SaveListRequest(BaseModel):
+    conversation_id: str = Field(
+        description="Saves this conversation's list; saving again replaces the words."
+    )
+
+
+class UpdateListRequest(BaseModel):
+    """A rename, the Lock Screen, or both."""
+
+    title: Title | None = None
+    on_lock_screen: bool | None = Field(
+        default=None,
+        description="True puts it on the Lock Screen and takes any other off; false takes it off.",
+    )
 
 
 # --- Look: how the web app looks, designed by the model from what the user writes ---
