@@ -81,50 +81,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/conversations': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List Mine
-     * @description The caller's conversations, the last one used first, at most 100. Not counted.
-     */
-    get: operations['list_mine_conversations_get'];
-    put?: never;
-    /**
-     * Start
-     * @description Starts a conversation with its first message. Its languages are fixed from now on.
-     */
-    post: operations['start_conversations_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/conversations/{conversation_id}/messages': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Send
-     * @description One more message in the caller's conversation. 404 when it is not theirs.
-     */
-    post: operations['send_conversations__conversation_id__messages_post'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/conversations/runs': {
     parameters: {
       query?: never;
@@ -136,8 +92,9 @@ export interface paths {
     put?: never;
     /**
      * Start Run
-     * @description POST /conversations as an AG-UI run. The first message is the run's last user message; target,
-     *     helper, level and locale come in forwardedProps.
+     * @description Starts a conversation with its first turn, streamed as AG-UI events. The message is the run's
+     *     last user message; target, helper, level and locale come in forwardedProps. The languages are
+     *     fixed from now on.
      */
     post: operations['start_run_conversations_runs_post'];
     delete?: never;
@@ -157,9 +114,30 @@ export interface paths {
     put?: never;
     /**
      * Send Run
-     * @description POST /conversations/{id}/messages as an AG-UI run; level and locale come in forwardedProps.
+     * @description One more turn in the caller's conversation, streamed as AG-UI events; level and locale come in
+     *     forwardedProps. 404 when it is not theirs.
      */
     post: operations['send_run_conversations__conversation_id__runs_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/conversations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Mine
+     * @description The caller's conversations, the last one used first, at most 100. Not counted.
+     */
+    get: operations['list_mine_conversations_get'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -354,24 +332,40 @@ export interface components {
     } & {
       [key: string]: unknown;
     };
-    /** ChatMessageRequest */
-    ChatMessageRequest: {
-      /**
-       * Text
-       * @description The user's message, in any language.
-       */
-      text: string;
-      /**
-       * Level
-       * @description Level for new words; may change between turns.
-       */
-      level?: (1 | 2 | 3) | null;
-      /**
-       * Locale
-       * @description Interface language, for the bot's replies.
-       * @default en
-       */
-      locale: string;
+    /**
+     * ChatRunInput
+     * @description An AG-UI run of one more turn in a conversation, with our settings in forwardedProps.
+     */
+    ChatRunInput: {
+      /** Threadid */
+      threadId: string;
+      /** Runid */
+      runId: string;
+      /** Protocolversion */
+      protocolVersion?: string | null;
+      /** Parentrunid */
+      parentRunId?: string | null;
+      /** State */
+      state?: unknown | null;
+      /** Messages */
+      messages: (
+        | components['schemas']['DeveloperMessage']
+        | components['schemas']['SystemMessage']
+        | components['schemas']['AssistantMessage']
+        | components['schemas']['UserMessage']
+        | components['schemas']['ToolMessage']
+        | components['schemas']['ActivityMessage']
+        | components['schemas']['ReasoningMessage']
+      )[];
+      /** Tools */
+      tools?: components['schemas']['Tool'][] | null;
+      /** Context */
+      context?: components['schemas']['Context'][] | null;
+      forwardedProps?: components['schemas']['ChatSettings'];
+      /** Resume */
+      resume?: components['schemas']['ResumeEntry'][] | null;
+    } & {
+      [key: string]: unknown;
     };
     /**
      * ChatRunState
@@ -407,40 +401,23 @@ export interface components {
       /** Model */
       model: string;
     };
-    /** ChatTurnResponse */
-    ChatTurnResponse: {
+    /**
+     * ChatSettings
+     * @description A chat turn's settings. They travel in the AG-UI run's forwardedProps; the user's text is the
+     *     run's last user message.
+     */
+    ChatSettings: {
       /**
-       * Conversation Id
-       * @description The conversation, also the web address /conversations/<id>.
+       * Level
+       * @description Level for new words; may change between turns.
        */
-      conversation_id: string;
+      level?: (1 | 2 | 3) | null;
       /**
-       * Title
-       * @description The conversation's title; none until the model has named it.
+       * Locale
+       * @description Interface language, for the bot's replies.
+       * @default en
        */
-      title: string | null;
-      /**
-       * Words
-       * @description The whole list after this turn.
-       */
-      words: components['schemas']['SuggestedWord'][];
-      /**
-       * Added
-       * @description Words that joined the list in this turn.
-       */
-      added: string[];
-      /**
-       * Removed
-       * @description Words that left the list in this turn.
-       */
-      removed: string[];
-      /** Model */
-      model: string;
-      /**
-       * Message
-       * @description The bot's short reply: what changed, or a question.
-       */
-      message: string;
+      locale: string;
     };
     /**
      * Context
@@ -933,15 +910,32 @@ export interface components {
     } & {
       [key: string]: unknown;
     };
+    /** SaveListRequest */
+    SaveListRequest: {
+      /**
+       * Conversation Id
+       * @description Saves this conversation's list; saving again replaces the words.
+       */
+      conversation_id: string;
+    };
     /**
-     * RunAgentInput
-     * @description A request to run an agent. Also echoed back as RUN_STARTED.input. Only
-     *     threadId, runId and messages are required: those are the three the SDKs
-     *     already agree on, and for tools and context an absent key and an empty
-     *     array mean the same thing, so requiring them would catch nothing a
-     *     producer could get wrong.
+     * SavedListStatus
+     * @description What the chat page needs to know about its list: is it saved, and is the saved copy current.
      */
-    RunAgentInput: {
+    SavedListStatus: {
+      /** Id */
+      id: string;
+      /**
+       * Up To Date
+       * @description False when the conversation's list changed since it was saved.
+       */
+      up_to_date: boolean;
+    };
+    /**
+     * StartChatRunInput
+     * @description An AG-UI run that starts a conversation; forwardedProps also fixes its languages.
+     */
+    StartChatRunInput: {
       /** Threadid */
       threadId: string;
       /** Runid */
@@ -966,41 +960,14 @@ export interface components {
       tools?: components['schemas']['Tool'][] | null;
       /** Context */
       context?: components['schemas']['Context'][] | null;
-      /** Forwardedprops */
-      forwardedProps?: unknown | null;
+      forwardedProps: components['schemas']['StartChatSettings'];
       /** Resume */
       resume?: components['schemas']['ResumeEntry'][] | null;
     } & {
       [key: string]: unknown;
     };
-    /** SaveListRequest */
-    SaveListRequest: {
-      /**
-       * Conversation Id
-       * @description Saves this conversation's list; saving again replaces the words.
-       */
-      conversation_id: string;
-    };
-    /**
-     * SavedListStatus
-     * @description What the chat page needs to know about its list: is it saved, and is the saved copy current.
-     */
-    SavedListStatus: {
-      /** Id */
-      id: string;
-      /**
-       * Up To Date
-       * @description False when the conversation's list changed since it was saved.
-       */
-      up_to_date: boolean;
-    };
-    /** StartConversationRequest */
-    StartConversationRequest: {
-      /**
-       * Text
-       * @description The user's message, in any language.
-       */
-      text: string;
+    /** StartChatSettings */
+    StartChatSettings: {
       /**
        * Level
        * @description Level for new words; may change between turns.
@@ -1469,112 +1436,6 @@ export interface operations {
       };
     };
   };
-  list_mine_conversations_get: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-api-key'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ConversationSummary'][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  start_conversations_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-api-key'?: string | null;
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StartConversationRequest'];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ChatTurnResponse'];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
-  send_conversations__conversation_id__messages_post: {
-    parameters: {
-      query?: never;
-      header?: {
-        authorization?: string | null;
-        'x-api-key'?: string | null;
-      };
-      path: {
-        conversation_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ChatMessageRequest'];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ChatTurnResponse'];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['HTTPValidationError'];
-        };
-      };
-    };
-  };
   start_run_conversations_runs_post: {
     parameters: {
       query?: never;
@@ -1587,7 +1448,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['RunAgentInput'];
+        'application/json': components['schemas']['StartChatRunInput'];
       };
     };
     responses: {
@@ -1626,7 +1487,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['RunAgentInput'];
+        'application/json': components['schemas']['ChatRunInput'];
       };
     };
     responses: {
@@ -1638,6 +1499,38 @@ export interface operations {
         content: {
           'text/event-stream': unknown;
           'application/json': components['schemas']['ChatRunState'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  list_mine_conversations_get: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConversationSummary'][];
         };
       };
       /** @description Validation Error */

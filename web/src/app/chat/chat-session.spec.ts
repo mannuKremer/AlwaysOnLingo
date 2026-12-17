@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { BaseEvent, EventType } from '@ag-ui/client';
 import { NEVER, Subject, of, throwError } from 'rxjs';
-import { ChatTurnResponse, ConversationResponse, SuggestedWord } from '../api/types';
+import { ChatRunState, ConversationResponse, SuggestedWord } from '../api/types';
 import { Auth } from '../core/auth';
 import { ChatRuns } from '../core/chat-runs';
 import { PacksApi } from '../core/packs-api';
@@ -24,7 +24,8 @@ const office: SuggestedWord = {
   verified: true,
 };
 
-const response: ChatTurnResponse = {
+/** A finished turn: the state it ends with, and its reply. */
+const response: ChatRunState & { message: string } = {
   conversation_id: 'c-1',
   title: 'A new job',
   message: 'Words for work',
@@ -38,7 +39,7 @@ type Api = Partial<Record<keyof PacksApi, unknown>>;
 type Runs = Partial<Record<keyof ChatRuns, unknown>>;
 
 /** A turn as the service streams it: a step, the reply, then the conversation's state. */
-function turnOf({ message, ...state }: ChatTurnResponse) {
+function turnOf({ message, ...state }: typeof response) {
   return of(
     { type: EventType.RUN_STARTED, threadId: 't', runId: 'r' },
     { type: EventType.STEP_STARTED, stepName: 'choose' },

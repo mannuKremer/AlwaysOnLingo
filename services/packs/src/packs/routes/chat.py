@@ -14,7 +14,7 @@ from fastapi.responses import StreamingResponse
 from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
 from ..chat import ChatContext, ChatModel, OnStep, TurnResult
-from ..chat_events import chat_request, run_failed, run_started, step_event, turn_events
+from ..chat_events import run_failed, run_started, run_text, step_event, turn_events
 from ..config import Settings, get_settings
 from ..conversations import (
     ChatStorage,
@@ -30,13 +30,14 @@ from ..conversations import (
 )
 from ..deps import get_catalog, get_chat, get_chat_model, get_researcher
 from ..models import (
-    ChatMessageRequest,
+    ChatRunInput,
     ChatRunState,
-    ChatTurnResponse,
+    ChatSettings,
     ConversationResponse,
     ConversationSummary,
     RenameConversationRequest,
-    StartConversationRequest,
+    StartChatRunInput,
+    StartChatSettings,
 )
 from ..research import AllowSearch, Researcher
 
@@ -76,15 +77,13 @@ def search_quota(caller: Caller, store: AccessStore | None, settings: Settings) 
 def context(
     target: str,
     helper: str,
-    request: ChatMessageRequest,
+    turn: ChatSettings,
     catalog: Catalog,
     model: ChatModel,
     researcher: Researcher | None,
     allow_search: AllowSearch,
 ) -> ChatContext:
-    return ChatContext(
-        target, helper, request.level, request.locale, catalog, model, researcher, allow_search
-    )
+    return ChatContext(target, helper, turn.level, turn.locale, catalog, model, researcher, allow_search)
 
 
 def run_state(conversation: Conversation, result: TurnResult, model: ChatModel) -> ChatRunState:
@@ -98,11 +97,7 @@ def run_state(conversation: Conversation, result: TurnResult, model: ChatModel) 
     )
 
 
-def response(conversation: Conversation, result: TurnResult, model: ChatModel) -> ChatTurnResponse:
-    return ChatTurnResponse(**run_state(conversation, result, model).model_dump(), message=result.message)
-
-
-def check_languages(request: StartConversationRequest, catalog: Catalog) -> None:
+def check_languages(request: StartChatSettings, catalog: Catalog) -> None:
     for code in (request.target, request.helper):
         if code not in catalog.languages:
             raise HTTPException(422, f"Unknown language: {code}")
@@ -110,9 +105,9 @@ def check_languages(request: StartConversationRequest, catalog: Catalog) -> None
         raise HTTPException(422, "target and helper must differ")
 
 
-def run_request[T: ChatMessageRequest](run: RunAgentInput, request_model: type[T]) -> T:
+def message_text(run: RunAgentInput) -> str:
     try:
-        return chat_request(run, request_model)
+        return run_text(run)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
 
@@ -181,82 +176,9 @@ def stream_turn(
 STREAMED = {200: {"model": ChatRunState, "content": {"text/event-stream": {}}}}
 
 
-@router.post("", response_model=ChatTurnResponse)
-async def start(
-    request: StartConversationRequest,
-    caller: CallerDep,
-    store: StoreDep,
-    settings: SettingsDep,
-    catalog: CatalogDep,
-    model: ModelDep,
-    chat: ChatDep,
-    researcher: ResearcherDep,
-) -> ChatTurnResponse:
-    """Starts a conversation with its first message. Its languages are fixed from now on."""
-    signed_in(caller)
-    check_languages(request, catalog)
-    await charge_quota(caller, store, settings.system_daily_limit)
-    try:
-        conversation, result = await start_conversation(
-            chat,
-            caller.id,
-            request.text,
-            context(
-                request.target,
-                request.helper,
-                request,
-                catalog,
-                model,
-                researcher,
-                search_quota(caller, store, settings),
-            ),
-        )
-    except Exception:
-        await refund_quota(caller, store)
-        raise
-    return response(conversation, result, model)
-
-
-@router.post("/{conversation_id}/messages", response_model=ChatTurnResponse)
-async def send(
-    conversation_id: str,
-    request: ChatMessageRequest,
-    caller: CallerDep,
-    store: StoreDep,
-    settings: SettingsDep,
-    catalog: CatalogDep,
-    model: ModelDep,
-    chat: ChatDep,
-    researcher: ResearcherDep,
-) -> ChatTurnResponse:
-    """One more message in the caller's conversation. 404 when it is not theirs."""
-    signed_in(caller)
-    conversation = await owned_conversation(chat, conversation_id, caller.id)
-    await charge_quota(caller, store, settings.system_daily_limit)
-    try:
-        conversation, result = await continue_conversation(
-            chat,
-            conversation,
-            request.text,
-            context(
-                conversation.target,
-                conversation.helper,
-                request,
-                catalog,
-                model,
-                researcher,
-                search_quota(caller, store, settings),
-            ),
-        )
-    except Exception:
-        await refund_quota(caller, store)
-        raise
-    return response(conversation, result, model)
-
-
 @router.post("/runs", responses=STREAMED, response_class=StreamingResponse)
 async def start_run(
-    run: RunAgentInput,
+    run: StartChatRunInput,
     caller: CallerDep,
     store: StoreDep,
     settings: SettingsDep,
@@ -265,10 +187,12 @@ async def start_run(
     chat: ChatDep,
     researcher: ResearcherDep,
 ) -> StreamingResponse:
-    """POST /conversations as an AG-UI run. The first message is the run's last user message; target,
-    helper, level and locale come in forwardedProps."""
+    """Starts a conversation with its first turn, streamed as AG-UI events. The message is the run's
+    last user message; target, helper, level and locale come in forwardedProps. The languages are
+    fixed from now on."""
     signed_in(caller)
-    request = run_request(run, StartConversationRequest)
+    text = message_text(run)
+    request = run.forwarded_props
     check_languages(request, catalog)
     await charge_quota(caller, store, settings.system_daily_limit)
     turn_context = context(
@@ -282,9 +206,7 @@ async def start_run(
     )
 
     def turn(on_step: OnStep):
-        return counted(
-            start_conversation(chat, caller.id, request.text, turn_context, on_step), caller, store
-        )
+        return counted(start_conversation(chat, caller.id, text, turn_context, on_step), caller, store)
 
     return stream_turn(run, turn, model)
 
@@ -292,7 +214,7 @@ async def start_run(
 @router.post("/{conversation_id}/runs", responses=STREAMED, response_class=StreamingResponse)
 async def send_run(
     conversation_id: str,
-    run: RunAgentInput,
+    run: ChatRunInput,
     caller: CallerDep,
     store: StoreDep,
     settings: SettingsDep,
@@ -301,9 +223,11 @@ async def send_run(
     chat: ChatDep,
     researcher: ResearcherDep,
 ) -> StreamingResponse:
-    """POST /conversations/{id}/messages as an AG-UI run; level and locale come in forwardedProps."""
+    """One more turn in the caller's conversation, streamed as AG-UI events; level and locale come in
+    forwardedProps. 404 when it is not theirs."""
     signed_in(caller)
-    request = run_request(run, ChatMessageRequest)
+    text = message_text(run)
+    request = run.forwarded_props
     conversation = await owned_conversation(chat, conversation_id, caller.id)
     await charge_quota(caller, store, settings.system_daily_limit)
     turn_context = context(
@@ -317,9 +241,7 @@ async def send_run(
     )
 
     def turn(on_step: OnStep):
-        return counted(
-            continue_conversation(chat, conversation, request.text, turn_context, on_step), caller, store
-        )
+        return counted(continue_conversation(chat, conversation, text, turn_context, on_step), caller, store)
 
     return stream_turn(run, turn, model)
 

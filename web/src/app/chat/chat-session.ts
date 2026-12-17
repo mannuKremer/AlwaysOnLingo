@@ -3,12 +3,7 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { Router } from '@angular/router';
 import { Subscription, TimeoutError, scan, timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
-import {
-  ChatTurnResponse,
-  ConversationResponse,
-  SavedListStatus,
-  SuggestedWord,
-} from '../api/types';
+import { ChatRunState, ConversationResponse, SavedListStatus, SuggestedWord } from '../api/types';
 import { config } from '../config';
 import { Auth } from '../core/auth';
 import { Track } from '../core/catalog';
@@ -160,7 +155,7 @@ export class ChatSession {
           if (turn.status === 'error') {
             this.finish(replyId, { status: 'error', problem: turn.problem });
           } else if (turn.status === 'done' && turn.state) {
-            this.applyTurn(replyId, id, { target, helper }, { ...turn.state, message: turn.text });
+            this.applyTurn(replyId, id, { target, helper }, turn.state, turn.text);
           }
         },
         error: (error: unknown) =>
@@ -174,7 +169,8 @@ export class ChatSession {
     replyId: number,
     id: string | null,
     track: Track,
-    result: ChatTurnResponse,
+    result: ChatRunState,
+    reply: string,
   ): void {
     this.words.set(result.words);
     // A saved list is a copy: a reply that changed the words leaves it behind until Save again.
@@ -184,7 +180,7 @@ export class ChatSession {
     this.title.set(result.title ?? null);
     this.finish(replyId, {
       status: 'done',
-      text: result.message,
+      text: reply,
       added: result.added,
       removed: result.removed,
     });

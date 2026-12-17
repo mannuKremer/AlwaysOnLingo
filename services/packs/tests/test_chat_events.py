@@ -3,9 +3,9 @@ from ag_ui.core import EventType, RunAgentInput, UserMessage
 from ag_ui.encoder import EventEncoder
 
 from packs.chat import StepProgress
-from packs.chat_events import chat_request, run_failed, run_started, step_event, turn_events
+from packs.chat_events import run_failed, run_started, run_text, step_event, turn_events
 from packs.errors import ModelUnavailable
-from packs.models import ChatMessageRequest, ChatRunState, StartConversationRequest, SuggestedWord
+from packs.models import ChatRunState, StartChatRunInput, SuggestedWord
 
 ORDER = SuggestedWord(word="order", translation="הזמנה", level=2, reason="At the counter", verified=True)
 
@@ -33,22 +33,31 @@ def state(**changes) -> ChatRunState:
     ).model_copy(update=changes)
 
 
-def test_the_request_is_the_last_user_message_and_the_forwarded_settings():
-    request = chat_request(
-        run("first", "a new job", target="ru", helper="he", level=2), StartConversationRequest
+def test_the_text_is_the_last_user_message_trimmed():
+    assert run_text(run("first", "  a new job  ")) == "a new job"
+
+
+@pytest.mark.parametrize("texts", [(), ("   ",), ("x" * 2001,)], ids=["none", "blank", "too long"])
+def test_a_run_without_a_usable_text_is_refused(texts):
+    with pytest.raises(ValueError):
+        run_text(run(*texts))
+
+
+def test_a_starting_run_carries_its_settings_typed():
+    body = run("a new job").model_dump(by_alias=True)
+    started = StartChatRunInput.model_validate(
+        {**body, "forwardedProps": {"target": "ru", "helper": "he", "level": 2}}
     )
 
-    assert (request.text, request.target, request.helper, request.level) == ("a new job", "ru", "he", 2)
+    settings = started.forwarded_props
+    assert (settings.target, settings.helper, settings.level, settings.locale) == ("ru", "he", 2, "en")
 
 
-@pytest.mark.parametrize(
-    ("texts", "forwarded"),
-    [((), {}), (("hi",), {"level": 9}), (("a new job",), {"target": "ru"})],
-    ids=["no message", "bad level", "no helper"],
-)
-def test_a_run_without_a_usable_request_is_refused(texts, forwarded):
+@pytest.mark.parametrize("forwarded", [{"target": "ru"}, {"target": "ru", "helper": "he", "level": 9}])
+def test_a_starting_run_without_usable_settings_is_refused(forwarded):
+    body = run("a new job").model_dump(by_alias=True)
     with pytest.raises(ValueError):
-        chat_request(run(*texts, **forwarded), StartConversationRequest)
+        StartChatRunInput.model_validate({**body, "forwardedProps": forwarded})
 
 
 def test_the_run_starts_with_its_own_ids():
@@ -97,12 +106,6 @@ def test_a_failure_says_busy_or_failed_without_its_details():
     assert busy.code == "busy"
     assert failed.code == "failed"
     assert "secret" not in busy.message + failed.message
-
-
-def test_a_continuing_turn_needs_only_the_text():
-    request = chat_request(run("more about money", locale="he"), ChatMessageRequest)
-
-    assert (request.text, request.locale, request.level) == ("more about money", "he", None)
 
 
 def test_a_step_is_started_then_finished_by_its_name():

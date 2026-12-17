@@ -3,14 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { BaseEvent, HttpAgent } from '@ag-ui/client';
 import { Observable, tap } from 'rxjs';
-import { ChatMessageRequest, StartConversationRequest } from '../api/types';
+import { ChatSettings, StartChatSettings } from '../api/types';
 import { config } from '../config';
 import { Auth } from './auth';
 import { followRefusal } from './auth-interceptor';
-
-/** The settings of a turn, sent in the run's forwardedProps; the text goes as its user message. */
-type StartSettings = Omit<StartConversationRequest, 'text'>;
-type TurnSettings = Omit<ChatMessageRequest, 'text'>;
 
 /**
  * Chat turns as AG-UI runs: each call streams the turn's events, from RUN_STARTED to RUN_FINISHED
@@ -25,14 +21,15 @@ export class ChatRuns {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
 
-  /** Starts a conversation; its id arrives in the run's state snapshot. */
-  start(text: string, settings: StartSettings): Observable<BaseEvent> {
+  /** Starts a conversation; its id arrives in the run's state snapshot. The text goes as the run's
+   * user message, the settings in its forwardedProps. */
+  start(text: string, settings: StartChatSettings): Observable<BaseEvent> {
     // A new conversation has no id yet: the thread is a placeholder the service only echoes back.
     return this.run(`${config.apiBaseUrl}/conversations/runs`, 'new', text, settings);
   }
 
   /** One more turn in a conversation of this user. */
-  send(conversationId: string, text: string, settings: TurnSettings): Observable<BaseEvent> {
+  send(conversationId: string, text: string, settings: ChatSettings): Observable<BaseEvent> {
     const url = `${config.apiBaseUrl}/conversations/${encodeURIComponent(conversationId)}/runs`;
     return this.run(url, conversationId, text, settings);
   }
@@ -41,7 +38,7 @@ export class ChatRuns {
     url: string,
     threadId: string,
     text: string,
-    settings: object,
+    settings: ChatSettings,
   ): Observable<BaseEvent> {
     const agent = new HttpAgent({ url, fetch: (address, init) => this.fetch(address, init) });
     return agent

@@ -236,14 +236,14 @@
         }
       }
     },
-    "/conversations": {
+    "/conversations/runs": {
       "post": {
         "tags": [
           "chat"
         ],
-        "summary": "Start",
-        "description": "Starts a conversation with its first message. Its languages are fixed from now on.",
-        "operationId": "start_conversations_post",
+        "summary": "Start Run",
+        "description": "Starts a conversation with its first turn, streamed as AG-UI events. The message is the run's\nlast user message; target, helper, level and locale come in forwardedProps. The languages are\nfixed from now on.",
+        "operationId": "start_run_conversations_runs_post",
         "parameters": [
           {
             "name": "authorization",
@@ -283,7 +283,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StartConversationRequest"
+                "$ref": "#/components/schemas/StartChatRunInput"
               }
             }
           }
@@ -292,9 +292,10 @@
           "200": {
             "description": "Successful Response",
             "content": {
+              "text/event-stream": {},
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChatTurnResponse"
+                  "$ref": "#/components/schemas/ChatRunState"
                 }
               }
             }
@@ -310,7 +311,95 @@
             }
           }
         }
-      },
+      }
+    },
+    "/conversations/{conversation_id}/runs": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Send Run",
+        "description": "One more turn in the caller's conversation, streamed as AG-UI events; level and locale come in\nforwardedProps. 404 when it is not theirs.",
+        "operationId": "send_run_conversations__conversation_id__runs_post",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRunInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRunState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations": {
       "get": {
         "tags": [
           "chat"
@@ -363,254 +452,6 @@
                     "$ref": "#/components/schemas/ConversationSummary"
                   },
                   "title": "Response List Mine Conversations Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/conversations/{conversation_id}/messages": {
-      "post": {
-        "tags": [
-          "chat"
-        ],
-        "summary": "Send",
-        "description": "One more message in the caller's conversation. 404 when it is not theirs.",
-        "operationId": "send_conversations__conversation_id__messages_post",
-        "parameters": [
-          {
-            "name": "conversation_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Conversation Id"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          },
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChatMessageRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatTurnResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/conversations/runs": {
-      "post": {
-        "tags": [
-          "chat"
-        ],
-        "summary": "Start Run",
-        "description": "POST /conversations as an AG-UI run. The first message is the run's last user message; target,\nhelper, level and locale come in forwardedProps.",
-        "operationId": "start_run_conversations_runs_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          },
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RunAgentInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "text/event-stream": {},
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatRunState"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/conversations/{conversation_id}/runs": {
-      "post": {
-        "tags": [
-          "chat"
-        ],
-        "summary": "Send Run",
-        "description": "POST /conversations/{id}/messages as an AG-UI run; level and locale come in forwardedProps.",
-        "operationId": "send_run_conversations__conversation_id__runs_post",
-        "parameters": [
-          {
-            "name": "conversation_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Conversation Id"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          },
-          {
-            "name": "x-api-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Api-Key"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RunAgentInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "text/event-stream": {},
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatRunState"
                 }
               }
             }
@@ -1507,46 +1348,143 @@
         "title": "AudioPart",
         "description": "An audio part."
       },
-      "ChatMessageRequest": {
+      "ChatRunInput": {
         "properties": {
-          "text": {
+          "threadId": {
             "type": "string",
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Text",
-            "description": "The user's message, in any language."
+            "title": "Threadid"
           },
-          "level": {
+          "runId": {
+            "type": "string",
+            "title": "Runid"
+          },
+          "protocolVersion": {
             "anyOf": [
               {
-                "type": "integer",
-                "enum": [
-                  1,
-                  2,
-                  3
-                ]
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Level",
-            "description": "Level for new words; may change between turns."
+            "title": "Protocolversion"
           },
-          "locale": {
-            "type": "string",
-            "maxLength": 5,
-            "minLength": 2,
-            "title": "Locale",
-            "description": "Interface language, for the bot's replies.",
-            "default": "en"
+          "parentRunId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parentrunid"
+          },
+          "state": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "messages": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/DeveloperMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/SystemMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/AssistantMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/UserMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/ToolMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/ActivityMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/ReasoningMessage"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "role",
+                "mapping": {
+                  "activity": "#/components/schemas/ActivityMessage",
+                  "assistant": "#/components/schemas/AssistantMessage",
+                  "developer": "#/components/schemas/DeveloperMessage",
+                  "reasoning": "#/components/schemas/ReasoningMessage",
+                  "system": "#/components/schemas/SystemMessage",
+                  "tool": "#/components/schemas/ToolMessage",
+                  "user": "#/components/schemas/UserMessage"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "tools": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Tool"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tools"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Context"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "forwardedProps": {
+            "$ref": "#/components/schemas/ChatSettings"
+          },
+          "resume": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ResumeEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume"
           }
         },
+        "additionalProperties": true,
         "type": "object",
         "required": [
-          "text"
+          "threadId",
+          "runId",
+          "messages"
         ],
-        "title": "ChatMessageRequest"
+        "title": "ChatRunInput",
+        "description": "An AG-UI run of one more turn in a conversation, with our settings in forwardedProps."
       },
       "ChatRunState": {
         "properties": {
@@ -1608,70 +1546,37 @@
         "title": "ChatRunState",
         "description": "A conversation's state after a turn. A streamed turn sends it as the AG-UI state snapshot; the\nreply text travels apart, as text message events."
       },
-      "ChatTurnResponse": {
+      "ChatSettings": {
         "properties": {
-          "conversation_id": {
-            "type": "string",
-            "title": "Conversation Id",
-            "description": "The conversation, also the web address /conversations/<id>."
-          },
-          "title": {
+          "level": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Title",
-            "description": "The conversation's title; none until the model has named it."
+            "title": "Level",
+            "description": "Level for new words; may change between turns."
           },
-          "words": {
-            "items": {
-              "$ref": "#/components/schemas/SuggestedWord"
-            },
-            "type": "array",
-            "title": "Words",
-            "description": "The whole list after this turn."
-          },
-          "added": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Added",
-            "description": "Words that joined the list in this turn."
-          },
-          "removed": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Removed",
-            "description": "Words that left the list in this turn."
-          },
-          "model": {
+          "locale": {
             "type": "string",
-            "title": "Model"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "The bot's short reply: what changed, or a question."
+            "maxLength": 5,
+            "minLength": 2,
+            "title": "Locale",
+            "description": "Interface language, for the bot's replies.",
+            "default": "en"
           }
         },
         "type": "object",
-        "required": [
-          "conversation_id",
-          "title",
-          "words",
-          "added",
-          "removed",
-          "model",
-          "message"
-        ],
-        "title": "ChatTurnResponse"
+        "title": "ChatSettings",
+        "description": "A chat turn's settings. They travel in the AG-UI run's forwardedProps; the user's text is the\nrun's last user message."
       },
       "Context": {
         "properties": {
@@ -2707,7 +2612,41 @@
         "title": "ResumeEntry",
         "description": "An answer to one interrupt, sent on the run that continues from it."
       },
-      "RunAgentInput": {
+      "SaveListRequest": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "title": "Conversation Id",
+            "description": "Saves this conversation's list; saving again replaces the words."
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation_id"
+        ],
+        "title": "SaveListRequest"
+      },
+      "SavedListStatus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "up_to_date": {
+            "type": "boolean",
+            "title": "Up To Date",
+            "description": "False when the conversation's list changed since it was saved."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "up_to_date"
+        ],
+        "title": "SavedListStatus",
+        "description": "What the chat page needs to know about its list: is it saved, and is the saved copy current."
+      },
+      "StartChatRunInput": {
         "properties": {
           "threadId": {
             "type": "string",
@@ -2818,13 +2757,7 @@
             "title": "Context"
           },
           "forwardedProps": {
-            "anyOf": [
-              {},
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forwardedprops"
+            "$ref": "#/components/schemas/StartChatSettings"
           },
           "resume": {
             "anyOf": [
@@ -2846,54 +2779,14 @@
         "required": [
           "threadId",
           "runId",
-          "messages"
+          "messages",
+          "forwardedProps"
         ],
-        "title": "RunAgentInput",
-        "description": "A request to run an agent. Also echoed back as RUN_STARTED.input. Only\nthreadId, runId and messages are required: those are the three the SDKs\nalready agree on, and for tools and context an absent key and an empty\narray mean the same thing, so requiring them would catch nothing a\nproducer could get wrong."
+        "title": "StartChatRunInput",
+        "description": "An AG-UI run that starts a conversation; forwardedProps also fixes its languages."
       },
-      "SaveListRequest": {
+      "StartChatSettings": {
         "properties": {
-          "conversation_id": {
-            "type": "string",
-            "title": "Conversation Id",
-            "description": "Saves this conversation's list; saving again replaces the words."
-          }
-        },
-        "type": "object",
-        "required": [
-          "conversation_id"
-        ],
-        "title": "SaveListRequest"
-      },
-      "SavedListStatus": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "up_to_date": {
-            "type": "boolean",
-            "title": "Up To Date",
-            "description": "False when the conversation's list changed since it was saved."
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "up_to_date"
-        ],
-        "title": "SavedListStatus",
-        "description": "What the chat page needs to know about its list: is it saved, and is the saved copy current."
-      },
-      "StartConversationRequest": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Text",
-            "description": "The user's message, in any language."
-          },
           "level": {
             "anyOf": [
               {
@@ -2936,11 +2829,10 @@
         },
         "type": "object",
         "required": [
-          "text",
           "target",
           "helper"
         ],
-        "title": "StartConversationRequest"
+        "title": "StartChatSettings"
       },
       "SuggestRequest": {
         "properties": {

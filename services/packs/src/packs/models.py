@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 import emoji
+from ag_ui.core import RunAgentInput
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 Level = Literal[1, 2, 3]
@@ -104,17 +105,35 @@ class ResearchNotes(BaseModel):
     )
 
 
-class ChatMessageRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=2000, description="The user's message, in any language.")
+# The longest message a user may send in the chat.
+MESSAGE_MAX = 2000
+
+
+class ChatSettings(BaseModel):
+    """A chat turn's settings. They travel in the AG-UI run's forwardedProps; the user's text is the
+    run's last user message."""
+
     level: Level | None = Field(default=None, description="Level for new words; may change between turns.")
     locale: str = Field(
         default="en", min_length=2, max_length=5, description="Interface language, for the bot's replies."
     )
 
 
-class StartConversationRequest(ChatMessageRequest):
+class StartChatSettings(ChatSettings):
     target: str = Field(min_length=2, max_length=3, description="Language being learned; fixed for good.")
     helper: str = Field(min_length=2, max_length=3, description="Language already known; fixed for good.")
+
+
+class ChatRunInput(RunAgentInput):
+    """An AG-UI run of one more turn in a conversation, with our settings in forwardedProps."""
+
+    forwarded_props: ChatSettings = Field(default_factory=ChatSettings)
+
+
+class StartChatRunInput(RunAgentInput):
+    """An AG-UI run that starts a conversation; forwardedProps also fixes its languages."""
+
+    forwarded_props: StartChatSettings
 
 
 # The longest title a conversation may have, whoever wrote it (the model or a rename).
@@ -131,10 +150,6 @@ class ChatRunState(BaseModel):
     added: list[str] = Field(description="Words that joined the list in this turn.")
     removed: list[str] = Field(description="Words that left the list in this turn.")
     model: str
-
-
-class ChatTurnResponse(ChatRunState):
-    message: str = Field(description="The bot's short reply: what changed, or a question.")
 
 
 class ConversationMessage(BaseModel):

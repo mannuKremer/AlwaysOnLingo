@@ -7,7 +7,7 @@ Everything is kept in memory; the same fakes as the chat's route tests."""
 
 import pytest
 from test_chat import BOSS, MEETING, OFFICE, SALARY, answer
-from test_chat_routes import DANA, MANNU, chat, start  # noqa: F401
+from test_chat_routes import DANA, MANNU, chat, send, start  # noqa: F401
 
 from packs.access import Caller
 
@@ -49,7 +49,7 @@ def test_saving_again_replaces_the_words_and_keeps_the_rest(chat):
     client.patch(f"/lists/{first['id']}", json={"title": "Mine", "on_lock_screen": True})
 
     as_(MANNU, answer("Swapped", remove=["начальник"], add=[SALARY]))
-    client.post(f"/conversations/{conversation_id}/messages", json={"text": "money instead"})
+    send(client, conversation_id, "money instead")
     again = save(client, conversation_id)
 
     assert again.status_code == 200  # the same list, saved again
@@ -71,7 +71,7 @@ def test_the_conversation_says_whether_its_list_is_saved_and_current(chat):
     assert saved_list() == {"id": list_id, "up_to_date": True}
 
     as_(MANNU, answer("One more", add=[BOSS]))
-    client.post(f"/conversations/{conversation_id}/messages", json={"text": "and the boss"})
+    send(client, conversation_id, "and the boss")
     assert saved_list() == {"id": list_id, "up_to_date": False}
 
     save(client, conversation_id)

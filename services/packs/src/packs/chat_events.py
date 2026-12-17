@@ -17,24 +17,24 @@ from ag_ui.core import (
     TextMessageEndEvent,
     TextMessageStartEvent,
 )
-from pydantic import BaseModel
 
 from .chat import StepProgress
 from .errors import ModelUnavailable
-from .models import ChatRunState
+from .models import MESSAGE_MAX, ChatRunState
 
 
-def chat_request[T: BaseModel](run: RunAgentInput, request_model: type[T]) -> T:
-    """The chat request inside an AG-UI run: the text is the run's last user message, the settings
-    (level, locale, and for a new conversation its languages) come in forwardedProps.
+def run_text(run: RunAgentInput) -> str:
+    """The user's message of the turn: the run's last user message. Its settings are already checked,
+    typed in forwardedProps (ChatRunInput, StartChatRunInput).
 
-    Raises ValueError (a Pydantic ValidationError is one) when the run carries no usable request.
+    Raises ValueError when there is no text message, or it is empty or too long.
     """
-    texts = [m.content for m in run.messages if m.role == "user" and isinstance(m.content, str)]
-    if not texts:
+    texts = [m.content.strip() for m in run.messages if m.role == "user" and isinstance(m.content, str)]
+    if not texts or not texts[-1]:
         raise ValueError("The run has no user message")
-    settings = run.forwarded_props if isinstance(run.forwarded_props, dict) else {}
-    return request_model.model_validate({**settings, "text": texts[-1]})
+    if len(texts[-1]) > MESSAGE_MAX:
+        raise ValueError(f"The message is longer than {MESSAGE_MAX} characters")
+    return texts[-1]
 
 
 def run_started(run: RunAgentInput) -> RunStartedEvent:
