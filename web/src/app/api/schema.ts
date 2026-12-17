@@ -125,6 +125,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/conversations/runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Run
+     * @description POST /conversations as an AG-UI run. The first message is the run's last user message; target,
+     *     helper, level and locale come in forwardedProps.
+     */
+    post: operations['start_run_conversations_runs_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/conversations/{conversation_id}/runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send Run
+     * @description POST /conversations/{id}/messages as an AG-UI run; level and locale come in forwardedProps.
+     */
+    post: operations['send_run_conversations__conversation_id__runs_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/conversations/{conversation_id}': {
     parameters: {
       query?: never;
@@ -231,6 +272,88 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * ActivityMessage
+     * @description Structured progress that is not conversation content, materialised as a
+     *     message so it keeps its place in the sequence. Stands alone rather than
+     *     composing BaseMessage, because its content is an object rather than a
+     *     string.
+     */
+    ActivityMessage: {
+      /** Subagentrunid */
+      subagentRunId?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      role: 'activity';
+      /** Activitytype */
+      activityType: string;
+      /** Content */
+      content: {
+        [key: string]: unknown;
+      };
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * AssistantMessage
+     * @description A message from the agent. Content is optional because a turn may consist
+     *     only of tool calls.
+     */
+    AssistantMessage: {
+      /** Subagentrunid */
+      subagentRunId?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      role: 'assistant';
+      /** Name */
+      name?: string | null;
+      /** Encryptedvalue */
+      encryptedValue?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** Content */
+      content?: string | null;
+      /** Toolcalls */
+      toolCalls?: components['schemas']['ToolCall'][] | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * AudioPart
+     * @description An audio part.
+     */
+    AudioPart: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'audio';
+      /** Id */
+      id?: string | null;
+      /** Source */
+      source:
+        | components['schemas']['DataSource']
+        | components['schemas']['UrlSource']
+        | components['schemas']['FileSource'];
+      /** Metadata */
+      metadata?: unknown | null;
+    } & {
+      [key: string]: unknown;
+    };
     /** ChatMessageRequest */
     ChatMessageRequest: {
       /**
@@ -249,6 +372,40 @@ export interface components {
        * @default en
        */
       locale: string;
+    };
+    /**
+     * ChatRunState
+     * @description A conversation's state after a turn. A streamed turn sends it as the AG-UI state snapshot; the
+     *     reply text travels apart, as text message events.
+     */
+    ChatRunState: {
+      /**
+       * Conversation Id
+       * @description The conversation, also the web address /conversations/<id>.
+       */
+      conversation_id: string;
+      /**
+       * Title
+       * @description The conversation's title; none until the model has named it.
+       */
+      title: string | null;
+      /**
+       * Words
+       * @description The whole list after this turn.
+       */
+      words: components['schemas']['SuggestedWord'][];
+      /**
+       * Added
+       * @description Words that joined the list in this turn.
+       */
+      added: string[];
+      /**
+       * Removed
+       * @description Words that left the list in this turn.
+       */
+      removed: string[];
+      /** Model */
+      model: string;
     };
     /** ChatTurnResponse */
     ChatTurnResponse: {
@@ -284,6 +441,19 @@ export interface components {
        * @description The bot's short reply: what changed, or a question.
        */
       message: string;
+    };
+    /**
+     * Context
+     * @description A named piece of ambient information given to the agent for the run,
+     *     distinct from the conversation.
+     */
+    Context: {
+      /** Description */
+      description: string;
+      /** Value */
+      value: string;
+    } & {
+      [key: string]: unknown;
     };
     /** ConversationMessage */
     ConversationMessage: {
@@ -358,10 +528,133 @@ export interface components {
        */
       updated_at: string;
     };
+    /**
+     * DataSource
+     * @description Bytes carried inline.
+     */
+    DataSource: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'data';
+      /** Value */
+      value: string;
+      /** Mimetype */
+      mimeType: string;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * DeveloperMessage
+     * @description Instructions from the application developer.
+     */
+    DeveloperMessage: {
+      /** Subagentrunid */
+      subagentRunId?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      role: 'developer';
+      /** Name */
+      name?: string | null;
+      /** Encryptedvalue */
+      encryptedValue?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** Content */
+      content: string;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * DocumentPart
+     * @description A document part.
+     */
+    DocumentPart: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'document';
+      /** Id */
+      id?: string | null;
+      /** Source */
+      source:
+        | components['schemas']['DataSource']
+        | components['schemas']['UrlSource']
+        | components['schemas']['FileSource'];
+      /** Metadata */
+      metadata?: unknown | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * FileSource
+     * @description Bytes already at the provider, named by a handle the provider issued: an
+     *     OpenAI or Anthropic file id, a Gemini file URI, a storage URL only that
+     *     provider can read. No bytes travel and nothing is fetched. Only the
+     *     provider that minted the handle can resolve it; a peer that cannot drops
+     *     the part as it drops any part it cannot use.
+     */
+    FileSource: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'file';
+      /** Value */
+      value: string;
+      /** Provider */
+      provider?: string | null;
+      /** Mimetype */
+      mimeType?: string | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * FunctionCall
+     * @description The name and arguments of a tool call.
+     */
+    FunctionCall: {
+      /** Name */
+      name: string;
+      /** Arguments */
+      arguments: string;
+    } & {
+      [key: string]: unknown;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components['schemas']['ValidationError'][];
+    };
+    /**
+     * ImagePart
+     * @description An image part.
+     */
+    ImagePart: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'image';
+      /** Id */
+      id?: string | null;
+      /** Source */
+      source:
+        | components['schemas']['DataSource']
+        | components['schemas']['UrlSource']
+        | components['schemas']['FileSource'];
+      /** Metadata */
+      metadata?: unknown | null;
+    } & {
+      [key: string]: unknown;
     };
     /** ListPreviewWord */
     ListPreviewWord: {
@@ -588,10 +881,97 @@ export interface components {
        */
       edge: string;
     };
+    /**
+     * ReasoningMessage
+     * @description A span of the agent's reasoning, materialised as a message. Stands alone
+     *     rather than composing BaseMessage, because it carries no name.
+     */
+    ReasoningMessage: {
+      /** Subagentrunid */
+      subagentRunId?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      role: 'reasoning';
+      /** Content */
+      content: string;
+      /** Encryptedvalue */
+      encryptedValue?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+    } & {
+      [key: string]: unknown;
+    };
     /** RenameConversationRequest */
     RenameConversationRequest: {
       /** Title */
       title: string;
+    };
+    /**
+     * ResumeEntry
+     * @description An answer to one interrupt, sent on the run that continues from it.
+     */
+    ResumeEntry: {
+      /** Interruptid */
+      interruptId: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'resolved' | 'cancelled';
+      /** Payload */
+      payload?: unknown | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * RunAgentInput
+     * @description A request to run an agent. Also echoed back as RUN_STARTED.input. Only
+     *     threadId, runId and messages are required: those are the three the SDKs
+     *     already agree on, and for tools and context an absent key and an empty
+     *     array mean the same thing, so requiring them would catch nothing a
+     *     producer could get wrong.
+     */
+    RunAgentInput: {
+      /** Threadid */
+      threadId: string;
+      /** Runid */
+      runId: string;
+      /** Protocolversion */
+      protocolVersion?: string | null;
+      /** Parentrunid */
+      parentRunId?: string | null;
+      /** State */
+      state?: unknown | null;
+      /** Messages */
+      messages: (
+        | components['schemas']['DeveloperMessage']
+        | components['schemas']['SystemMessage']
+        | components['schemas']['AssistantMessage']
+        | components['schemas']['UserMessage']
+        | components['schemas']['ToolMessage']
+        | components['schemas']['ActivityMessage']
+        | components['schemas']['ReasoningMessage']
+      )[];
+      /** Tools */
+      tools?: components['schemas']['Tool'][] | null;
+      /** Context */
+      context?: components['schemas']['Context'][] | null;
+      /** Forwardedprops */
+      forwardedProps?: unknown | null;
+      /** Resume */
+      resume?: components['schemas']['ResumeEntry'][] | null;
+    } & {
+      [key: string]: unknown;
     };
     /** SaveListRequest */
     SaveListRequest: {
@@ -728,6 +1108,133 @@ export interface components {
       verified: boolean;
     };
     /**
+     * SystemMessage
+     * @description Instructions from the system.
+     */
+    SystemMessage: {
+      /** Subagentrunid */
+      subagentRunId?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      role: 'system';
+      /** Name */
+      name?: string | null;
+      /** Encryptedvalue */
+      encryptedValue?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** Content */
+      content: string;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * TextPart
+     * @description A text part.
+     */
+    TextPart: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'text';
+      /** Id */
+      id?: string | null;
+      /** Text */
+      text: string;
+      /** Metadata */
+      metadata?: unknown | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * Tool
+     * @description A tool the agent may call.
+     */
+    Tool: {
+      /** Name */
+      name: string;
+      /** Description */
+      description: string;
+      /** Parameters */
+      parameters?: unknown | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * ToolCall
+     * @description A call an assistant message made. Carries no subagent attribution of its
+     *     own and inherits its containing message's, since several calls can share
+     *     one parent.
+     */
+    ToolCall: {
+      /** Id */
+      id: string;
+      /**
+       * Type
+       * @default function
+       * @constant
+       */
+      type: 'function';
+      function: components['schemas']['FunctionCall'];
+      /** Encryptedvalue */
+      encryptedValue?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * ToolMessage
+     * @description What a tool returned, as a message in the conversation. Stands alone
+     *     rather than composing BaseMessage, because it carries no name.
+     */
+    ToolMessage: {
+      /** Subagentrunid */
+      subagentRunId?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      role: 'tool';
+      /** Content */
+      content:
+        | string
+        | (
+            | components['schemas']['TextPart']
+            | components['schemas']['ImagePart']
+            | components['schemas']['AudioPart']
+            | components['schemas']['VideoPart']
+            | components['schemas']['DocumentPart']
+          )[];
+      /** Toolcallid */
+      toolCallId: string;
+      /** Error */
+      error?: string | null;
+      /** Encryptedvalue */
+      encryptedValue?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
      * UpdateListRequest
      * @description A rename, the Lock Screen, or both.
      */
@@ -739,6 +1246,58 @@ export interface components {
        * @description True puts it on the Lock Screen and takes any other off; false takes it off.
        */
       on_lock_screen?: boolean | null;
+    };
+    /**
+     * UrlSource
+     * @description Bytes referenced by URL, fetched by whoever needs them.
+     */
+    UrlSource: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'url';
+      /** Value */
+      value: string;
+      /** Mimetype */
+      mimeType?: string | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * UserMessage
+     * @description A message from the person using the application.
+     */
+    UserMessage: {
+      /** Subagentrunid */
+      subagentRunId?: string | null;
+      /** Id */
+      id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      role: 'user';
+      /** Name */
+      name?: string | null;
+      /** Encryptedvalue */
+      encryptedValue?: string | null;
+      /** Metadata */
+      metadata?: {
+        [key: string]: unknown;
+      } | null;
+      /** Content */
+      content:
+        | string
+        | (
+            | components['schemas']['TextPart']
+            | components['schemas']['ImagePart']
+            | components['schemas']['AudioPart']
+            | components['schemas']['VideoPart']
+            | components['schemas']['DocumentPart']
+          )[];
+    } & {
+      [key: string]: unknown;
     };
     /** ValidationError */
     ValidationError: {
@@ -752,6 +1311,28 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /**
+     * VideoPart
+     * @description A video part.
+     */
+    VideoPart: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: 'video';
+      /** Id */
+      id?: string | null;
+      /** Source */
+      source:
+        | components['schemas']['DataSource']
+        | components['schemas']['UrlSource']
+        | components['schemas']['FileSource'];
+      /** Metadata */
+      metadata?: unknown | null;
+    } & {
+      [key: string]: unknown;
     };
   };
   responses: never;
@@ -981,6 +1562,82 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ChatTurnResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  start_run_conversations_runs_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RunAgentInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': unknown;
+          'application/json': components['schemas']['ChatRunState'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  send_run_conversations__conversation_id__runs_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        conversation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RunAgentInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': unknown;
+          'application/json': components['schemas']['ChatRunState'];
         };
       };
       /** @description Validation Error */
