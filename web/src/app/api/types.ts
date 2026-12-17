@@ -14,6 +14,7 @@ export type LookTurn = components['schemas']['LookTurn'];
 export type StartConversationRequest = components['schemas']['StartConversationRequest'];
 export type ChatMessageRequest = components['schemas']['ChatMessageRequest'];
 export type ChatTurnResponse = components['schemas']['ChatTurnResponse'];
+export type ChatRunState = components['schemas']['ChatRunState'];
 export type ConversationResponse = components['schemas']['ConversationResponse'];
 export type ConversationMessage = components['schemas']['ConversationMessage'];
 export type ConversationSummary = components['schemas']['ConversationSummary'];
