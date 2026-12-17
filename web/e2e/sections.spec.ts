@@ -3,6 +3,7 @@ import {
   conversationId,
   fakeCatalog,
   fakeHistory,
+  fakeLists,
   pastConversations,
   savedConversation,
   signIn,
@@ -12,6 +13,7 @@ test.beforeEach(async ({ page }) => {
   await fakeCatalog(page);
   await signIn(page);
   await fakeHistory(page, pastConversations);
+  await fakeLists(page);
   await page.route(`**/api/conversations/${conversationId}`, (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({ json: savedConversation })
@@ -30,16 +32,16 @@ test('the top bar has the sections, and the chat keeps its own controls', async 
   await expect(page.getByTestId('history-toggle')).toBeVisible();
 });
 
-test('My lists is a mockup, and Create comes back to the open conversation', async ({ page }) => {
+test('My lists is a section of its own, and Create comes back to the open conversation', async ({
+  page,
+}) => {
   await page.goto(`/conversations/${conversationId}`);
   await expect(page.getByTestId('conversation-title')).toBeVisible();
 
   await page.getByTestId('tab-lists').click();
   await expect(page).toHaveURL(/\/lists$/);
   await expect(page.getByTestId('tab-lists')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByTestId('lists-preview')).toBeVisible();
-  await expect(page.getByTestId('list-card')).toHaveCount(3);
-  await expect(page.getByTestId('list-on-lock-screen')).toHaveCount(1);
+  await expect(page.getByTestId('lists-empty')).toBeVisible();
   await expect(page.getByTestId('history-column')).toHaveCount(0);
 
   await page.getByTestId('tab-create').click();

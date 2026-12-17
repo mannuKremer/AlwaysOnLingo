@@ -3,7 +3,12 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { Router } from '@angular/router';
 import { Observable, Subscription, TimeoutError, timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
-import { ChatTurnResponse, ConversationResponse, SuggestedWord } from '../api/types';
+import {
+  ChatTurnResponse,
+  ConversationResponse,
+  SavedListStatus,
+  SuggestedWord,
+} from '../api/types';
 import { config } from '../config';
 import { Auth } from '../core/auth';
 import { Track } from '../core/catalog';
@@ -38,6 +43,9 @@ export type ChatMessage = UserMessage | AssistantMessage;
 /** Loading a saved conversation at /conversations/:id. */
 export type LoadState = 'idle' | 'loading' | 'missing' | 'failed';
 
+/** The conversation's list and My lists: never saved, saved as it is now, or changed since. */
+export type SaveState = 'unsaved' | 'saved' | 'changed';
+
 export const MIN_MESSAGE_LENGTH = 1;
 
 /**
@@ -64,6 +72,15 @@ export class ChatSession {
   /** The current list of words, as the service returned it last. */
   readonly words = signal<SuggestedWord[]>([]);
   readonly loadState = signal<LoadState>('idle');
+  /** The list saved from this conversation, if any, and whether it still holds the current words. */
+  readonly savedList = signal<SavedListStatus | null>(null);
+  readonly saving = signal(false);
+  readonly saveFailed = signal(false);
+  readonly saveState = computed<SaveState>(() => {
+    const saved = this.savedList();
+    return !saved ? 'unsaved' : saved.up_to_date ? 'saved' : 'changed';
+  });
+  private saveRequest?: Subscription;
 
   readonly busy = computed(() =>
     this.messages().some((message) => message.role === 'assistant' && message.status === 'pending'),
@@ -131,6 +148,10 @@ export class ChatSession {
     this.request = turn.pipe(timeout(config.requestTimeoutMs)).subscribe({
       next: (result) => {
         this.words.set(result.words);
+        // A saved list is a copy: a reply that changed the words leaves it behind until Save again.
+        if (result.added.length || result.removed.length) {
+          this.savedList.update((saved) => saved && { ...saved, up_to_date: false });
+        }
         this.title.set(result.title ?? null);
         this.finish(replyId, {
           status: 'done',
@@ -151,6 +172,29 @@ export class ChatSession {
         this.finish(replyId, { status: 'error', ...describeProblem(error) }),
     });
     return true;
+  }
+
+  /** Saves the current list to My lists, or saves it again with the new words. */
+  save(): void {
+    const id = this.conversationId();
+    if (!id || this.saving() || this.busy() || !this.words().length) {
+      return;
+    }
+    this.saving.set(true);
+    this.saveFailed.set(false);
+    this.saveRequest = this.api
+      .saveList(id)
+      .pipe(timeout(config.requestTimeoutMs))
+      .subscribe({
+        next: (saved) => {
+          this.savedList.set({ id: saved.id, up_to_date: true });
+          this.saving.set(false);
+        },
+        error: () => {
+          this.saveFailed.set(true);
+          this.saving.set(false);
+        },
+      });
   }
 
   /** Draws a saved conversation, at /conversations/:id after a reload or from a link. */
@@ -192,6 +236,10 @@ export class ChatSession {
     this.track.set(null);
     this.words.set([]);
     this.loadState.set('idle');
+    this.saveRequest?.unsubscribe();
+    this.savedList.set(null);
+    this.saving.set(false);
+    this.saveFailed.set(false);
   }
 
   private show(conversation: ConversationResponse): void {
@@ -202,6 +250,7 @@ export class ChatSession {
     this.conversationId.set(conversation.id);
     this.title.set(conversation.title ?? null);
     this.words.set(conversation.words);
+    this.savedList.set(conversation.saved_list ?? null);
     this.messages.set(
       conversation.messages.map((message) =>
         message.role === 'user'

@@ -688,6 +688,384 @@
           }
         }
       }
+    },
+    "/lists": {
+      "get": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "List Mine",
+        "description": "The caller's lists, the last saved first.",
+        "operationId": "list_mine_lists_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListSummary"
+                  },
+                  "title": "Response List Mine Lists Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "Save",
+        "description": "Saves the conversation's list: 201 the first time, 200 when it replaces the words of the\nlist it already has. 404 when the conversation is not the caller's, 422 when its list is empty.",
+        "operationId": "save_lists_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveListRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The conversation's list, saved again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lists/{list_id}": {
+      "get": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "Read",
+        "description": "The list with every word.",
+        "operationId": "read_lists__list_id__get",
+        "parameters": [
+          {
+            "name": "list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "List Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "Update",
+        "description": "Renames the list, puts it on the Lock Screen (any other comes off) or takes it off.",
+        "operationId": "update_lists__list_id__patch",
+        "parameters": [
+          {
+            "name": "list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "List Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "Delete",
+        "description": "Deletes the list and its words; the conversation it came from stays.",
+        "operationId": "delete_lists__list_id__delete",
+        "parameters": [
+          {
+            "name": "list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "List Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -886,6 +1264,17 @@
             "type": "array",
             "title": "Known",
             "description": "Words the user said they know."
+          },
+          "saved_list": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedListStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The list saved from it, if any."
           }
         },
         "type": "object",
@@ -956,6 +1345,168 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ListPreviewWord": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "translation": {
+            "type": "string",
+            "title": "Translation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "translation"
+        ],
+        "title": "ListPreviewWord"
+      },
+      "ListResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "helper": {
+            "type": "string",
+            "title": "Helper"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id",
+            "description": "The conversation it was saved from; none once deleted."
+          },
+          "on_lock_screen": {
+            "type": "boolean",
+            "title": "On Lock Screen"
+          },
+          "word_count": {
+            "type": "integer",
+            "title": "Word Count"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/ListPreviewWord"
+            },
+            "type": "array",
+            "title": "Preview",
+            "description": "The first few words, in the list's order."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "When it was last saved; a rename does not move it."
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedWord"
+            },
+            "type": "array",
+            "title": "Words",
+            "description": "Every word, in the list's order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "target",
+          "helper",
+          "conversation_id",
+          "on_lock_screen",
+          "word_count",
+          "preview",
+          "updated_at",
+          "words"
+        ],
+        "title": "ListResponse"
+      },
+      "ListSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "helper": {
+            "type": "string",
+            "title": "Helper"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id",
+            "description": "The conversation it was saved from; none once deleted."
+          },
+          "on_lock_screen": {
+            "type": "boolean",
+            "title": "On Lock Screen"
+          },
+          "word_count": {
+            "type": "integer",
+            "title": "Word Count"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/ListPreviewWord"
+            },
+            "type": "array",
+            "title": "Preview",
+            "description": "The first few words, in the list's order."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "When it was last saved; a rename does not move it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "target",
+          "helper",
+          "conversation_id",
+          "on_lock_screen",
+          "word_count",
+          "preview",
+          "updated_at"
+        ],
+        "title": "ListSummary",
+        "description": "One card in My lists."
       },
       "Look": {
         "properties": {
@@ -1256,6 +1807,40 @@
         ],
         "title": "RenameConversationRequest"
       },
+      "SaveListRequest": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "title": "Conversation Id",
+            "description": "Saves this conversation's list; saving again replaces the words."
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation_id"
+        ],
+        "title": "SaveListRequest"
+      },
+      "SavedListStatus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "up_to_date": {
+            "type": "boolean",
+            "title": "Up To Date",
+            "description": "False when the conversation's list changed since it was saved."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "up_to_date"
+        ],
+        "title": "SavedListStatus",
+        "description": "What the chat page needs to know about its list: is it saved, and is the saved copy current."
+      },
       "StartConversationRequest": {
         "properties": {
           "text": {
@@ -1474,6 +2059,38 @@
           "verified"
         ],
         "title": "SuggestedWord"
+      },
+      "UpdateListRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "on_lock_screen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Lock Screen",
+            "description": "True puts it on the Lock Screen and takes any other off; false takes it off."
+          }
+        },
+        "type": "object",
+        "title": "UpdateListRequest",
+        "description": "A rename, the Lock Screen, or both."
       },
       "ValidationError": {
         "properties": {

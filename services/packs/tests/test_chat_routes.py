@@ -88,6 +88,7 @@ def test_a_reload_gets_the_whole_conversation_without_counting(chat):
         ],
         "words": page.json()["words"],
         "known": [],
+        "saved_list": None,
     }
     assert store.used == 1
 

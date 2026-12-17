@@ -1,79 +1,19 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Observable, timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
+import { ListSummary } from '../api/types';
 import { Badger } from '../badger/badger';
 import { ChatSession } from '../chat/chat-session';
+import { config } from '../config';
+import { PacksApi } from '../core/packs-api';
 
-/** One saved list, as the page will show it once lists can be saved (a mockup until then). */
-interface SampleList {
-  id: string;
-  title: string;
-  target: string;
-  helper: string;
-  count: number;
-  updated: string;
-  onLockScreen: boolean;
-  words: { word: string; translation: string }[];
-}
-
-/** Made up lists in several tracks: the page's design before the data model exists. */
-const SAMPLE_LISTS: SampleList[] = [
-  {
-    id: 'cafe',
-    title: 'A café in Rome',
-    target: 'it',
-    helper: 'he',
-    count: 24,
-    updated: '2026-11-23',
-    onLockScreen: true,
-    words: [
-      { word: 'caffè', translation: 'קפה' },
-      { word: 'cornetto', translation: 'קרואסון' },
-      { word: 'il conto', translation: 'החשבון' },
-      { word: 'tavolo', translation: 'שולחן' },
-      { word: 'cameriere', translation: 'מלצר' },
-      { word: 'zucchero', translation: 'סוכר' },
-    ],
-  },
-  {
-    id: 'doctor',
-    title: 'A visit to the doctor',
-    target: 'ru',
-    helper: 'he',
-    count: 18,
-    updated: '2026-11-20',
-    onLockScreen: false,
-    words: [
-      { word: 'врач', translation: 'רופא' },
-      { word: 'боль', translation: 'כאב' },
-      { word: 'рецепт', translation: 'מרשם' },
-      { word: 'аптека', translation: 'בית מרקחת' },
-      { word: 'температура', translation: 'חום' },
-      { word: 'кашель', translation: 'שיעול' },
-    ],
-  },
-  {
-    id: 'fintech',
-    title: 'First week at a fintech',
-    target: 'en',
-    helper: 'he',
-    count: 30,
-    updated: '2026-11-12',
-    onLockScreen: false,
-    words: [
-      { word: 'invoice', translation: 'חשבונית' },
-      { word: 'payment', translation: 'תשלום' },
-      { word: 'colleague', translation: 'עמית' },
-      { word: 'transfer', translation: 'העברה' },
-      { word: 'meeting', translation: 'פגישה' },
-      { word: 'deadline', translation: 'מועד אחרון' },
-    ],
-  },
-];
+/** Loading My lists: asked once each time the page opens. */
+export type ListsLoadState = 'loading' | 'ready' | 'failed';
 
 /**
- * My lists: the lists the user saved from conversations, and which one rotates on the Lock Screen.
- * A mockup for now: the lists are samples and the buttons do nothing, until a list can be saved.
+ * My lists: the lists the user saved from conversations (GET /lists), and which one is meant for the
+ * Lock Screen. Each card puts its list on the Lock Screen, opens its conversation, or deletes it.
  */
 @Component({
   selector: 'app-lists-page',
@@ -82,15 +22,82 @@ const SAMPLE_LISTS: SampleList[] = [
   templateUrl: './lists-page.html',
 })
 export class ListsPage {
+  private readonly api = inject(PacksApi);
   private readonly session = inject(ChatSession);
-  protected readonly lists = SAMPLE_LISTS;
   private readonly dates = new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium' });
 
-  protected date(day: string): string {
-    return this.dates.format(new Date(`${day}T12:00:00`));
+  protected readonly lists = signal<ListSummary[]>([]);
+  protected readonly state = signal<ListsLoadState>('loading');
+  /** The card whose Delete was pressed once and waits for the confirmation. */
+  protected readonly confirming = signal<string | null>(null);
+  /** The card with a request in flight, so its buttons wait. */
+  protected readonly working = signal<string | null>(null);
+  /** An action that failed, on its card. */
+  protected readonly failed = signal<string | null>(null);
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set('loading');
+    this.api
+      .lists()
+      .pipe(timeout(config.requestTimeoutMs))
+      .subscribe({
+        next: (lists) => {
+          this.lists.set(lists);
+          this.state.set('ready');
+        },
+        error: () => this.state.set('failed'),
+      });
+  }
+
+  protected date(moment: string): string {
+    return this.dates.format(new Date(moment));
   }
 
   protected newList(): void {
     this.session.reset();
+  }
+
+  /** Puts this list on the Lock Screen; the service takes any other off, and so does the page. */
+  protected showOnLockScreen(list: ListSummary): void {
+    this.act(list.id, this.api.updateList(list.id, { on_lock_screen: true }), () =>
+      this.lists.update((lists) =>
+        lists.map((other) => ({ ...other, on_lock_screen: other.id === list.id })),
+      ),
+    );
+  }
+
+  protected askToDelete(list: ListSummary): void {
+    this.failed.set(null);
+    this.confirming.set(list.id);
+  }
+
+  protected delete(list: ListSummary): void {
+    this.act(list.id, this.api.deleteList(list.id), () => {
+      this.lists.update((lists) => lists.filter((other) => other.id !== list.id));
+      // The open conversation, if it is this one, no longer says Saved.
+      if (this.session.savedList()?.id === list.id) {
+        this.session.savedList.set(null);
+      }
+    });
+  }
+
+  private act(id: string, request: Observable<unknown>, done: () => void): void {
+    this.working.set(id);
+    this.failed.set(null);
+    request.pipe(timeout(config.requestTimeoutMs)).subscribe({
+      next: () => {
+        done();
+        this.working.set(null);
+        this.confirming.set(null);
+      },
+      error: () => {
+        this.failed.set(id);
+        this.working.set(null);
+      },
+    });
   }
 }

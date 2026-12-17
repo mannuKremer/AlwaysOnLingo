@@ -1,13 +1,15 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SuggestedWord } from '../api/types';
 import { Catalog, Track } from '../core/catalog';
 import { Speech } from '../core/speech';
+import { SaveState } from './chat-session';
 import { LevelLabelPipe } from './level-label.pipe';
 
 /** The conversation's current list, in its own panel: one compact row per word, the latest changes marked. */
 @Component({
   selector: 'app-word-list',
-  imports: [LevelLabelPipe],
+  imports: [LevelLabelPipe, RouterLink],
   host: { class: 'flex min-h-0 flex-col' },
   templateUrl: './word-list.html',
 })
@@ -20,6 +22,13 @@ export class WordList {
   /** Words the latest reply added (marked as new) and removed (shown faded at the end). */
   readonly added = input<string[]>([]);
   readonly removed = input<string[]>([]);
+  /** Whether the list is in My lists, and as it is now; Save copies it there. */
+  readonly saveState = input<SaveState>('unsaved');
+  readonly saving = input(false);
+  readonly saveFailed = input(false);
+  /** False while a reply is on its way: its words would come too late for the save. */
+  readonly canSave = input(true);
+  readonly save = output<void>();
 
   protected readonly steps = [1, 2, 3];
   protected readonly fromCatalog = computed(

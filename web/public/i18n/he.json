@@ -190,7 +190,6 @@
     "lists.title": " הרשימות שלי ",
     "lists.subtitle": " הרשימות ששמרת מהשיחות שלך. אחת מהן מתחלפת במסך הנעילה. ",
     "lists.new": "רשימה חדשה",
-    "lists.preview": " תצוגה מקדימה עם רשימות לדוגמה. שמירת רשימה משיחה תגיע בקרוב. ",
     "lists.count": "{$INTERPOLATION} מילים",
     "lists.on_lock_screen": "במסך הנעילה",
     "lists.more": " ועוד {$INTERPOLATION} ",
@@ -211,6 +210,20 @@
     "home.week_body": " {$INTERPOLATION} מילים מהרשימה שלך הופיעו במסך הנעילה, כל אחת בערך {$INTERPOLATION_1} פעמים. ",
     "home.practice_title": "תרגול",
     "home.practice_body": " משחקים קצרים עם המילים שלך, מתי שמתחשק. ",
-    "home.soon": "בקרוב"
+    "home.soon": "בקרוב",
+    "list.saved": "נשמרה ברשימות שלי",
+    "list.save_changes": "שמירת השינויים",
+    "list.save": "שמירת הרשימה",
+    "list.changed": " הרשימה השתנתה מאז ששמרת אותה. ",
+    "list.save_failed": " הרשימה לא נשמרה. נסו שוב בעוד רגע. ",
+    "lists.loading": " טוען את הרשימות שלך… ",
+    "lists.failed": "לא הצלחנו לטעון את הרשימות שלך.",
+    "lists.retry": " לנסות שוב ",
+    "lists.empty": " עוד אין רשימות. תארו מצב בלשונית יצירה, ואז לחצו על שמירת הרשימה. ",
+    "lists.phone_note": " אפליקציית האייפון עוד לא מציגה את הרשימות שלך. הרשימה שתשימו כאן במסך הנעילה היא זו שהיא תציג. ",
+    "lists.action_failed": " זה לא הצליח. נסו שוב בעוד רגע. ",
+    "lists.delete_confirm": " למחוק לצמיתות ",
+    "lists.delete_cancel": " להשאיר ",
+    "lists.delete": " מחיקה "
   }
 }
