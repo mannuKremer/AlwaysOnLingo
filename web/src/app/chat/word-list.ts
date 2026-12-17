@@ -6,6 +6,10 @@ import { Speech } from '../core/speech';
 import { SaveState } from './chat-session';
 import { LevelLabelPipe } from './level-label.pipe';
 
+/** The pause between two words landing, shortened for a long reply so the whole cascade stays short. */
+const LANDING_STEP_MS = 90;
+const LANDING_TOTAL_MS = 1200;
+
 /** The conversation's current list, in its own panel: one compact row per word, the latest changes marked. */
 @Component({
   selector: 'app-word-list',
@@ -31,6 +35,16 @@ export class WordList {
   readonly save = output<void>();
 
   protected readonly steps = [1, 2, 3];
+  /**
+   * When each word the latest reply added lands, in milliseconds after the list draws it: one after
+   * the other in list order, so a reply of twenty words arrives as a short cascade, not all at once.
+   */
+  protected readonly landingDelay = computed(() => {
+    const added = new Set(this.added());
+    const arriving = this.words().filter((word) => added.has(word.word));
+    const step = Math.min(LANDING_STEP_MS, LANDING_TOTAL_MS / Math.max(arriving.length, 1));
+    return new Map(arriving.map((word, rank) => [word.word, Math.round(rank * step)]));
+  });
   protected readonly fromCatalog = computed(
     () => this.words().filter((word) => word.verified).length,
   );

@@ -25,6 +25,8 @@ export interface AssistantMessage {
   id: number;
   role: 'assistant';
   status: 'pending' | 'done' | 'stopped' | 'error';
+  /** While pending: the step the service is on (research, choose, check), when it said. */
+  step?: string;
   /** The bot's short reply: what changed, or a question. */
   text?: string;
   /** Words this reply added to the list, and words it took out. */
@@ -152,14 +154,16 @@ export class ChatSession {
       )
       .subscribe({
         next: (turn) => {
-          if (turn.status === 'error') {
-            this.finish(replyId, { status: 'error', problem: turn.problem });
+          if (turn.status === 'running') {
+            this.updateReply(replyId, { step: turn.step ?? undefined });
+          } else if (turn.status === 'error') {
+            this.updateReply(replyId, { status: 'error', problem: turn.problem });
           } else if (turn.status === 'done' && turn.state) {
             this.applyTurn(replyId, id, { target, helper }, turn.state, turn.text);
           }
         },
         error: (error: unknown) =>
-          this.finish(replyId, { status: 'error', ...describeProblem(error) }),
+          this.updateReply(replyId, { status: 'error', ...describeProblem(error) }),
       });
     return true;
   }
@@ -178,7 +182,7 @@ export class ChatSession {
       this.savedList.update((saved) => saved && { ...saved, up_to_date: false });
     }
     this.title.set(result.title ?? null);
-    this.finish(replyId, {
+    this.updateReply(replyId, {
       status: 'done',
       text: reply,
       added: result.added,
@@ -288,7 +292,12 @@ export class ChatSession {
     this.loadState.set('idle');
   }
 
-  private finish(id: number, patch: Partial<AssistantMessage>): void {
+  private updateReply(id: number, patch: Partial<AssistantMessage>): void {
+    const current = this.messages().find((message) => message.id === id);
+    // A finished reply keeps its end: a late event (after stop) changes nothing.
+    if (current?.role !== 'assistant' || current.status !== 'pending') {
+      return;
+    }
     this.messages.update((messages) =>
       messages.map((message) =>
         message.id === id && message.role === 'assistant' ? { ...message, ...patch } : message,

@@ -4,6 +4,9 @@
   "translations": {
     "nav.new_chat": "שיחה חדשה",
     "reply.pending": "מחפש מילים…",
+    "reply.step_research": "קורא על הנושא…",
+    "reply.step_choose": "בוחר מילים…",
+    "reply.step_check": "בודק אותן בקטלוג…",
     "reply.stopped": "נעצר.",
     "reply.unreachable": "שירות המילים לא זמין כרגע. נסו שוב בעוד רגע.",
     "reply.busy": "שירות המילים עמוס. נסו שוב בעוד רגע.",

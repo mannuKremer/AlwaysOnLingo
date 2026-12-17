@@ -78,7 +78,10 @@
 >
   @for (word of words(); track word.word) {
     @let fresh = isNew().has(word.word);
+    <!-- animate.enter: a row the list did not have yet lands, the latest reply's words one by one. -->
     <li
+      animate.enter="land"
+      [style.animation-delay.ms]="landingDelay().get(word.word) ?? 0"
       class="flex items-start gap-3 rounded-2xl border bg-surface px-3.5 py-2.5 transition-colors"
       [class.border-line]="!fresh"
       [class.lift]="!fresh"

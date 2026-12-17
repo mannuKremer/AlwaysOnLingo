@@ -216,6 +216,18 @@ describe('ChatSession', () => {
     }
   });
 
+  it('tells which step the pending reply is on', () => {
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+
+    chat.send('a song about rain');
+    expect(lastReply(chat).step).toBeUndefined();
+    events.next({ type: EventType.STEP_STARTED, stepName: 'research' } as BaseEvent);
+    expect(lastReply(chat)).toMatchObject({ status: 'pending', step: 'research' });
+    events.next({ type: EventType.STEP_STARTED, stepName: 'choose' } as BaseEvent);
+    expect(lastReply(chat).step).toBe('choose');
+  });
+
   it('names the problem when the turn fails after it started', () => {
     const failed = of(
       { type: EventType.RUN_STARTED, threadId: 't', runId: 'r' },

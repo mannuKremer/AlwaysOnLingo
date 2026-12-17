@@ -4,6 +4,9 @@
   "translations": {
     "nav.new_chat": "Новый чат",
     "reply.pending": "Подбираю слова…",
+    "reply.step_research": "Читаю о теме…",
+    "reply.step_choose": "Выбираю слова…",
+    "reply.step_check": "Проверяю их в каталоге…",
     "reply.stopped": "Остановлено.",
     "reply.unreachable": "Сервис слов сейчас недоступен. Попробуйте чуть позже.",
     "reply.busy": "Сервис слов перегружен. Попробуйте ещё раз через минуту.",
