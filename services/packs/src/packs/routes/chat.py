@@ -3,18 +3,18 @@
 import asyncio
 import logging
 import uuid
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
-from ag_ui.core import RunAgentInput
+from ag_ui.core import BaseEvent, EventType, RunAgentInput
 from ag_ui.encoder import EventEncoder
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 
 from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
-from ..chat import ChatContext, ChatModel, TurnResult
-from ..chat_events import chat_request, run_failed, run_started, turn_events
+from ..chat import ChatContext, ChatModel, OnStep, TurnResult
+from ..chat_events import chat_request, run_failed, run_started, step_event, turn_events
 from ..config import Settings, get_settings
 from ..conversations import (
     ChatStorage,
@@ -126,28 +126,53 @@ async def counted[T](turn: Awaitable[T], caller: Caller, store: AccessStore | No
         raise
 
 
+# Turns that are still running. asyncio keeps only a weak reference to a task, so a task nobody holds
+# may be collected before it finishes; this set holds each one until it is done.
+_running_turns: set[asyncio.Task] = set()
+
+
 def stream_turn(
-    run: RunAgentInput, turn: Awaitable[tuple[Conversation, TurnResult]], model: ChatModel
+    run: RunAgentInput,
+    turn: Callable[[OnStep], Awaitable[tuple[Conversation, TurnResult]]],
+    model: ChatModel,
 ) -> StreamingResponse:
     """A turn as an AG-UI event stream. Everything that can be refused (sign in, the conversation,
     the languages, the quota) was checked before this, as plain HTTP errors; from here on a failure
-    is a RUN_ERROR event, because the 200 and the first event are already sent."""
-    encoder = EventEncoder()
-    # The turn runs as a task of its own: a closed tab stops the stream but not the turn, so the
-    # conversation is still saved and the quota stays right. The answer is there after a reload.
-    task = asyncio.ensure_future(turn)
+    is a RUN_ERROR event, because the 200 and the first event are already sent.
 
-    async def frames():
-        yield encoder.encode(run_started(run))
+    The turn and the stream meet at a queue, like a Go channel: the turn puts events in as they
+    happen, the stream takes them out and sends them. The turn runs as a task of its own, so a
+    closed tab stops the stream but not the turn: the conversation is still saved and the quota
+    stays right, and the answer is there after a reload.
+    """
+    encoder = EventEncoder()
+    events: asyncio.Queue[BaseEvent] = asyncio.Queue()
+
+    def on_step(progress) -> None:
+        events.put_nowait(step_event(progress))
+
+    async def produce() -> None:
         try:
-            conversation, result = await asyncio.shield(task)
+            conversation, result = await turn(on_step)
         except Exception as error:
             logger.warning("Streamed chat turn failed: %s", error)
-            yield encoder.encode(run_failed(error))
+            events.put_nowait(run_failed(error))
             return
         state = run_state(conversation, result, model)
         for event in turn_events(run, str(uuid.uuid4()), result.message, state):
+            events.put_nowait(event)
+
+    task = asyncio.create_task(produce())
+    _running_turns.add(task)
+    task.add_done_callback(_running_turns.discard)
+
+    async def frames():
+        yield encoder.encode(run_started(run))
+        while True:
+            event = await events.get()
             yield encoder.encode(event)
+            if event.type in (EventType.RUN_FINISHED, EventType.RUN_ERROR):
+                return
 
     return StreamingResponse(frames(), media_type=encoder.get_content_type())
 
@@ -246,21 +271,22 @@ async def start_run(
     request = run_request(run, StartConversationRequest)
     check_languages(request, catalog)
     await charge_quota(caller, store, settings.system_daily_limit)
-    turn = start_conversation(
-        chat,
-        caller.id,
-        request.text,
-        context(
-            request.target,
-            request.helper,
-            request,
-            catalog,
-            model,
-            researcher,
-            search_quota(caller, store, settings),
-        ),
+    turn_context = context(
+        request.target,
+        request.helper,
+        request,
+        catalog,
+        model,
+        researcher,
+        search_quota(caller, store, settings),
     )
-    return stream_turn(run, counted(turn, caller, store), model)
+
+    def turn(on_step: OnStep):
+        return counted(
+            start_conversation(chat, caller.id, request.text, turn_context, on_step), caller, store
+        )
+
+    return stream_turn(run, turn, model)
 
 
 @router.post("/{conversation_id}/runs", responses=STREAMED, response_class=StreamingResponse)
@@ -280,21 +306,22 @@ async def send_run(
     request = run_request(run, ChatMessageRequest)
     conversation = await owned_conversation(chat, conversation_id, caller.id)
     await charge_quota(caller, store, settings.system_daily_limit)
-    turn = continue_conversation(
-        chat,
-        conversation,
-        request.text,
-        context(
-            conversation.target,
-            conversation.helper,
-            request,
-            catalog,
-            model,
-            researcher,
-            search_quota(caller, store, settings),
-        ),
+    turn_context = context(
+        conversation.target,
+        conversation.helper,
+        request,
+        catalog,
+        model,
+        researcher,
+        search_quota(caller, store, settings),
     )
-    return stream_turn(run, counted(turn, caller, store), model)
+
+    def turn(on_step: OnStep):
+        return counted(
+            continue_conversation(chat, conversation, request.text, turn_context, on_step), caller, store
+        )
+
+    return stream_turn(run, turn, model)
 
 
 @router.get("", response_model=list[ConversationSummary])

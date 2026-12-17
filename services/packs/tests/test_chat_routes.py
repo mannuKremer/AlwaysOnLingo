@@ -315,16 +315,20 @@ def test_a_streamed_turn_is_the_same_turn_as_events(chat):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
     sent = events(response)
-    assert [event["type"] for event in sent] == [
-        "RUN_STARTED",
-        "TEXT_MESSAGE_START",
-        "TEXT_MESSAGE_CONTENT",
-        "TEXT_MESSAGE_END",
-        "STATE_SNAPSHOT",
-        "RUN_FINISHED",
+    assert [(event["type"], event.get("stepName")) for event in sent] == [
+        ("RUN_STARTED", None),
+        ("STEP_STARTED", "choose"),
+        ("STEP_FINISHED", "choose"),
+        ("STEP_STARTED", "check"),
+        ("STEP_FINISHED", "check"),
+        ("TEXT_MESSAGE_START", None),
+        ("TEXT_MESSAGE_CONTENT", None),
+        ("TEXT_MESSAGE_END", None),
+        ("STATE_SNAPSHOT", None),
+        ("RUN_FINISHED", None),
     ]
-    assert sent[2]["delta"] == "Words for work"
-    snapshot = sent[4]["snapshot"]
+    assert sent[6]["delta"] == "Words for work"
+    snapshot = sent[8]["snapshot"]
     assert [w["word"] for w in snapshot["words"]] == ["офис", "начальник"]
     assert store.used == 1
 
@@ -334,7 +338,7 @@ def test_a_streamed_turn_is_the_same_turn_as_events(chat):
     second = client.post(
         f"/conversations/{conversation_id}/runs", json=run_body("more about money", conversation_id)
     )
-    assert [w["word"] for w in events(second)[4]["snapshot"]["words"]] == ["офис", "зарплата"]
+    assert [w["word"] for w in events(second)[8]["snapshot"]["words"]] == ["офис", "зарплата"]
     assert store.used == 2
 
 
@@ -346,8 +350,10 @@ def test_a_failed_streamed_turn_ends_with_run_error_and_no_count(chat):
 
     # The 200 and RUN_STARTED were already sent when the model failed.
     assert response.status_code == 200
-    started, error = events(response)
+    started, choosing, error = events(response)
     assert started["type"] == "RUN_STARTED"
+    # The step that failed started and never finished.
+    assert (choosing["type"], choosing["stepName"]) == ("STEP_STARTED", "choose")
     assert (error["type"], error["code"]) == ("RUN_ERROR", "busy")
     assert "provider down" not in error["message"]
     assert store.used == 0
@@ -369,3 +375,12 @@ def test_a_streamed_run_is_refused_before_it_starts(chat):
     assert start_run(client).status_code == 403
     assert model.prompts == []
     assert store.used == 0
+
+
+def test_a_streamed_turn_with_research_reports_it_first(chat):
+    client, as_, *_ = chat
+    as_(MANNU, answer("Words for work", add=[OFFICE]), researcher=FakeResearcher("notes", searches=0))
+
+    steps = [event["stepName"] for event in events(start_run(client)) if event["type"] == "STEP_STARTED"]
+
+    assert steps == ["research", "choose", "check"]

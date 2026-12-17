@@ -11,12 +11,15 @@ from ag_ui.core import (
     RunFinishedEvent,
     RunStartedEvent,
     StateSnapshotEvent,
+    StepFinishedEvent,
+    StepStartedEvent,
     TextMessageContentEvent,
     TextMessageEndEvent,
     TextMessageStartEvent,
 )
 from pydantic import BaseModel
 
+from .chat import StepProgress
 from .errors import ModelUnavailable
 from .models import ChatRunState
 
@@ -41,6 +44,13 @@ def run_started(run: RunAgentInput) -> RunStartedEvent:
     conversation's id yet; it arrives in the state snapshot.
     """
     return RunStartedEvent(thread_id=run.thread_id, run_id=run.run_id)
+
+
+def step_event(progress: StepProgress) -> StepStartedEvent | StepFinishedEvent:
+    """A part of the turn, by its name (research, choose, check). The web app words it for the user."""
+    if progress.finished:
+        return StepFinishedEvent(step_name=progress.step)
+    return StepStartedEvent(step_name=progress.step)
 
 
 def turn_events(run: RunAgentInput, message_id: str, reply: str, state: ChatRunState) -> list[BaseEvent]:

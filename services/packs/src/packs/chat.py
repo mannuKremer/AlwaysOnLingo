@@ -8,8 +8,10 @@ No HTTP here: the route validates, checks the owner, counts the quota and answer
 """
 
 import logging
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -66,6 +68,30 @@ class ChatContext:
     allow_search: AllowSearch | None = None
     # True while the conversation has no title: the model is asked to name it in the same answer.
     needs_title: bool = False
+
+
+# The parts of a turn, in order. Research runs only when the chat has a researcher.
+type ChatStep = Literal["research", "choose", "check"]
+
+
+@dataclass(frozen=True)
+class StepProgress:
+    """A part of a turn that started or finished, written to the graph's custom stream."""
+
+    step: ChatStep
+    finished: bool
+
+
+# Called with each StepProgress while a turn runs; a streamed turn passes one, a plain turn does not.
+type OnStep = Callable[[StepProgress], None]
+
+
+@contextmanager
+def _step(runtime: Runtime["ChatContext"], step: ChatStep) -> Iterator[None]:
+    """Reports the work inside the `with` block as one step. Only a streamed run reads the reports."""
+    runtime.stream_writer(StepProgress(step, finished=False))
+    yield
+    runtime.stream_writer(StepProgress(step, finished=True))
 
 
 # A model that answers with what changes; the provider classes are generic and live in llm.py.
@@ -230,14 +256,16 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     context = runtime.context
     notes = None
     if context.researcher:
-        # Never fails the turn: without notes the chat answers from what the model knows.
-        notes = await context.researcher.research(
-            state["pending"],
-            _history(state),
-            context.catalog.language_name(context.target),
-            context.allow_search,
-        )
-    answer = await _ask_model(context, build_chat_prompt(state, context, notes))
+        with _step(runtime, "research"):
+            # Never fails the turn: without notes the chat answers from what the model knows.
+            notes = await context.researcher.research(
+                state["pending"],
+                _history(state),
+                context.catalog.language_name(context.target),
+                context.allow_search,
+            )
+    with _step(runtime, "choose"):
+        answer = await _ask_model(context, build_chat_prompt(state, context, notes))
 
     known = list(state["known"])
     for word in answer.known:
@@ -251,14 +279,15 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     # New words go through the catalog like /suggest, so the Catalog and Generated marks stay right.
     taken = {_key(w.word) for w in kept} | {_key(k) for k in known}
     added: list[SuggestedWord] = []
-    for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
-        if _key(word.word) in taken or len(kept) + len(added) >= MAX_WORDS:
-            continue
-        if not _word_written_right(word, context):
-            logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
-            continue
-        taken.add(_key(word.word))
-        added.append(word)
+    with _step(runtime, "check"):
+        for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
+            if _key(word.word) in taken or len(kept) + len(added) >= MAX_WORDS:
+                continue
+            if not _word_written_right(word, context):
+                logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
+                continue
+            taken.add(_key(word.word))
+            added.append(word)
 
     added_words = [w.word for w in added]
     changes: dict = {"added": added_words, "removed": removed}
@@ -301,14 +330,29 @@ def _config(conversation_id: str) -> dict:
 
 
 async def run_turn(
-    graph: CompiledStateGraph, conversation_id: str, text: str, context: ChatContext
+    graph: CompiledStateGraph,
+    conversation_id: str,
+    text: str,
+    context: ChatContext,
+    on_step: OnStep | None = None,
 ) -> TurnResult:
-    """One turn: only the new message goes in; the checkpointer loads the rest of the conversation."""
+    """One turn: only the new message goes in; the checkpointer loads the rest of the conversation.
+
+    Streamed with two modes: "custom" carries the steps the node writes, "values" the whole state
+    after each step, so the last one is the state the turn ends with.
+    """
     initial = {"words": [], "known": []}
     snapshot = await graph.aget_state(_config(conversation_id))
     # A new conversation has no state yet: start its lists empty.
     update = {"pending": text} if snapshot.values else {**initial, "pending": text}
-    state = await graph.ainvoke(update, _config(conversation_id), context=context)
+    state: dict = {}
+    async for mode, chunk in graph.astream(
+        update, _config(conversation_id), context=context, stream_mode=["custom", "values"]
+    ):
+        if mode == "custom" and on_step:
+            on_step(chunk)
+        elif mode == "values":
+            state = chunk
     reply = state["messages"][-1]
     return TurnResult(
         message=reply.content,

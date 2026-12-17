@@ -2,7 +2,8 @@ import pytest
 from ag_ui.core import EventType, RunAgentInput, UserMessage
 from ag_ui.encoder import EventEncoder
 
-from packs.chat_events import chat_request, run_failed, run_started, turn_events
+from packs.chat import StepProgress
+from packs.chat_events import chat_request, run_failed, run_started, step_event, turn_events
 from packs.errors import ModelUnavailable
 from packs.models import ChatMessageRequest, ChatRunState, StartConversationRequest, SuggestedWord
 
@@ -102,3 +103,11 @@ def test_a_continuing_turn_needs_only_the_text():
     request = chat_request(run("more about money", locale="he"), ChatMessageRequest)
 
     assert (request.text, request.locale, request.level) == ("more about money", "he", None)
+
+
+def test_a_step_is_started_then_finished_by_its_name():
+    started = step_event(StepProgress("research", finished=False))
+    finished = step_event(StepProgress("research", finished=True))
+
+    assert (started.type, started.step_name) == (EventType.STEP_STARTED, "research")
+    assert (finished.type, finished.step_name) == (EventType.STEP_FINISHED, "research")
