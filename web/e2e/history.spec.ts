@@ -5,6 +5,7 @@ import {
   fakeHistory,
   firstTurn,
   onStart,
+  streamed,
   pastConversations,
   savedConversation,
   signIn,
@@ -165,9 +166,9 @@ test('a new conversation appears at the top after its first answer', async ({ pa
   );
   await onStart(page, (route) => {
     started = true;
-    return route.fulfill({
-      json: { ...firstTurn, conversation_id: 'new-one', title: 'Renting a flat' },
-    });
+    return route.fulfill(
+      streamed({ ...firstTurn, conversation_id: 'new-one', title: 'Renting a flat' }),
+    );
   });
   await page.route('**/api/conversations/new-one', (route) =>
     route.fulfill({ json: { ...savedConversation, id: 'new-one', title: 'Renting a flat' } }),

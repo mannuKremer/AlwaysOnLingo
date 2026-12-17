@@ -4,6 +4,7 @@ import {
   fakeCatalog,
   firstTurn,
   onStart,
+  streamed,
   savedConversation,
   secondTurn,
   signIn,
@@ -16,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 test('on a phone the conversation and the list are two tabs', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await onStart(page, (route) => route.fulfill({ json: firstTurn }));
+  await onStart(page, (route) => route.fulfill(streamed(firstTurn)));
   await page.route(`**/api/conversations/${conversationId}`, (route) =>
     route.fulfill({ json: savedConversation }),
   );
@@ -47,11 +48,11 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   await onStart(page, async (route) => {
     first = route.request().postDataJSON();
     authorization = await route.request().headerValue('authorization');
-    await route.fulfill({ json: firstTurn });
+    await route.fulfill(streamed(firstTurn));
   });
-  await page.route(`**/api/conversations/${conversationId}/messages`, async (route) => {
+  await page.route(`**/api/conversations/${conversationId}/runs`, async (route) => {
     second = route.request().postDataJSON();
-    await route.fulfill({ json: secondTurn });
+    await route.fulfill(streamed(secondTurn));
   });
   await page.route(`**/api/conversations/${conversationId}`, (route) =>
     route.fulfill({ json: savedConversation }),
@@ -80,7 +81,7 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   await expect(page.getByTestId('reply-words-summary')).toContainText(
     '1 suggested by the model, not checked yet',
   );
-  expect(first).toMatchObject({ target: 'ru', helper: 'he', level: 1 });
+  expect(first?.['forwardedProps']).toMatchObject({ target: 'ru', helper: 'he', level: 1 });
   expect(authorization).toMatch(/^Bearer eyJ/);
 
   await page.getByTestId('chat-input').fill('I know температура');
@@ -95,7 +96,8 @@ test('a conversation refines its list and survives a reload at /conversations/:i
   // The list marks what the latest reply changed.
   await expect(page.locator('[data-new]')).toContainText('аптека');
   await expect(page.getByTestId('left-word')).toHaveText('температура');
-  expect(second).toEqual({ text: 'I know температура', level: 1, locale: 'en' });
+  expect(second?.['forwardedProps']).toEqual({ level: 1, locale: 'en' });
+  expect(second?.['messages']).toMatchObject([{ role: 'user', content: 'I know температура' }]);
 
   await page.reload();
 

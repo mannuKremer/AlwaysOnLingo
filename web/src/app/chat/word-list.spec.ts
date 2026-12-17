@@ -25,6 +25,7 @@ function render(words: string[], added: string[]) {
   const fixture = TestBed.createComponent(WordList);
   fixture.componentRef.setInput('words', words.map(word));
   fixture.componentRef.setInput('added', added);
+  fixture.componentRef.setInput('landing', added);
   fixture.componentRef.setInput('track', { target: 'ru', helper: 'he' });
   fixture.detectChanges();
   const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="reply-words"] > li')];

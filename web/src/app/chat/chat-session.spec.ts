@@ -228,6 +228,40 @@ describe('ChatSession', () => {
     expect(lastReply(chat).step).toBe('choose');
   });
 
+  it('shows the words found while pending, and puts the list back when stopped', () => {
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+
+    chat.send('a new job');
+    events.next({ type: EventType.CUSTOM, name: 'word_found', value: office } as BaseEvent);
+
+    expect(chat.words()).toEqual([office]);
+    expect(chat.track()).toEqual({ target: 'ru', helper: 'he' });
+    expect(chat.lastAdded()).toEqual(['офис']);
+    expect(chat.landing()).toEqual([]);
+
+    chat.stop();
+    expect(chat.words()).toEqual([]);
+    expect(chat.track()).toBeNull();
+  });
+
+  it('lands at the end only the words that were not found before', () => {
+    const desk: SuggestedWord = { ...office, word: 'стол', concept_id: 'desk' };
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    chat.send('a new job');
+    events.next({ type: EventType.CUSTOM, name: 'word_found', value: office } as BaseEvent);
+    turnOf({ ...response, words: [office, desk], added: ['офис', 'стол'] }).subscribe((event) =>
+      events.next(event as BaseEvent),
+    );
+
+    expect(chat.words()).toEqual([office, desk]);
+    expect(lastReply(chat)).toMatchObject({ status: 'done', found: ['офис'] });
+    expect(chat.landing()).toEqual(['стол']);
+  });
+
   it('names the problem when the turn fails after it started', () => {
     const failed = of(
       { type: EventType.RUN_STARTED, threadId: 't', runId: 'r' },

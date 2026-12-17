@@ -26,6 +26,8 @@ export class WordList {
   /** Words the latest reply added (marked as new) and removed (shown faded at the end). */
   readonly added = input<string[]>([]);
   readonly removed = input<string[]>([]);
+  /** Words that arrived together, at the end of the latest reply: they land one after the other. */
+  readonly landing = input<string[]>([]);
   /** Whether the list is in My lists, and as it is now; Save copies it there. */
   readonly saveState = input<SaveState>('unsaved');
   readonly saving = input(false);
@@ -36,12 +38,13 @@ export class WordList {
 
   protected readonly steps = [1, 2, 3];
   /**
-   * When each word the latest reply added lands, in milliseconds after the list draws it: one after
-   * the other in list order, so a reply of twenty words arrives as a short cascade, not all at once.
+   * When each landing word lands, in milliseconds after the list draws it: one after the other in
+   * list order, so twenty words that came at once arrive as a short cascade. Words streamed in one
+   * by one need no delay: they land as they come.
    */
   protected readonly landingDelay = computed(() => {
-    const added = new Set(this.added());
-    const arriving = this.words().filter((word) => added.has(word.word));
+    const landing = new Set(this.landing());
+    const arriving = this.words().filter((word) => landing.has(word.word));
     const step = Math.min(LANDING_STEP_MS, LANDING_TOTAL_MS / Math.max(arriving.length, 1));
     return new Map(arriving.map((word, rank) => [word.word, Math.round(rank * step)]));
   });

@@ -139,11 +139,32 @@ export async function fakeHistory(page: Page, items: unknown[] = []): Promise<vo
   );
 }
 
-/** POST /conversations (a first message) goes to `handler`; the list (GET) is left to fakeHistory. */
+/** POST /conversations/runs (a first message, as an AG-UI run) goes to `handler`. */
 export async function onStart(page: Page, handler: (route: Route) => unknown): Promise<void> {
-  await page.route('**/api/conversations', (route) =>
-    route.request().method() === 'POST' ? handler(route) : route.fallback(),
-  );
+  await page.route('**/api/conversations/runs', handler);
+}
+
+/**
+ * A finished turn as the service streams it: AG-UI events, one SSE frame each. The words it adds come
+ * as word_found while the model writes, all but the last, which comes with the state, as in the service.
+ */
+export function streamed({ message, ...state }: typeof firstTurn) {
+  const found = state.words.filter((word) => state.added.includes(word.word)).slice(0, -1);
+  const events = [
+    { type: 'RUN_STARTED', threadId: 't', runId: 'r' },
+    { type: 'STEP_STARTED', stepName: 'choose' },
+    ...found.map((word) => ({ type: 'CUSTOM', name: 'word_found', value: word })),
+    { type: 'STEP_FINISHED', stepName: 'choose' },
+    { type: 'TEXT_MESSAGE_START', messageId: 'm', role: 'assistant' },
+    { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm', delta: message },
+    { type: 'TEXT_MESSAGE_END', messageId: 'm' },
+    { type: 'STATE_SNAPSHOT', snapshot: state },
+    { type: 'RUN_FINISHED', threadId: 't', runId: 'r' },
+  ];
+  return {
+    contentType: 'text/event-stream',
+    body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
+  };
 }
 
 /** Replaces the CDN catalog with a small one in which Russian with Hebrew is the default track. */

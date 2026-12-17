@@ -1,5 +1,5 @@
 import { BaseEvent, EventType } from '@ag-ui/client';
-import { ChatRunState } from '../api/types';
+import { ChatRunState, SuggestedWord } from '../api/types';
 import { applyTurnEvent, startingTurn } from './streamed-turn';
 
 const STATE: ChatRunState = {
@@ -14,7 +14,25 @@ const STATE: ChatRunState = {
 const replay = (...events: object[]) =>
   (events as BaseEvent[]).reduce(applyTurnEvent, startingTurn);
 
+const found = (word: string) => ({
+  type: EventType.CUSTOM,
+  name: 'word_found',
+  value: { word, translation: word, level: 1, reason: '', verified: true } as SuggestedWord,
+});
+
 describe('applyTurnEvent', () => {
+  it('collects the words found while the model writes, each once', () => {
+    const turn = replay(
+      found('офис'),
+      found('стол'),
+      found('офис'), // again, from a retry
+      { type: EventType.CUSTOM, name: 'something_else', value: {} },
+    );
+
+    expect(turn.found.map((word) => word.word)).toEqual(['офис', 'стол']);
+    expect(turn.status).toBe('running');
+  });
+
   it('builds a whole turn from its events', () => {
     const turn = replay(
       { type: EventType.RUN_STARTED, threadId: 't', runId: 'r' },
@@ -28,7 +46,13 @@ describe('applyTurnEvent', () => {
       { type: EventType.RUN_FINISHED, threadId: 't', runId: 'r' },
     );
 
-    expect(turn).toEqual({ status: 'done', step: null, text: 'Words for work', state: STATE });
+    expect(turn).toEqual({
+      status: 'done',
+      step: null,
+      text: 'Words for work',
+      found: [],
+      state: STATE,
+    });
   });
 
   it('shows the step under way until it finishes', () => {

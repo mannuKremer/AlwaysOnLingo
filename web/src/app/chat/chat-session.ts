@@ -27,6 +27,8 @@ export interface AssistantMessage {
   status: 'pending' | 'done' | 'stopped' | 'error';
   /** While pending: the step the service is on (research, choose, check), when it said. */
   step?: string;
+  /** Words shown in the list before the reply ended, as the model wrote them. */
+  found?: string[];
   /** The bot's short reply: what changed, or a question. */
   text?: string;
   /** Words this reply added to the list, and words it took out. */
@@ -59,6 +61,10 @@ export class ChatSession {
   private readonly router = inject(Router);
   private readonly history = inject(HistoryStore);
   private request?: Subscription;
+  /** The list and languages before the turn in flight, to put back if it fails or is stopped. */
+  private beforeTurn?: { words: SuggestedWord[]; track: Track | null };
+  /** The found words last shown: the reducer keeps the same array until a new word comes. */
+  private shownFound?: SuggestedWord[];
   private nextId = 1;
   private userId?: string;
 
@@ -95,8 +101,29 @@ export class ChatSession {
       )
       .at(-1),
   );
-  readonly lastAdded = computed(() => this.latestReply()?.added ?? []);
-  readonly lastRemoved = computed(() => this.latestReply()?.removed ?? []);
+  /** The reply in flight, once it has found words: its words are the latest change. */
+  private readonly findingReply = computed(() =>
+    this.messages().find(
+      (message): message is AssistantMessage =>
+        message.role === 'assistant' && message.status === 'pending' && !!message.found?.length,
+    ),
+  );
+  readonly lastAdded = computed(
+    () => this.findingReply()?.found ?? this.latestReply()?.added ?? [],
+  );
+  readonly lastRemoved = computed(() =>
+    this.findingReply() ? [] : (this.latestReply()?.removed ?? []),
+  );
+  /**
+   * Words of the latest reply that arrived together, at its end, so the list lands them one by one.
+   * Words found while the model wrote arrived one at a time already; while a reply is pending, none.
+   */
+  readonly landing = computed(() => {
+    const reply = this.latestReply();
+    if (this.busy() || !reply) return [];
+    const found = new Set(reply.found);
+    return (reply.added ?? []).filter((word) => !found.has(word));
+  });
 
   constructor() {
     // A conversation belongs to one user: any sign out or switch of account clears it,
@@ -140,6 +167,7 @@ export class ChatSession {
     this.nextId += 2;
 
     const id = this.conversationId();
+    this.beforeTurn = { words: this.words(), track: this.track() };
     const settings = { level, locale: currentLocale() };
     const events = id
       ? this.runs.send(id, clean, settings)
@@ -156,16 +184,41 @@ export class ChatSession {
         next: (turn) => {
           if (turn.status === 'running') {
             this.updateReply(replyId, { step: turn.step ?? undefined });
+            this.showFound(turn.found, replyId, { target, helper });
           } else if (turn.status === 'error') {
+            this.putBack();
             this.updateReply(replyId, { status: 'error', problem: turn.problem });
           } else if (turn.status === 'done' && turn.state) {
             this.applyTurn(replyId, id, { target, helper }, turn.state, turn.text);
           }
         },
-        error: (error: unknown) =>
-          this.updateReply(replyId, { status: 'error', ...describeProblem(error) }),
+        error: (error: unknown) => {
+          this.putBack();
+          this.updateReply(replyId, { status: 'error', ...describeProblem(error) });
+        },
       });
     return true;
+  }
+
+  /** Words found so far join the list at once, after the words it had; the end of the turn settles it. */
+  private showFound(found: SuggestedWord[], replyId: number, track: Track): void {
+    if (!found.length || found === this.shownFound) return;
+    this.shownFound = found;
+    const before = this.beforeTurn?.words ?? [];
+    const known = new Set(before.map((word) => word.word));
+    this.words.set([...before, ...found.filter((word) => !known.has(word.word))]);
+    // A new conversation has no languages yet; the list needs them to draw its words.
+    if (!this.track()) this.track.set(track);
+    this.updateReply(replyId, { found: found.map((word) => word.word) });
+  }
+
+  /** A turn that failed or was stopped changes nothing: the list and languages go back as they were. */
+  private putBack(): void {
+    if (this.beforeTurn) {
+      this.words.set(this.beforeTurn.words);
+      this.track.set(this.beforeTurn.track);
+      this.beforeTurn = undefined;
+    }
   }
 
   /** A finished turn: the words, the title, the reply, and for a new conversation its address. */
@@ -176,6 +229,7 @@ export class ChatSession {
     result: ChatRunState,
     reply: string,
   ): void {
+    this.beforeTurn = undefined;
     this.words.set(result.words);
     // A saved list is a copy: a reply that changed the words leaves it behind until Save again.
     if (result.added.length || result.removed.length) {
@@ -243,6 +297,7 @@ export class ChatSession {
   /** Cancels the request in flight; the browser drops the HTTP call (the service may still finish). */
   stop(): void {
     this.request?.unsubscribe();
+    if (this.busy()) this.putBack();
     this.messages.update((messages) =>
       messages.map((message) =>
         message.role === 'assistant' && message.status === 'pending'
