@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, Subscription, TimeoutError, timeout } from 'rxjs';
+import { Subscription, TimeoutError, scan, timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
 import {
   ChatTurnResponse,
@@ -12,9 +12,11 @@ import {
 import { config } from '../config';
 import { Auth } from '../core/auth';
 import { Track } from '../core/catalog';
+import { ChatRuns } from '../core/chat-runs';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
 import { HistoryStore } from './history-store';
+import { applyTurnEvent, startingTurn } from './streamed-turn';
 
 export type ReplyProblem = 'unreachable' | 'busy' | 'invalid' | 'quota' | 'timeout' | 'failed';
 
@@ -49,12 +51,13 @@ export type SaveState = 'unsaved' | 'saved' | 'changed';
 export const MIN_MESSAGE_LENGTH = 1;
 
 /**
- * The conversation on screen. The service keeps it (POST /conversations, then /conversations/:id/messages)
- * and returns the whole list of words after every turn; this class only mirrors it for the page.
+ * The conversation on screen. The service keeps it: each turn is an AG-UI run (ChatRuns) that ends
+ * with the whole list of words; this class only mirrors it for the page.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatSession {
   private readonly api = inject(PacksApi);
+  private readonly runs = inject(ChatRuns);
   private readonly settingsStore = inject(SettingsStore);
   private readonly router = inject(Router);
   private readonly history = inject(HistoryStore);
@@ -140,38 +143,59 @@ export class ChatSession {
     this.nextId += 2;
 
     const id = this.conversationId();
-    const message = { text: clean, level, locale: currentLocale() };
-    const turn: Observable<ChatTurnResponse> = id
-      ? this.api.sendMessage(id, message)
-      : this.api.startConversation({ ...message, target, helper });
+    const settings = { level, locale: currentLocale() };
+    const events = id
+      ? this.runs.send(id, clean, settings)
+      : this.runs.start(clean, { ...settings, target, helper });
 
-    this.request = turn.pipe(timeout(config.requestTimeoutMs)).subscribe({
-      next: (result) => {
-        this.words.set(result.words);
-        // A saved list is a copy: a reply that changed the words leaves it behind until Save again.
-        if (result.added.length || result.removed.length) {
-          this.savedList.update((saved) => saved && { ...saved, up_to_date: false });
-        }
-        this.title.set(result.title ?? null);
-        this.finish(replyId, {
-          status: 'done',
-          text: result.message,
-          added: result.added,
-          removed: result.removed,
-        });
-        if (!id) {
-          // The first answer names the conversation: from now on it lives at /conversations/:id.
-          this.conversationId.set(result.conversation_id);
-          this.track.set({ target, helper });
-          this.router.navigate(['/conversations', result.conversation_id]);
-        }
-        // A new conversation joins the list with its title; an older one moves to the top.
-        this.history.refresh();
-      },
-      error: (error: unknown) =>
-        this.finish(replyId, { status: 'error', ...describeProblem(error) }),
-    });
+    this.request = events
+      .pipe(
+        // The time limit is between events: a long turn that keeps reporting its steps goes on.
+        timeout(config.requestTimeoutMs),
+        // Each event folds into the turn so far; the page draws the turn, not the events.
+        scan(applyTurnEvent, startingTurn),
+      )
+      .subscribe({
+        next: (turn) => {
+          if (turn.status === 'error') {
+            this.finish(replyId, { status: 'error', problem: turn.problem });
+          } else if (turn.status === 'done' && turn.state) {
+            this.applyTurn(replyId, id, { target, helper }, { ...turn.state, message: turn.text });
+          }
+        },
+        error: (error: unknown) =>
+          this.finish(replyId, { status: 'error', ...describeProblem(error) }),
+      });
     return true;
+  }
+
+  /** A finished turn: the words, the title, the reply, and for a new conversation its address. */
+  private applyTurn(
+    replyId: number,
+    id: string | null,
+    track: Track,
+    result: ChatTurnResponse,
+  ): void {
+    this.words.set(result.words);
+    // A saved list is a copy: a reply that changed the words leaves it behind until Save again.
+    if (result.added.length || result.removed.length) {
+      this.savedList.update((saved) => saved && { ...saved, up_to_date: false });
+    }
+    this.title.set(result.title ?? null);
+    this.finish(replyId, {
+      status: 'done',
+      text: result.message,
+      added: result.added,
+      removed: result.removed,
+    });
+    if (!id) {
+      // The first answer names the conversation: from now on it lives at /conversations/:id.
+      this.conversationId.set(result.conversation_id);
+      this.track.set(track);
+      this.router.navigate(['/conversations', result.conversation_id]);
+    }
+    // A new conversation joins the list with its title; an older one moves to the top.
+    this.history.refresh();
   }
 
   /** Saves the current list to My lists, or saves it again with the new words. */
