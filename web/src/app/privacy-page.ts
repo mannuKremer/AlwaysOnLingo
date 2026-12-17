@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-privacy-page',
   imports: [RouterLink],
-  host: { class: 'block h-full overflow-y-auto px-4 py-10' },
+  host: { class: 'block px-4 py-10' },
   templateUrl: './privacy-page.html',
 })
 export class PrivacyPage {}

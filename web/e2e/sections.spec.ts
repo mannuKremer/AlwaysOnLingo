@@ -75,3 +75,17 @@ test('Home is where a signed in user lands, with their own conversations', async
   await page.locator('header a').first().click();
   await expect(page).toHaveURL(/\/home$/);
 });
+
+test('Home and My lists end with a link to the privacy page; the chat has no footer', async ({
+  page,
+}) => {
+  await page.goto('/home');
+  await page.getByTestId('footer-privacy').click();
+  await expect(page).toHaveURL(/\/privacy$/);
+
+  await page.goto('/lists');
+  await expect(page.getByTestId('footer-privacy')).toBeVisible();
+
+  await page.goto('/chat');
+  await expect(page.getByTestId('site-footer')).toHaveCount(0);
+});

@@ -8,6 +8,7 @@ import { ChatSession } from './chat/chat-session';
 import { Auth } from './core/auth';
 import { LookBackdrop } from './look/look-backdrop';
 import { SiteSettings } from './settings/site-settings';
+import { SiteFooter } from './site-footer';
 
 /** The site's sections, as tabs in the top bar. */
 export type Section = 'home' | 'create' | 'lists';
@@ -26,7 +27,7 @@ export function sectionOf(url: string): Section | null {
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, AccountMenu, Badger, LookBackdrop, SiteSettings],
+  imports: [RouterOutlet, RouterLink, AccountMenu, Badger, LookBackdrop, SiteFooter, SiteSettings],
   // No background of its own: the page shows the paper, with the look's pattern on it.
   host: { class: 'flex h-dvh flex-col text-ink' },
   templateUrl: './app.html',

@@ -22,7 +22,7 @@ const SAMPLE = {
 @Component({
   selector: 'app-home-page',
   imports: [Badger, RouterLink],
-  host: { class: 'block h-full overflow-y-auto' },
+  host: { class: 'block' },
   templateUrl: './home-page.html',
 })
 export class HomePage {

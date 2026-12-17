@@ -33,7 +33,7 @@ const WIDE = '(min-width: 64rem)';
   selector: 'app-chat-page',
   imports: [AssistantReply, Badger, ConversationList, ResizeHandle, SettingsBar, WordList],
   host: {
-    class: 'flex h-full min-h-0',
+    class: 'flex min-h-0 flex-1',
     '(document:keydown.escape)': 'history.drawerOpen.set(false)',
   },
   templateUrl: './chat-page.html',
