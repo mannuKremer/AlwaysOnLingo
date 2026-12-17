@@ -6,7 +6,7 @@ import { Auth } from '../core/auth';
 /** Signed in, but the service refused the account: not invited, or the wrong sign in method. Only a way out: another account. */
 @Component({
   selector: 'app-not-invited-page',
-  host: { class: 'flex h-full flex-col items-center overflow-y-auto px-4 pt-[10vh] text-center' },
+  host: { class: 'flex flex-col items-center px-4 pt-[10vh] text-center' },
   templateUrl: './not-invited-page.html',
 })
 export class NotInvitedPage {

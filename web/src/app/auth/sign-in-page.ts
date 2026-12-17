@@ -1,13 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { Auth } from '../core/auth';
 
 /** The door: Google in production, and in development a password form for the local test user. */
 @Component({
   selector: 'app-sign-in-page',
-  imports: [RouterLink],
-  host: { class: 'flex h-full flex-col items-center overflow-y-auto px-4 pt-[10vh] text-center' },
+  host: { class: 'flex flex-col items-center px-4 pt-[10vh] text-center' },
   templateUrl: './sign-in-page.html',
 })
 export class SignInPage {

@@ -18,7 +18,7 @@ export type ListsLoadState = 'loading' | 'ready' | 'failed';
 @Component({
   selector: 'app-lists-page',
   imports: [Badger, RouterLink],
-  host: { class: 'block h-full overflow-y-auto' },
+  host: { class: 'block' },
   templateUrl: './lists-page.html',
 })
 export class ListsPage {

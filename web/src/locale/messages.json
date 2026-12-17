@@ -23,7 +23,6 @@
     "auth.email": "Email",
     "auth.password": "Password",
     "auth.dev_submit": " Sign in ",
-    "auth.privacy": "Privacy",
     "reply.pending": "Looking for words…",
     "reply.stopped": "Stopped.",
     "reply.unreachable": "The word service is not available right now. Try again in a moment.",
@@ -161,7 +160,6 @@
     "landing.look_example": " Falafel frying in deep oil ",
     "landing.badger_title": " The badger doesn't care if you skip a day. ",
     "landing.badger_body": " Seeing a word again and again does the work. There is nothing to keep up with and nothing to feel bad about. ",
-    "landing.privacy": "Privacy",
     "lists.title": " My lists ",
     "lists.subtitle": " The lists you saved from your conversations. One of them rotates on your Lock Screen. ",
     "lists.new": "New list",
@@ -223,6 +221,9 @@
     "theme.label": "Theme",
     "theme.light": "Light theme",
     "theme.dark": "Dark theme",
-    "theme.system": "Theme as the system"
+    "theme.system": "Theme as the system",
+    "footer.tagline": "Your words, everywhere.",
+    "footer.links": "Site links",
+    "footer.privacy": "Privacy"
   }
 }

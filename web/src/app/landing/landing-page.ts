@@ -9,7 +9,7 @@ import { Badger } from '../badger/badger';
 @Component({
   selector: 'app-landing-page',
   imports: [Badger, RouterLink],
-  host: { class: 'block h-full overflow-y-auto' },
+  host: { class: 'block' },
   templateUrl: './landing-page.html',
 })
 export class LandingPage {}

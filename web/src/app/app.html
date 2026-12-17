@@ -71,6 +71,10 @@
     }
   </div>
 </header>
-<main class="min-h-0 flex-1">
+<!-- The page scrolls here, with the footer at its end; the chat fills the screen and scrolls inside. -->
+<main class="flex min-h-0 flex-1 flex-col overflow-y-auto">
   <router-outlet />
+  @if (section() !== 'create') {
+    <app-site-footer class="mt-auto" />
+  }
 </main>

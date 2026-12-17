@@ -1,0 +1,26 @@
+<footer
+  class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6"
+  data-testid="site-footer"
+>
+  <div class="flex items-center gap-3">
+    <app-badger mood="sleepy" [size]="32" />
+    <div>
+      <div class="font-bold tracking-tight text-ink">AlwaysOnLingo</div>
+      <div class="text-muted" i18n="@@footer.tagline">Your words, everywhere.</div>
+    </div>
+  </div>
+  <nav
+    class="flex items-center gap-5 text-muted"
+    i18n-aria-label="@@footer.links"
+    aria-label="Site links"
+  >
+    <a
+      routerLink="/privacy"
+      class="hover:text-ink hover:underline"
+      data-testid="footer-privacy"
+      i18n="@@footer.privacy"
+      >Privacy</a
+    >
+    <span>© {{ year }}</span>
+  </nav>
+</footer>
