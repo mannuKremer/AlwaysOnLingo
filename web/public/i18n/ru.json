@@ -4,6 +4,8 @@
   "translations": {
     "nav.new_chat": "Новый чат",
     "reply.pending": "Подбираю слова…",
+    "chat.more": "Ещё слова",
+    "chat.more_message": "Ещё слова, пожалуйста",
     "reply.step_research": "Читаю о теме…",
     "reply.step_choose": "Выбираю слова…",
     "reply.step_check": "Проверяю их в каталоге…",

@@ -6,6 +6,9 @@ import { Speech } from '../core/speech';
 import { SaveState } from './chat-session';
 import { LevelLabelPipe } from './level-label.pipe';
 
+/** A row of the list: the heading of a situation, or a word in it. */
+type ListRow = { kind: 'group'; name: string } | { kind: 'word'; word: SuggestedWord };
+
 /** The pause between two words landing, shortened for a long reply so the whole cascade stays short. */
 const LANDING_STEP_MS = 90;
 const LANDING_TOTAL_MS = 1200;
@@ -38,13 +41,39 @@ export class WordList {
 
   protected readonly steps = [1, 2, 3];
   /**
+   * The list by situation: each group under its heading, the groups in the order they first came,
+   * the words of a group in list order. Words with no situation (from before groups) come last,
+   * with no heading.
+   */
+  protected readonly rows = computed<ListRow[]>(() => {
+    const groups = new Map<string, SuggestedWord[]>();
+    const loose: SuggestedWord[] = [];
+    for (const word of this.words()) {
+      if (word.group) {
+        groups.set(word.group, [...(groups.get(word.group) ?? []), word]);
+      } else {
+        loose.push(word);
+      }
+    }
+    return [
+      ...[...groups].flatMap(([name, words]): ListRow[] => [
+        { kind: 'group', name },
+        ...words.map((word): ListRow => ({ kind: 'word', word })),
+      ]),
+      ...loose.map((word): ListRow => ({ kind: 'word', word })),
+    ];
+  });
+  /**
    * When each landing word lands, in milliseconds after the list draws it: one after the other in
    * list order, so twenty words that came at once arrive as a short cascade. Words streamed in one
    * by one need no delay: they land as they come.
    */
   protected readonly landingDelay = computed(() => {
     const landing = new Set(this.landing());
-    const arriving = this.words().filter((word) => landing.has(word.word));
+    // In the order they are drawn, so the cascade runs down the screen.
+    const arriving = this.rows()
+      .flatMap((row) => (row.kind === 'word' ? [row.word] : []))
+      .filter((word) => landing.has(word.word));
     const step = Math.min(LANDING_STEP_MS, LANDING_TOTAL_MS / Math.max(arriving.length, 1));
     return new Map(arriving.map((word, rank) => [word.word, Math.round(rank * step)]));
   });

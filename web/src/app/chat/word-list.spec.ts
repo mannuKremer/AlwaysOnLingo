@@ -28,11 +28,35 @@ function render(words: string[], added: string[]) {
   fixture.componentRef.setInput('landing', added);
   fixture.componentRef.setInput('track', { target: 'ru', helper: 'he' });
   fixture.detectChanges();
-  const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="reply-words"] > li')];
+  const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="word-row"]')];
   return rows.map((row: HTMLElement) => row.style.animationDelay);
 }
 
 describe('WordList', () => {
+  it('draws the words under their situations, in the order the situations came', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: Catalog, useValue: { direction: () => 'ltr' } },
+        { provide: Speech, useValue: { canSpeak: () => false, speaking: signal(null) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(WordList);
+    fixture.componentRef.setInput('words', [
+      { ...word('кофе'), group: 'Behind the counter' },
+      { ...word('клиент'), group: 'With customers' },
+      word('старое'),
+      { ...word('чашка'), group: 'Behind the counter' },
+    ]);
+    fixture.componentRef.setInput('track', { target: 'ru', helper: 'he' });
+    fixture.detectChanges();
+
+    const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="reply-words"] > li')];
+    const label = (row: HTMLElement) =>
+      (row.querySelector('[data-testid="word"]') ?? row).textContent?.trim().split(/\s+/)[0];
+    expect(rows.map(label)).toEqual(['Behind', 'кофе', 'чашка', 'With', 'клиент', 'старое']);
+  });
+
   it('lands the words of the latest reply one after the other, in list order', () => {
     expect(render(['офис', 'стол', 'чай', 'босс'], ['стол', 'босс'])).toEqual([
       '0ms',
