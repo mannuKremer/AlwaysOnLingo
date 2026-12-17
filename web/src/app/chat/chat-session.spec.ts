@@ -152,8 +152,14 @@ describe('ChatSession', () => {
       target: 'it',
       helper: 'en',
       messages: [
-        { role: 'user', text: 'a cafe in Rome', added: [], removed: [] },
-        { role: 'assistant', text: 'Words for a cafe', added: ['caffè'], removed: [] },
+        { role: 'user', text: 'a cafe in Rome', added: [], removed: [], comparisons: [] },
+        {
+          role: 'assistant',
+          text: 'Words for a cafe',
+          added: ['caffè'],
+          removed: [],
+          comparisons: [],
+        },
       ],
       words: [{ ...office, word: 'caffè', translation: 'coffee' }],
       known: [],
@@ -243,6 +249,35 @@ describe('ChatSession', () => {
     chat.stop();
     expect(chat.words()).toEqual([]);
     expect(chat.track()).toBeNull();
+  });
+
+  it('shows the components the reply asked for, the ones the page knows', () => {
+    const comparison = {
+      words: [
+        { word: 'чашка', translation: 'כוס' },
+        { word: 'кружка', translation: 'ספל' },
+      ],
+      difference: 'A mug is bigger',
+    };
+    const call = (id: string, name: string, args: object) => [
+      { type: EventType.TOOL_CALL_START, toolCallId: id, toolCallName: name },
+      { type: EventType.TOOL_CALL_ARGS, toolCallId: id, delta: JSON.stringify(args) },
+      { type: EventType.TOOL_CALL_END, toolCallId: id },
+    ];
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    chat.send('a cafe');
+    for (const event of [
+      ...call('c1', 'show_comparison', comparison),
+      ...call('c2', 'show_something_new', {}),
+    ]) {
+      events.next(event as BaseEvent);
+    }
+    turnOf(response).subscribe((event) => events.next(event as BaseEvent));
+
+    expect(lastReply(chat).components).toEqual([{ name: 'show_comparison', props: comparison }]);
   });
 
   it('lands at the end only the words that were not found before', () => {

@@ -82,6 +82,15 @@ class ModelChatWord(ModelWord):
 # --- Chat: a conversation that refines one list of words ---
 
 
+class ModelComparison(BaseModel):
+    """Words of the list that are easy to confuse, as the model points them out."""
+
+    words: list[str] = Field(description="2 or 3 words of the list, exactly as written in it.")
+    difference: str = Field(
+        description="One or two short sentences on when to use each, in the interface language."
+    )
+
+
 class ModelChatAnswer(BaseModel):
     """One turn of the chat as the language model returns it: only what changes, never the whole list,
     so words the user did not ask about cannot change by accident.
@@ -101,6 +110,10 @@ class ModelChatAnswer(BaseModel):
         description="Words the user said in this message that they already know, in the target language."
     )
     add: list[ModelChatWord] = Field(description="New words for the list, each in its situation.")
+    compare: list[ModelComparison] = Field(
+        default=[],
+        description="Usually empty. At most one: words of the list a learner easily confuses.",
+    )
     title: str | None = Field(
         default=None,
         description="A short title for the conversation (2 to 6 words) in the interface language, only when "
@@ -170,11 +183,25 @@ class ChatRunState(BaseModel):
     model: str
 
 
+class ComparedWord(BaseModel):
+    word: str
+    translation: str
+
+
+class Comparison(BaseModel):
+    """A comparison card in a reply: words of the list that are easy to confuse, side by side. The
+    model chooses to show one (generative UI); the service checks its words are in the list."""
+
+    words: list[ComparedWord]
+    difference: str = Field(description="When to use each, in the interface language.")
+
+
 class ConversationMessage(BaseModel):
     role: Literal["user", "assistant"]
     text: str
     added: list[str] = Field(default=[], description="For a reply: words it added.")
     removed: list[str] = Field(default=[], description="For a reply: words it removed.")
+    comparisons: list[Comparison] = Field(default=[], description="For a reply: its comparison cards.")
 
 
 class SavedListStatus(BaseModel):

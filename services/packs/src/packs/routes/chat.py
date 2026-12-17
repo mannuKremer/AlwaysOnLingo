@@ -154,7 +154,7 @@ def stream_turn(
             events.put_nowait(run_failed(error))
             return
         state = run_state(conversation, result, model)
-        for event in turn_events(run, str(uuid.uuid4()), result.message, state):
+        for event in turn_events(run, str(uuid.uuid4()), result.message, state, result.comparisons):
             events.put_nowait(event)
 
     task = asyncio.create_task(produce())

@@ -1578,6 +1578,47 @@
         "title": "ChatSettings",
         "description": "A chat turn's settings. They travel in the AG-UI run's forwardedProps; the user's text is the\nrun's last user message."
       },
+      "ComparedWord": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "translation": {
+            "type": "string",
+            "title": "Translation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "translation"
+        ],
+        "title": "ComparedWord"
+      },
+      "Comparison": {
+        "properties": {
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedWord"
+            },
+            "type": "array",
+            "title": "Words"
+          },
+          "difference": {
+            "type": "string",
+            "title": "Difference",
+            "description": "When to use each, in the interface language."
+          }
+        },
+        "type": "object",
+        "required": [
+          "words",
+          "difference"
+        ],
+        "title": "Comparison",
+        "description": "A comparison card in a reply: words of the list that are easy to confuse, side by side. The\nmodel chooses to show one (generative UI); the service checks its words are in the list."
+      },
       "Context": {
         "properties": {
           "description": {
@@ -1628,6 +1669,15 @@
             "type": "array",
             "title": "Removed",
             "description": "For a reply: words it removed.",
+            "default": []
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "type": "array",
+            "title": "Comparisons",
+            "description": "For a reply: its comparison cards.",
             "default": []
           }
         },

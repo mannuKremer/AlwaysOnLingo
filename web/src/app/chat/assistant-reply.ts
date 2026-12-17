@@ -3,6 +3,7 @@ import { environment } from '../../environments/environment';
 import { Badger, BadgerMood } from '../badger/badger';
 import { currentLocale } from '../../i18n';
 import { AssistantMessage } from './chat-session';
+import { ComparisonCard } from './comparison-card';
 
 const MAX_CHIPS = 6;
 
@@ -26,7 +27,7 @@ export function replyMood(reply: AssistantMessage): BadgerMood {
 /** The answer to one message: a waiting line, the bot's reply with what it changed, or what went wrong. */
 @Component({
   selector: 'app-assistant-reply',
-  imports: [Badger],
+  imports: [Badger, ComparisonCard],
   templateUrl: './assistant-reply.html',
 })
 export class AssistantReply {

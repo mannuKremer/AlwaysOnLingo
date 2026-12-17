@@ -14,6 +14,7 @@ export type LookTurn = components['schemas']['LookTurn'];
 export type ChatSettings = components['schemas']['ChatSettings'];
 export type StartChatSettings = components['schemas']['StartChatSettings'];
 export type ChatRunState = components['schemas']['ChatRunState'];
+export type Comparison = components['schemas']['Comparison'];
 export type ConversationResponse = components['schemas']['ConversationResponse'];
 export type ConversationMessage = components['schemas']['ConversationMessage'];
 export type ConversationSummary = components['schemas']['ConversationSummary'];

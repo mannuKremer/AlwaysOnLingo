@@ -11,7 +11,8 @@ import { ChatRuns } from '../core/chat-runs';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
 import { HistoryStore } from './history-store';
-import { applyTurnEvent, startingTurn } from './streamed-turn';
+import { ReplyComponent, replyComponent } from './reply-components';
+import { ToolCall, applyTurnEvent, startingTurn } from './streamed-turn';
 
 export type ReplyProblem = 'unreachable' | 'busy' | 'invalid' | 'quota' | 'timeout' | 'failed';
 
@@ -29,6 +30,8 @@ export interface AssistantMessage {
   step?: string;
   /** Words shown in the list before the reply ended, as the model wrote them. */
   found?: string[];
+  /** Components the reply shows below its text, chosen by the model (generative UI). */
+  components?: ReplyComponent[];
   /** The bot's short reply: what changed, or a question. */
   text?: string;
   /** Words this reply added to the list, and words it took out. */
@@ -189,7 +192,7 @@ export class ChatSession {
             this.putBack();
             this.updateReply(replyId, { status: 'error', problem: turn.problem });
           } else if (turn.status === 'done' && turn.state) {
-            this.applyTurn(replyId, id, { target, helper }, turn.state, turn.text);
+            this.applyTurn(replyId, id, { target, helper }, turn.state, turn.text, turn.calls);
           }
         },
         error: (error: unknown) => {
@@ -228,6 +231,7 @@ export class ChatSession {
     track: Track,
     result: ChatRunState,
     reply: string,
+    calls: ToolCall[],
   ): void {
     this.beforeTurn = undefined;
     this.words.set(result.words);
@@ -241,6 +245,7 @@ export class ChatSession {
       text: reply,
       added: result.added,
       removed: result.removed,
+      components: calls.flatMap((call) => replyComponent(call.name, call.props) ?? []),
     });
     if (!id) {
       // The first answer names the conversation: from now on it lives at /conversations/:id.
@@ -341,6 +346,10 @@ export class ChatSession {
               text: message.text,
               added: message.added,
               removed: message.removed,
+              components: message.comparisons.map((props): ReplyComponent => ({
+                name: 'show_comparison',
+                props,
+              })),
             },
       ),
     );

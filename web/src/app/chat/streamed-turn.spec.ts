@@ -21,6 +21,28 @@ const found = (word: string) => ({
 });
 
 describe('applyTurnEvent', () => {
+  it('reads a tool call once it ends, its arguments joined from their pieces', () => {
+    const started = replay(
+      { type: EventType.TOOL_CALL_START, toolCallId: 'c1', toolCallName: 'show_comparison' },
+      { type: EventType.TOOL_CALL_ARGS, toolCallId: 'c1', delta: '{"difference": ' },
+      { type: EventType.TOOL_CALL_ARGS, toolCallId: 'c1', delta: '"A mug is bigger"}' },
+    );
+    expect(started.calls[0].props).toBeNull();
+
+    const ended = applyTurnEvent(started, {
+      type: EventType.TOOL_CALL_END,
+      toolCallId: 'c1',
+    } as BaseEvent);
+    expect(ended.calls).toEqual([
+      {
+        id: 'c1',
+        name: 'show_comparison',
+        args: '{"difference": "A mug is bigger"}',
+        props: { difference: 'A mug is bigger' },
+      },
+    ]);
+  });
+
   it('collects the words found while the model writes, each once', () => {
     const turn = replay(
       found('офис'),
@@ -51,6 +73,7 @@ describe('applyTurnEvent', () => {
       step: null,
       text: 'Words for work',
       found: [],
+      calls: [],
       state: STATE,
     });
   });

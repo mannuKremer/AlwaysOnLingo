@@ -17,9 +17,22 @@ export interface StreamedTurn {
    * what the turn adds. The state at the end is the list; it may differ (the last word, a retry).
    */
   found: SuggestedWord[];
+  /**
+   * Components the reply asked for, as AG-UI tool calls: the tool's name and its arguments, which
+   * arrive as JSON text in pieces and are read once the call ends (props stays null until then, and
+   * when the text is not JSON).
+   */
+  calls: ToolCall[];
   /** The conversation after the turn: its id, title and words. Arrives once, near the end. */
   state: ChatRunState | null;
   problem?: ReplyProblem;
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  args: string;
+  props: unknown;
 }
 
 export const startingTurn: StreamedTurn = {
@@ -27,8 +40,22 @@ export const startingTurn: StreamedTurn = {
   step: null,
   text: '',
   found: [],
+  calls: [],
   state: null,
 };
+
+/** Changes the call with this id; the others stay as they are. */
+function updateCall(turn: StreamedTurn, id: string, change: (call: ToolCall) => ToolCall) {
+  return { ...turn, calls: turn.calls.map((call) => (call.id === id ? change(call) : call)) };
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
 
 /** The name of the CUSTOM event that carries a word found while the model writes. */
 export const WORD_FOUND = 'word_found';
@@ -57,6 +84,21 @@ export function applyTurnEvent(turn: StreamedTurn, baseEvent: BaseEvent): Stream
         ? turn
         : { ...turn, found: [...turn.found, word] };
     }
+    case EventType.TOOL_CALL_START:
+      return {
+        ...turn,
+        calls: [
+          ...turn.calls,
+          { id: event.toolCallId, name: event.toolCallName, args: '', props: null },
+        ],
+      };
+    case EventType.TOOL_CALL_ARGS:
+      return updateCall(turn, event.toolCallId, (call) => ({
+        ...call,
+        args: call.args + event.delta,
+      }));
+    case EventType.TOOL_CALL_END:
+      return updateCall(turn, event.toolCallId, (call) => ({ ...call, props: parsed(call.args) }));
     case EventType.STATE_SNAPSHOT:
       return { ...turn, state: event.snapshot as ChatRunState };
     case EventType.RUN_FINISHED:

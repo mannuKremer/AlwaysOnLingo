@@ -7,7 +7,7 @@ from test_suggest import word as suggested
 
 from packs.chat import MAX_WORDS, ChatContext, WordFound, build_chat_graph, load_conversation, run_turn
 from packs.errors import ModelUnavailable
-from packs.models import ModelChatAnswer, ModelChatWord
+from packs.models import ModelChatAnswer, ModelChatWord, ModelComparison
 
 pytestmark = pytest.mark.anyio
 
@@ -58,9 +58,15 @@ def answer(
     remove: list[str] | None = None,
     known: list[str] | None = None,
     title: str | None = None,
+    compare: list[ModelComparison] | None = None,
 ) -> ModelChatAnswer:
     return ModelChatAnswer(
-        message=message, add=add or [], remove=remove or [], known=known or [], title=title
+        message=message,
+        add=add or [],
+        remove=remove or [],
+        known=known or [],
+        title=title,
+        compare=compare or [],
     )
 
 
@@ -250,6 +256,26 @@ async def test_each_word_keeps_its_situation_and_the_next_prompt_sees_it():
     await run_turn(graph, "c1", "more", context)
     # So that more words join the same situations, written the same way.
     assert "- касса (קופה) [group: At the counter]" in model.prompts[1]
+
+
+async def test_a_comparison_is_kept_only_for_words_in_the_list():
+    cup = word("чашка", "כוס", "cup")
+    mug = word("кружка", "ספל", "mug")
+    graph, context, _ = setup(
+        answer(
+            add=[OFFICE, cup, mug],
+            compare=[ModelComparison(words=["кружка", "чашка"], difference="A mug is bigger")],
+        ),
+        # A word that is not in the list: no card.
+        answer(compare=[ModelComparison(words=["чашка", "стакан"], difference="A glass")]),
+    )
+    first = await run_turn(graph, "c1", "a cafe", context)
+    [card] = first.comparisons
+    assert [(w.word, w.translation) for w in card.words] == [("чашка", "כוס"), ("кружка", "ספל")]
+    assert card.difference == "A mug is bigger"
+
+    second = await run_turn(graph, "c1", "more", context)
+    assert second.comparisons == []
 
 
 async def found_while_writing(graph, context, text: str) -> list[str]:

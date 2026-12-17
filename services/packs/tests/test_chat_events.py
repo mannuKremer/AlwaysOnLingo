@@ -5,7 +5,7 @@ from ag_ui.encoder import EventEncoder
 from packs.chat import StepProgress, WordFound
 from packs.chat_events import progress_event, run_failed, run_started, run_text, turn_events
 from packs.errors import ModelUnavailable
-from packs.models import ChatRunState, StartChatRunInput, SuggestedWord
+from packs.models import ChatRunState, ComparedWord, Comparison, StartChatRunInput, SuggestedWord
 
 ORDER = SuggestedWord(word="order", translation="הזמנה", level=2, reason="At the counter", verified=True)
 
@@ -122,3 +122,17 @@ def test_a_word_found_is_a_custom_event_with_the_word():
     assert (event.type, event.name) == (EventType.CUSTOM, "word_found")
     assert event.value["word"] == "order"
     assert event.value["verified"] is True
+
+
+def test_a_comparison_card_is_a_tool_call_of_the_reply():
+    card = Comparison(
+        words=[ComparedWord(word="чашка", translation="כוס"), ComparedWord(word="кружка", translation="ספל")],
+        difference="A mug is bigger",
+    )
+
+    sent = turn_events(run("hi"), "m1", "Words", state(), [card])
+
+    types = [event.type for event in sent]
+    assert types[3:6] == [EventType.TOOL_CALL_START, EventType.TOOL_CALL_ARGS, EventType.TOOL_CALL_END]
+    assert (sent[3].tool_call_name, sent[3].parent_message_id) == ("show_comparison", "m1")
+    assert Comparison.model_validate_json(sent[4].delta) == card

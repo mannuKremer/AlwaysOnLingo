@@ -419,6 +419,27 @@ export interface components {
        */
       locale: string;
     };
+    /** ComparedWord */
+    ComparedWord: {
+      /** Word */
+      word: string;
+      /** Translation */
+      translation: string;
+    };
+    /**
+     * Comparison
+     * @description A comparison card in a reply: words of the list that are easy to confuse, side by side. The
+     *     model chooses to show one (generative UI); the service checks its words are in the list.
+     */
+    Comparison: {
+      /** Words */
+      words: components['schemas']['ComparedWord'][];
+      /**
+       * Difference
+       * @description When to use each, in the interface language.
+       */
+      difference: string;
+    };
     /**
      * Context
      * @description A named piece of ambient information given to the agent for the run,
@@ -453,6 +474,12 @@ export interface components {
        * @default []
        */
       removed: string[];
+      /**
+       * Comparisons
+       * @description For a reply: its comparison cards.
+       * @default []
+       */
+      comparisons: components['schemas']['Comparison'][];
     };
     /** ConversationResponse */
     ConversationResponse: {

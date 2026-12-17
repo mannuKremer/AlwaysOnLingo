@@ -10,7 +10,7 @@ No HTTP here: the route validates, checks the owner, counts the quota and answer
 import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated, Literal, TypedDict
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
@@ -25,7 +25,7 @@ from .catalog import Catalog
 from .config import Settings
 from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
-from .models import TITLE_MAX, ModelChatAnswer, ModelChatWord, SuggestedWord
+from .models import TITLE_MAX, ComparedWord, Comparison, ModelChatAnswer, ModelChatWord, SuggestedWord
 from .research import AllowSearch, Researcher
 from .scripts import written_in
 from .suggest import match_catalog
@@ -174,6 +174,9 @@ Each turn, answer with only what changes:
   Words of one situation share exactly the same group; list them one situation after another.
 - known: words the user says in this message that they already know, in {target}. Take them out too.
 - message: one or two short sentences on what you changed.
+- compare: usually empty. When two or three words of the list (after this turn) are easy to confuse
+  for a learner (near synonyms, like two words for "cup"), at most one comparison: the words exactly
+  as in the list, and difference, one or two short sentences on when to use each.
 {_title_line(context)}
 
 How to read requests:
@@ -202,7 +205,7 @@ Rules:
 - Content words only: no names, no numbers, no function words.
 - No duplicates, and nothing already in the list.
 - {level_line}
-- Write message, every reason and every group in the language whose code is "{context.locale}",
+- Write message, every reason, every group and a difference in the language whose code is "{context.locale}",
   whatever the language of the user's message.
 - The list holds at most {MAX_WORDS} words.
 
@@ -232,7 +235,12 @@ def _reply_written_right(answer: ModelChatAnswer, context: ChatContext) -> bool:
     if allowed is None:
         return True
     allowed.add("LATIN")
-    texts = [answer.message, *(w.reason for w in answer.add), *(w.group for w in answer.add)]
+    texts = [
+        answer.message,
+        *(w.reason for w in answer.add),
+        *(w.group for w in answer.add),
+        *(c.difference for c in answer.compare),
+    ]
     return all(written_in(text, allowed) for text in texts)
 
 
@@ -310,6 +318,22 @@ class _Preview:
         self.report(WordFound(word))
 
 
+def _comparisons(answer: ModelChatAnswer, words: list[SuggestedWord]) -> list[Comparison]:
+    """The model's comparison, kept only when each of its words is in the list as the turn leaves it,
+    with the list's translations. At most one per reply."""
+    by_key = {_key(w.word): w for w in words}
+    for proposed in answer.compare:
+        keys = {_key(word) for word in proposed.words}
+        if 2 <= len(keys) <= 3 and keys <= by_key.keys() and proposed.difference.strip():
+            compared = [
+                ComparedWord(word=by_key[key].word, translation=by_key[key].translation) for key in keys
+            ]
+            # In list order, so the card reads like the list.
+            compared.sort(key=lambda c: [w.word for w in words].index(c.word))
+            return [Comparison(words=compared, difference=proposed.difference.strip())]
+    return []
+
+
 async def _ask_model(context: ChatContext, prompt: str, preview: _Preview) -> ModelChatAnswer:
     """The model's answer; asked once more when the reply slipped into another alphabet."""
     for attempt in (1, 2):
@@ -366,6 +390,8 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
 
     added_words = [w.word for w in added]
     changes: dict = {"added": added_words, "removed": removed}
+    if comparisons := _comparisons(answer, kept + added):
+        changes["comparisons"] = [c.model_dump() for c in comparisons]
     # A title rides along only when the model named the conversation; conversations.py stores it in
     # chat.conversations, the one place a title lives.
     if title := _clean_title(answer, context):
@@ -398,6 +424,8 @@ class TurnResult:
     removed: list[str]
     # The model's name for the conversation, only when it was asked for one; never overwrites a title.
     title: str | None = None
+    # Comparison cards the model chose to show with this reply.
+    comparisons: list[Comparison] = field(default_factory=list)
 
 
 def _config(conversation_id: str) -> dict:
@@ -435,6 +463,7 @@ async def run_turn(
         added=reply.additional_kwargs.get("added", []),
         removed=reply.additional_kwargs.get("removed", []),
         title=reply.additional_kwargs.get("title"),
+        comparisons=[Comparison.model_validate(c) for c in reply.additional_kwargs.get("comparisons", [])],
     )
 
 

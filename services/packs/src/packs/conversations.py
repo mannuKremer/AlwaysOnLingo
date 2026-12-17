@@ -298,6 +298,7 @@ async def read_conversation(storage: ChatStorage, conversation: Conversation) ->
             text=m.content,
             added=m.additional_kwargs.get("added", []),
             removed=m.additional_kwargs.get("removed", []),
+            comparisons=m.additional_kwargs.get("comparisons", []),
         )
         for m in state.get("messages", [])
     ]

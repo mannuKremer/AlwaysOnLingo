@@ -115,6 +115,14 @@
               }
             </p>
           }
+          <!-- Generative UI: the components the model chose for this reply, the ones this page knows. -->
+          @for (component of reply.components; track $index) {
+            @switch (component.name) {
+              @case ('show_comparison') {
+                <app-comparison-card [comparison]="component.props" />
+              }
+            }
+          }
         </div>
       }
     }
