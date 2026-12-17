@@ -44,12 +44,12 @@ def _without_catalog(inputs: dict) -> dict:
     return {k: v for k, v in inputs.items() if k != "catalog"}
 
 
-@traceable(name="match_catalog", process_inputs=_without_catalog)
 def _group(candidate: ModelWord) -> str | None:
     """The chat's words come in situations; /suggest's do not."""
     return candidate.group.strip() if isinstance(candidate, ModelChatWord) else None
 
 
+@traceable(name="match_catalog", process_inputs=_without_catalog)
 def match_catalog(
     candidates: list[ModelWord], catalog: Catalog, target: str, helper: str
 ) -> list[SuggestedWord]:
