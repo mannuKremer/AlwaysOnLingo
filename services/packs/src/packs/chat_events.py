@@ -6,6 +6,7 @@ every time.
 
 from ag_ui.core import (
     BaseEvent,
+    CustomEvent,
     RunAgentInput,
     RunErrorEvent,
     RunFinishedEvent,
@@ -18,9 +19,12 @@ from ag_ui.core import (
     TextMessageStartEvent,
 )
 
-from .chat import StepProgress
+from .chat import StepProgress, TurnProgress, WordFound
 from .errors import ModelUnavailable
 from .models import MESSAGE_MAX, ChatRunState
+
+# The name of the CUSTOM event that carries a word found while the model writes (chat.WordFound).
+WORD_FOUND = "word_found"
 
 
 def run_text(run: RunAgentInput) -> str:
@@ -46,16 +50,26 @@ def run_started(run: RunAgentInput) -> RunStartedEvent:
     return RunStartedEvent(thread_id=run.thread_id, run_id=run.run_id)
 
 
-def step_event(progress: StepProgress) -> StepStartedEvent | StepFinishedEvent:
-    """A part of the turn, by its name (research, choose, check). The web app words it for the user."""
-    if progress.finished:
-        return StepFinishedEvent(step_name=progress.step)
-    return StepStartedEvent(step_name=progress.step)
+def progress_event(progress: TurnProgress) -> BaseEvent:
+    """What the turn reports while it runs.
+
+    A step (research, choose, check) is a step event by its name; the web app words it for the user.
+    A word found is a CUSTOM event, not a STATE_DELTA: it is a preview, and the state is only what the
+    snapshot at the end says (a retry, or the last check, may still change the list).
+    """
+    match progress:
+        case StepProgress(step=step, finished=True):
+            return StepFinishedEvent(step_name=step)
+        case StepProgress(step=step):
+            return StepStartedEvent(step_name=step)
+        case WordFound(word=word):
+            return CustomEvent(name=WORD_FOUND, value=word.model_dump(mode="json"))
 
 
 def turn_events(run: RunAgentInput, message_id: str, reply: str, state: ChatRunState) -> list[BaseEvent]:
     """A finished turn, in the order the web app draws it: the reply, then the list, then done."""
-    # One piece for now: the model answers all at once. Step 5 streams the reply as it is written.
+    # The reply goes whole, at the end: a retry (the reply in another alphabet) could not take back
+    # text already sent. It is short; the words are what the user waits for, and they stream.
     # AG-UI refuses an empty delta, so an empty reply is a message with no content events.
     content = [TextMessageContentEvent(message_id=message_id, delta=reply)] if reply else []
     return [

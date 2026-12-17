@@ -329,9 +329,11 @@ def test_a_streamed_turn_is_the_same_turn_as_events(chat):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
     sent = events(response)
-    assert [(event["type"], event.get("stepName")) for event in sent] == [
+    assert [(event["type"], event.get("stepName") or event.get("name")) for event in sent] == [
         ("RUN_STARTED", None),
         ("STEP_STARTED", "choose"),
+        # The first word, as soon as the model started the second one; the last comes with the list.
+        ("CUSTOM", "word_found"),
         ("STEP_FINISHED", "choose"),
         ("STEP_STARTED", "check"),
         ("STEP_FINISHED", "check"),
@@ -341,8 +343,9 @@ def test_a_streamed_turn_is_the_same_turn_as_events(chat):
         ("STATE_SNAPSHOT", None),
         ("RUN_FINISHED", None),
     ]
-    assert sent[6]["delta"] == "Words for work"
-    snapshot = sent[8]["snapshot"]
+    assert sent[2]["value"]["word"] == "офис"
+    assert sent[7]["delta"] == "Words for work"
+    snapshot = sent[9]["snapshot"]
     assert [w["word"] for w in snapshot["words"]] == ["офис", "начальник"]
     assert store.used == 1
 
@@ -350,7 +353,7 @@ def test_a_streamed_turn_is_the_same_turn_as_events(chat):
     as_(MANNU, answer("Swapped one", remove=["начальник"], add=[SALARY]))
     conversation_id = snapshot["conversation_id"]
     second = send_run(client, conversation_id, "more about money")
-    assert [w["word"] for w in events(second)[8]["snapshot"]["words"]] == ["офис", "зарплата"]
+    assert [w["word"] for w in events(second)[-2]["snapshot"]["words"]] == ["офис", "зарплата"]
     assert store.used == 2
 
 

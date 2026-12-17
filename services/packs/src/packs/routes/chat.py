@@ -13,8 +13,8 @@ from fastapi.responses import StreamingResponse
 
 from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
-from ..chat import ChatContext, ChatModel, OnStep, TurnResult
-from ..chat_events import run_failed, run_started, run_text, step_event, turn_events
+from ..chat import ChatContext, ChatModel, OnProgress, TurnResult
+from ..chat_events import progress_event, run_failed, run_started, run_text, turn_events
 from ..config import Settings, get_settings
 from ..conversations import (
     ChatStorage,
@@ -128,7 +128,7 @@ _running_turns: set[asyncio.Task] = set()
 
 def stream_turn(
     run: RunAgentInput,
-    turn: Callable[[OnStep], Awaitable[tuple[Conversation, TurnResult]]],
+    turn: Callable[[OnProgress], Awaitable[tuple[Conversation, TurnResult]]],
     model: ChatModel,
 ) -> StreamingResponse:
     """A turn as an AG-UI event stream. Everything that can be refused (sign in, the conversation,
@@ -143,12 +143,12 @@ def stream_turn(
     encoder = EventEncoder()
     events: asyncio.Queue[BaseEvent] = asyncio.Queue()
 
-    def on_step(progress) -> None:
-        events.put_nowait(step_event(progress))
+    def on_progress(progress) -> None:
+        events.put_nowait(progress_event(progress))
 
     async def produce() -> None:
         try:
-            conversation, result = await turn(on_step)
+            conversation, result = await turn(on_progress)
         except Exception as error:
             logger.warning("Streamed chat turn failed: %s", error)
             events.put_nowait(run_failed(error))
@@ -205,8 +205,8 @@ async def start_run(
         search_quota(caller, store, settings),
     )
 
-    def turn(on_step: OnStep):
-        return counted(start_conversation(chat, caller.id, text, turn_context, on_step), caller, store)
+    def turn(on_progress: OnProgress):
+        return counted(start_conversation(chat, caller.id, text, turn_context, on_progress), caller, store)
 
     return stream_turn(run, turn, model)
 
@@ -240,8 +240,10 @@ async def send_run(
         search_quota(caller, store, settings),
     )
 
-    def turn(on_step: OnStep):
-        return counted(continue_conversation(chat, conversation, text, turn_context, on_step), caller, store)
+    def turn(on_progress: OnProgress):
+        return counted(
+            continue_conversation(chat, conversation, text, turn_context, on_progress), caller, store
+        )
 
     return stream_turn(run, turn, model)
 

@@ -70,7 +70,11 @@ class ModelAnswer(BaseModel):
 
 class ModelChatAnswer(BaseModel):
     """One turn of the chat as the language model returns it: only what changes, never the whole list,
-    so words the user did not ask about cannot change by accident."""
+    so words the user did not ask about cannot change by accident.
+
+    The model writes the fields in this order, and a streamed answer arrives in it: the message first,
+    then what leaves the list (remove, known), so each word of add can be checked as soon as it is
+    written."""
 
     message: str = Field(
         description="One or two short sentences to the user, in the interface language: what changed, "
@@ -79,10 +83,10 @@ class ModelChatAnswer(BaseModel):
     remove: list[str] = Field(
         description="Words of the current list to take out, exactly as written in the list."
     )
-    add: list[ModelWord] = Field(description="New words for the list.")
     known: list[str] = Field(
         description="Words the user said in this message that they already know, in the target language."
     )
+    add: list[ModelWord] = Field(description="New words for the list.")
     title: str | None = Field(
         default=None,
         description="A short title for the conversation (2 to 6 words) in the interface language, only when "

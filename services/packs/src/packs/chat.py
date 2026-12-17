@@ -19,12 +19,13 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
+from pydantic import ValidationError
 
 from .catalog import Catalog
 from .config import Settings
 from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
-from .models import TITLE_MAX, ModelChatAnswer, SuggestedWord
+from .models import TITLE_MAX, ModelChatAnswer, ModelWord, SuggestedWord
 from .research import AllowSearch, Researcher
 from .scripts import written_in
 from .suggest import match_catalog
@@ -82,8 +83,19 @@ class StepProgress:
     finished: bool
 
 
-# Called with each StepProgress while a turn runs; a streamed turn passes one, a plain turn does not.
-type OnStep = Callable[[StepProgress], None]
+@dataclass(frozen=True)
+class WordFound:
+    """A word of the answer the model is still writing, checked like the list's words (catalog,
+    alphabet, nothing twice). Only a preview: the turn's list is worked out again from the whole
+    answer, and that one is the list."""
+
+    word: SuggestedWord
+
+
+# What a turn reports while it runs, on the graph's custom stream.
+type TurnProgress = StepProgress | WordFound
+# Called with each report; a streamed turn passes one, a plain turn does not.
+type OnProgress = Callable[[TurnProgress], None]
 
 
 @contextmanager
@@ -238,11 +250,62 @@ def _word_written_right(word: SuggestedWord, context: ChatContext) -> bool:
     )
 
 
-async def _ask_model(context: ChatContext, prompt: str) -> ModelChatAnswer:
+class _Preview:
+    """Reads the answer while the model writes it and reports each new word as soon as it is finished:
+    a word is finished when the next one starts, so the last one is left to the whole answer.
+
+    remove and known come before add in the answer (ModelChatAnswer), so by the first finished word
+    it is known which words of the list stay, and which words may not come back.
+    """
+
+    def __init__(self, state: ChatState, context: ChatContext, report: Callable[[WordFound], None]):
+        self.state = state
+        self.context = context
+        self.report = report
+        self.start_over()
+
+    def start_over(self) -> None:
+        """A new attempt writes a new answer: read it from its first word."""
+        self.read = 0  # words of add already read
+        self.taken: set[str] | None = None  # set at the first finished word
+        self.room = 0  # how many words may still join the list
+
+    def __call__(self, partial: dict) -> None:
+        words = partial.get("add")
+        if not isinstance(words, list):
+            return
+        for raw in words[self.read : len(words) - 1]:
+            self.read += 1
+            self._consider(raw, partial)
+
+    def _consider(self, raw: object, partial: dict) -> None:
+        if self.taken is None:
+            leaving = {
+                _key(w) for w in [*partial.get("remove", []), *partial.get("known", [])] if isinstance(w, str)
+            }
+            kept = [w for w in self.state["words"] if _key(w.word) not in leaving]
+            self.taken = {_key(w.word) for w in kept} | leaving
+            self.room = MAX_WORDS - len(kept)
+        try:
+            candidate = ModelWord.model_validate(raw)
+        except ValidationError:
+            return  # a word the model got wrong; the whole answer will say so
+        context = self.context
+        [word] = match_catalog([candidate], context.catalog, context.target, context.helper)
+        if _key(word.word) in self.taken or self.room <= 0 or not _word_written_right(word, context):
+            return
+        self.taken.add(_key(word.word))
+        self.room -= 1
+        self.report(WordFound(word))
+
+
+async def _ask_model(context: ChatContext, prompt: str, preview: _Preview) -> ModelChatAnswer:
     """The model's answer; asked once more when the reply slipped into another alphabet."""
     for attempt in (1, 2):
+        if attempt > 1:
+            preview.start_over()
         try:
-            answer = await context.model.answer(prompt)
+            answer = await context.model.answer(prompt, on_partial=preview)
         except Exception as error:
             raise ModelUnavailable(context.model.model_name, error) from error
         if _reply_written_right(answer, context):
@@ -265,7 +328,8 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
                 context.allow_search,
             )
     with _step(runtime, "choose"):
-        answer = await _ask_model(context, build_chat_prompt(state, context, notes))
+        preview = _Preview(state, context, runtime.stream_writer)
+        answer = await _ask_model(context, build_chat_prompt(state, context, notes), preview)
 
     known = list(state["known"])
     for word in answer.known:
@@ -334,12 +398,12 @@ async def run_turn(
     conversation_id: str,
     text: str,
     context: ChatContext,
-    on_step: OnStep | None = None,
+    on_progress: OnProgress | None = None,
 ) -> TurnResult:
     """One turn: only the new message goes in; the checkpointer loads the rest of the conversation.
 
-    Streamed with two modes: "custom" carries the steps the node writes, "values" the whole state
-    after each step, so the last one is the state the turn ends with.
+    Streamed with two modes: "custom" carries what the node reports (steps, words found), "values"
+    the whole state after each step, so the last one is the state the turn ends with.
     """
     initial = {"words": [], "known": []}
     snapshot = await graph.aget_state(_config(conversation_id))
@@ -349,8 +413,8 @@ async def run_turn(
     async for mode, chunk in graph.astream(
         update, _config(conversation_id), context=context, stream_mode=["custom", "values"]
     ):
-        if mode == "custom" and on_step:
-            on_step(chunk)
+        if mode == "custom" and on_progress:
+            on_progress(chunk)
         elif mode == "values":
             state = chunk
     reply = state["messages"][-1]

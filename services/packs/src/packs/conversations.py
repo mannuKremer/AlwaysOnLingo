@@ -22,7 +22,7 @@ from langgraph.graph.state import CompiledStateGraph
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
-from .chat import ChatContext, OnStep, TurnResult, build_chat_graph, load_conversation, run_turn
+from .chat import ChatContext, OnProgress, TurnResult, build_chat_graph, load_conversation, run_turn
 from .errors import ConversationNotFound
 from .list_store import InMemoryListStore, ListStore, PostgresListStore
 from .models import (
@@ -235,13 +235,13 @@ async def _after_turn(storage: ChatStorage, conversation: Conversation, result: 
 
 
 async def start_conversation(
-    storage: ChatStorage, owner: str, text: str, context: ChatContext, on_step: OnStep | None = None
+    storage: ChatStorage, owner: str, text: str, context: ChatContext, on_progress: OnProgress | None = None
 ) -> tuple[Conversation, TurnResult]:
     """A new conversation with its first turn. When the turn fails, nothing of it is left behind."""
     conversation = await storage.conversations.create(owner, context.target, context.helper)
     try:
         result = await run_turn(
-            storage.graph, conversation.id, text, replace(context, needs_title=True), on_step
+            storage.graph, conversation.id, text, replace(context, needs_title=True), on_progress
         )
     except Exception:
         await _forget(storage, conversation.id)
@@ -254,11 +254,11 @@ async def continue_conversation(
     conversation: Conversation,
     text: str,
     context: ChatContext,
-    on_step: OnStep | None = None,
+    on_progress: OnProgress | None = None,
 ) -> tuple[Conversation, TurnResult]:
     """One more turn. The model is asked for a title only while the conversation has none."""
     context = replace(context, needs_title=conversation.title is None)
-    result = await run_turn(storage.graph, conversation.id, text, context, on_step)
+    result = await run_turn(storage.graph, conversation.id, text, context, on_progress)
     return await _after_turn(storage, conversation, result), result
 
 

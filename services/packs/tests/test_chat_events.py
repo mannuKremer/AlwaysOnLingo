@@ -2,8 +2,8 @@ import pytest
 from ag_ui.core import EventType, RunAgentInput, UserMessage
 from ag_ui.encoder import EventEncoder
 
-from packs.chat import StepProgress
-from packs.chat_events import run_failed, run_started, run_text, step_event, turn_events
+from packs.chat import StepProgress, WordFound
+from packs.chat_events import progress_event, run_failed, run_started, run_text, turn_events
 from packs.errors import ModelUnavailable
 from packs.models import ChatRunState, StartChatRunInput, SuggestedWord
 
@@ -109,8 +109,16 @@ def test_a_failure_says_busy_or_failed_without_its_details():
 
 
 def test_a_step_is_started_then_finished_by_its_name():
-    started = step_event(StepProgress("research", finished=False))
-    finished = step_event(StepProgress("research", finished=True))
+    started = progress_event(StepProgress("research", finished=False))
+    finished = progress_event(StepProgress("research", finished=True))
 
     assert (started.type, started.step_name) == (EventType.STEP_STARTED, "research")
     assert (finished.type, finished.step_name) == (EventType.STEP_FINISHED, "research")
+
+
+def test_a_word_found_is_a_custom_event_with_the_word():
+    event = progress_event(WordFound(ORDER))
+
+    assert (event.type, event.name) == (EventType.CUSTOM, "word_found")
+    assert event.value["word"] == "order"
+    assert event.value["verified"] is True
