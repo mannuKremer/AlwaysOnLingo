@@ -8,7 +8,15 @@ from fastapi import APIRouter, Depends, Response
 from ..access import Caller, get_caller
 from ..conversations import ChatStorage, owned_conversation
 from ..deps import get_chat
-from ..lists import delete_list, list_lists, owned_list, read_list, save_list, update_list
+from ..lists import (
+    delete_list,
+    list_lists,
+    lock_screen_list,
+    owned_list,
+    read_list,
+    save_list,
+    update_list,
+)
 from ..models import ListResponse, ListSummary, SaveListRequest, UpdateListRequest
 from .chat import signed_in
 
@@ -42,6 +50,20 @@ async def save(
     if not created:
         response.status_code = 200
     return saved
+
+
+# Declared before /{list_id}, which would otherwise take "lock-screen" for an id.
+@router.get(
+    "/lock-screen",
+    response_model=ListResponse,
+    responses={204: {"description": "No list is on the Lock Screen."}},
+)
+async def on_lock_screen(caller: CallerDep, chat: ChatDep) -> ListResponse | Response:
+    """The list on the Lock Screen with every word, in one request: what the iPhone shows.
+    204 when the caller has none on it, so the phone goes back to the catalog."""
+    signed_in(caller)
+    chosen = await lock_screen_list(chat, caller.id)
+    return chosen if chosen else Response(status_code=204)
 
 
 @router.get("/{list_id}", response_model=ListResponse)

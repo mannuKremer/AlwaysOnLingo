@@ -1,0 +1,46 @@
+# Naming
+
+One name per thing, used the same way in the UI, the code and the docs. Add a row when a feature brings a new thing.
+
+
+One name per thing, used the same way in the UI, the code and this document.
+
+| Name | What it is | In code |
+|---|---|---|
+| Concept | One meaning in the content, with a form in each of its languages | `Concept`, `Form` |
+| Target language | The language being learned ("Learn" in the app) | `Track.target` |
+| Helper language | The language already understood ("Translate to" in the app). Each row shows the other row's language greyed out | `Track.helper` |
+| Track | Target plus helper language | `Track` |
+| Word card | One concept shown in one track: word, translation, transliteration | `WordCard` (data), `WordCardView` (design) |
+| Rotation | Which concept is shown when; a pure function of the clock and an interval. Same settings and same moment means same word | `WordRotation` (default `.standard`, 20 minutes; choices in `intervalChoices`), `ContentStore.rotationCards` |
+| Word Widget | The WidgetKit widget, on the Lock Screen (small, one color) and the Home Screen (designed card) | `WordWidget` |
+| Lock Screen Card | The full width designed card at the bottom of the Lock Screen and in the Dynamic Island. Technically a Live Activity | `LockScreenCardActivity`, `LockScreenCardAttributes`, `LockScreenCardController` |
+| Settings | Track, level, only favorites and interval, picked in the app and shared with the widget through the App Group | `SharedSettings` |
+| Account | The same Supabase account on the site and the phone. On the phone it is optional, in Settings: Google in the production app, a password for the local test user in Lingo Dev; the session is kept in the Keychain and refreshes itself | `Account` (app, `supabase-swift` Auth); build settings `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SIGN_IN_METHOD`; Info.plist `LingoSupabaseURL`, `LingoSupabaseKey`, `LingoSignInMethod` |
+| Lock Screen list | The list the user put on the Lock Screen in My lists, on the phone: downloaded when the app opens, in background refresh and with Check my list, kept in the App Group. While there is one, the Word Widget, the Lock Screen Card and the Words tab rotate through its words in its own languages (the list wins over Learn and Translate to); without one, the catalog as before | `GET /lists/lock-screen` (service); `LockScreenList`, `LockScreenListCache`, `ContentStore.lockScreenCards` (LingoCore); `LockScreenListSync` (app) |
+| Level | Word difficulty: Basic, Intermediate, Advanced, or All. Stored on each concept (1 to 3); the chosen level is remembered per target language | `LevelFilter`, `Concept.level` |
+| Category | The topic of a concept (food, verbs, animals, work, money, technology, psychometric, ...). One per concept for now; every category needs an icon in `CategoryIcon` | `Concept.category`, `CategoryIcon` |
+| Word detail | The full screen for one word: designed card, Listen button, its category in fixed pages of 10 with the open word highlighted, all languages on demand, a star | `WordDetailView`, `ContentStore.categoryPage`, `DeepLink` (`alwaysonlingo://word/<id>`) |
+| Search | The search field of the word list. Looks in the word, the translation and the transliteration, in every level of the track, ignoring case and accents | `WordSearch` |
+| Favorites | Words the user starred, per concept. With Only favorites on, the list, the Word Widget and the Lock Screen Card rotate through them in every level; with none in the track, the level is used | `Favorites` (app), `SharedSettings.favorites` |
+| Content sync | The app checks the CDN manifest when it opens and in background refresh, downloads a newer version, verifies it and stores it in the App Group. The widget only reads it. The bundled file is the fallback, and the newer of the two wins | `ContentSync`, `ContentCache`, `ContentUpdater`, `ContentManifest` |
+| App variants | Two apps side by side on one phone. Dev (Debug, run from Xcode): Lingo Dev, orange icon, its own bundle ids, App Group and link scheme. Production (Release, Archive, TestFlight, App Store): AlwaysOnLingo. Each has its own settings, favorites and widgets | build settings `APP_GROUP_ID`, `LINGO_URL_SCHEME`; Info.plist keys `LingoAppGroupID`, `LingoURLScheme`; `AppIconDev` |
+| Site footer | The shared footer with the sleepy badger, AlwaysOnLingo, “Your words, everywhere.”, Privacy and the copyright year | `SiteFooter` |
+| Privacy | The public page explaining what the site keeps and sends | `PrivacyPage`, `/privacy` |
+| Create | The tab where the user writes an intent or pastes a text and gets words for it from the packs service: green seal for a word from the catalog, orange sparkles for a word the model generated. Shown only when a service address is set: the Dev app calls the service on the Mac, the production app the service on Cloud Run with an API key | `CreateView`, `PacksClient`; build setting `PACKS_BASE_URL`, Info.plist keys `LingoPacksURL` and `LingoPacksKey` |
+| Conversation | The web chat: one list of words refined over turns with the bot, kept by the service and found again at `/conversations/:id`. Its languages are fixed by the first message; the level may change. Each reply says what it added and removed. Its title is written by the model in the first answer with something to name (in the interface language), or by the user with Rename | `chat.py` (LangGraph graph), `conversations.py`, `routes/chat.py`, table `chat.conversations` (service); `ChatSession`, `WordList` (web) |
+| Conversations (the history) | The user's past conversations, newest first: a column on the start side of a wide screen (folds away) and a drawer on a phone, opened from the chat page's own bar. New chat, a search by title, rows grouped Today, Yesterday, Previous 7 days, Older, each with Rename and Delete | `GET`, `PATCH`, `DELETE /conversations` (`routes/chat.py`); `HistoryStore`, `ConversationList` (web) |
+| Research | Before the chat answers, a small agent may search the web (Tavily, at most 3 searches a turn) for a work or topic the model does not know, and hands short notes to that turn's prompt only. Never saved; each search counts in the daily quota | `Researcher`, `research.py`; `WebSearch`, `TavilySearch`, `search.py` |
+| Badger | The honey badger, the product's character: the logo, the favicon and the face beside every reply, in four moods (neutral, happy, curious, sleepy). A tap makes it hop and smile, with a heart | `Badger`, `BadgerMood` (web); `web/public/favicon.svg` |
+| Look | How the web app looks for this user, designed by the model from a description: two palettes (light and dark) that redefine the color tokens, a background pattern, one emoji and the corners. Never the logo, the font or the layout. Not the light or dark theme, which is still `theme.ts` | `Look`, `POST /look`, `look.py` (service); `look.ts`, `LookStore`, `LookSession`, `LookDesigner`, `LookBackdrop` (web) |
+| Sections | The web app's places, as tabs in the top bar: Home (`/home`, where a signed in user lands; on a phone the logo is Home and the tab steps aside), Create (the chat, `/chat` and `/conversations/:id`; it comes back to the open conversation) and My lists (`/lists`); later Practice. The top bar holds only what belongs to the whole site (logo, sections, Site settings, account); each section keeps its own controls in its page | `Section`, `sectionOf` (`app.ts`) |
+| Home | The page a signed in user lands on (the logo leads there): what is on the Lock Screen now, the latest conversations, the week, Practice to come. A mockup: the Lock Screen and the week are samples, the conversations are real. The landing page stays for visitors who are not signed in | `HomePage` (`home/`) |
+| List | A conversation's list of words saved as its own thing with Save: a copy, one per conversation, Save again replaces its words, and it outlives the conversation. One list per user is on the Lock Screen. Called a pack in older notes | `SavedList`, `ListStore`, `lists.py`, `routes/lists.py`, schema `lists` (service); `ChatSession.save`, `SaveState` (web) |
+| My lists | The page of the lists the user saved, with the one meant for the Lock Screen marked; each can go on the Lock Screen, open its conversation or be deleted | `ListsPage` (`lists/`) |
+| Site settings | The web app's panel for how the site looks and speaks: the look, the theme and the interface language, behind the gear in the top bar. Not the learning settings (Learn, Translate to, Level), which sit above the chat input | `SiteSettings`, `ThemeToggle`, `LocalePicker` (web) |
+| Content pipeline | The Node and TypeScript tools that write content to Supabase and publish it to the CDN | `content-pipeline/` |
+
+Rules:
+- All settings live in the app and are stored in the App Group (`group.com.mannukremer.AlwaysOnLingo`, and `.dev` for the Dev app). The Word Widget and the Lock Screen Card only read them.
+- Every surface asks `ContentStore` for the card at a moment. With the same settings, the same moment always means the same word.
+- Without a push server the Lock Screen Card can only change when the app runs (foreground or background refresh), so it may lag behind the widget. A platform limit, not a bug. Push from the server fixes it (see Roadmap).

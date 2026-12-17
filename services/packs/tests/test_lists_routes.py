@@ -122,6 +122,33 @@ def test_one_pack_at_a_time_is_on_the_lock_screen(chat):
     assert on_lock_screen() == set()
 
 
+def test_the_phone_gets_the_list_on_the_lock_screen_with_every_word(chat):
+    client, as_, *_ = chat
+    assert client.get("/lists/lock-screen").status_code == 204  # none yet: the phone keeps the catalog
+    cafe = save(client, conversation_with(client, as_, OFFICE, BOSS, title="Office")).json()["id"]
+    save(client, conversation_with(client, as_, SALARY))
+    assert client.get("/lists/lock-screen").status_code == 204  # saved is not on the Lock Screen
+
+    client.patch(f"/lists/{cafe}", json={"on_lock_screen": True})
+    shown = client.get("/lists/lock-screen")
+    assert shown.status_code == 200
+    assert (shown.json()["id"], shown.json()["title"]) == (cafe, "Office")
+    assert [w["word"] for w in shown.json()["words"]] == ["офис", "начальник"]
+
+    client.patch(f"/lists/{cafe}", json={"on_lock_screen": False})
+    assert client.get("/lists/lock-screen").status_code == 204
+
+
+def test_only_my_own_list_reaches_my_lock_screen(chat):
+    client, as_, *_ = chat
+    mine = save(client, conversation_with(client, as_, OFFICE)).json()["id"]
+    client.patch(f"/lists/{mine}", json={"on_lock_screen": True})
+    as_(DANA)
+    assert client.get("/lists/lock-screen").status_code == 204
+    as_(Caller("app:ios", 100))  # the shared key is every phone at once: no list is anyone's
+    assert client.get("/lists/lock-screen").status_code == 403
+
+
 def test_rename_trims_and_refuses_an_empty_title(chat):
     client, as_, *_ = chat
     list_id = save(client, conversation_with(client, as_, OFFICE)).json()["id"]

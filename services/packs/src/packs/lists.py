@@ -86,3 +86,9 @@ async def update_list(
 async def delete_list(storage: ChatStorage, saved: SavedList) -> None:
     """Deletes the list and its words. Its conversation, if it still exists, stays."""
     await storage.lists.delete(saved.id)
+
+
+async def lock_screen_list(storage: ChatStorage, owner: str) -> ListResponse | None:
+    """The list the caller put on the Lock Screen, with every word; None when there is none."""
+    chosen = next((saved for saved in await storage.lists.list(owner) if saved.on_lock_screen), None)
+    return await _response(storage, chosen) if chosen else None
