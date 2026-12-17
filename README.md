@@ -79,7 +79,8 @@ Release flow. Changing and releasing are separate. Every pull request is built b
 | `supabase/` | Database config, migrations and database tests (pgTAP) |
 | `infra/` | One time cloud setup as scripts |
 | `.github/workflows/` | CI, content publishing, deploys, migrations, release tags |
-| `CLAUDE.md` | The product bible: naming, decisions, how we work, roadmap |
+| `AGENTS.md` | The map for AI agents (Claude Code, Codex): concepts, rules, commands; `CLAUDE.md` imports it |
+| `docs/` | Product, naming, architecture, roadmap and the decisions behind each feature |
 
 ## Stack
 
@@ -103,7 +104,7 @@ The app ships with a bundled copy of the content, so it works offline and withou
 
 ## Built with Claude
 
-Most of this project was built together with Claude (Anthropic), from the Mac and from the phone: Claude proposes and writes the changes on `claude/` branches, I review and merge, and CI and Xcode Cloud check every step. `CLAUDE.md` is the shared memory that keeps decisions consistent across conversations.
+Most of this project was built together with Claude (Anthropic), from the Mac and from the phone: Claude proposes and writes the changes on `claude/` branches, I review and merge, and CI and Xcode Cloud check every step. `AGENTS.md` and `docs/` are the shared memory that keeps decisions consistent across conversations.
 
 ## Where it is going
 
