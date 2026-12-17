@@ -31,8 +31,20 @@ test.beforeEach(async ({ page }) => {
             target: 'it',
             helper: 'en',
             messages: [
-              { role: 'user', text: 'Ordering at a bar in Rome', added: [], removed: [] },
-              { role: 'assistant', text: 'Words for the bar', added: ['caffè'], removed: [] },
+              {
+                role: 'user',
+                text: 'Ordering at a bar in Rome',
+                added: [],
+                removed: [],
+                comparisons: [],
+              },
+              {
+                role: 'assistant',
+                text: 'Words for the bar',
+                added: ['caffè'],
+                removed: [],
+                comparisons: [],
+              },
             ],
             words: [
               {
