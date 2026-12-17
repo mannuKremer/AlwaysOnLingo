@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 
 /**
  * What the site keeps and sends, open to everyone (Google asks for it before an app leaves testing).
- * In English only for now: one text to keep correct, until the product settles.
+ * Translated like the rest of the interface.
  */
 @Component({
   selector: 'app-privacy-page',
