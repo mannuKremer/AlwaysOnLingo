@@ -33,4 +33,5 @@ jobs:
         run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
       - name: Apply
         if: inputs.apply
-        run: supabase db push --db-url "$SUPABASE_DB_URL"
+        # No terminal to answer the CLI's prompt here: starting the run with Apply checked is the confirmation.
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
