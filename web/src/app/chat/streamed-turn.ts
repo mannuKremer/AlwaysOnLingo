@@ -1,4 +1,6 @@
-import { BaseEvent, Event, EventType } from '@ag-ui/client';
+// From core, not client: the event types are a small module, and the client (with its protobuf and
+// schemas) loads only when a run starts (ChatRuns).
+import { BaseEvent, Event, EventType } from '@ag-ui/core';
 import { ChatRunState, SuggestedWord } from '../api/types';
 import { ReplyProblem } from './chat-session';
 
