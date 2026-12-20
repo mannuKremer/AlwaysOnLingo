@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     system_daily_limit: int = 500
     # Tavily web search, for the chat's research step (search.py). Empty: the chat answers without searching.
     tavily_api_key: str = ""
+    # Time limits, in seconds. A model or a search that hangs must not hold a turn, the quota and the
+    # user's screen. The turn's budget is below the web app's 60 seconds without an event
+    # (web/src/app/config.ts), so the service always says how a turn ended before the page gives up.
+    llm_timeout_seconds: float = 30  # one model answer, streamed or not, retries included
+    search_timeout_seconds: float = 10  # one web search
+    research_timeout_seconds: float = 20  # the whole research step; after it the chat answers without notes
+    turn_timeout_seconds: float = 55  # a whole chat turn; after it the turn fails with RUN_ERROR "timeout"
     # LangSmith tracing; empty key means tracing is off. A tracing only (write only) key is enough.
     langsmith_api_key: str = ""
     langsmith_project: str = "alwaysonlingo"

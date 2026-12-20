@@ -44,7 +44,7 @@ describe('ChatRuns', () => {
     );
 
     const events = await all(
-      runs.start('a new job', { target: 'ru', helper: 'he', level: 2, locale: 'he' }),
+      runs.start('a new job', { target: 'ru', helper: 'he', level: 2, locale: 'he' }, 'r1'),
     );
 
     const [url, init] = fetch.mock.calls[0];
@@ -53,10 +53,23 @@ describe('ChatRuns', () => {
     const input = JSON.parse(init?.body as string);
     expect(input.messages.at(-1)).toMatchObject({ role: 'user', content: 'a new job' });
     expect(input.forwardedProps).toEqual({ target: 'ru', helper: 'he', level: 2, locale: 'he' });
+    expect(input.runId).toBe('r1');
     expect(events.map((event: BaseEvent) => event.type)).toEqual([
       EventType.RUN_STARTED,
       EventType.RUN_FINISHED,
     ]);
+  });
+
+  it('stops a run in the service with the token', async () => {
+    const { runs, fetch } = setup('token-1', new Response(null, { status: 204 }));
+
+    runs.stop('r1');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('/api/conversations/runs/r1');
+    expect(init?.method).toBe('DELETE');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer token-1');
   });
 
   it('continues a conversation at its own path, as its own thread', async () => {
@@ -68,7 +81,7 @@ describe('ChatRuns', () => {
       ),
     );
 
-    await all(runs.send('c1', 'more about money', { locale: 'he' }));
+    await all(runs.send('c1', 'more about money', { locale: 'he' }, 'r1'));
 
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe('/api/conversations/c1/runs');
@@ -84,9 +97,9 @@ describe('ChatRuns', () => {
       }),
     );
 
-    const error = await all(runs.start('hi', { target: 'ru', helper: 'he', locale: 'he' })).catch(
-      (e) => e,
-    );
+    const error = await all(
+      runs.start('hi', { target: 'ru', helper: 'he', locale: 'he' }, 'r1'),
+    ).catch((e) => e);
 
     expect(error).toBeInstanceOf(HttpErrorResponse);
     expect(error.status).toBe(429);
@@ -96,7 +109,7 @@ describe('ChatRuns', () => {
   it('signs out and goes to the sign in page on 401, like the interceptor', async () => {
     const { runs, auth, router } = setup('expired', new Response(null, { status: 401 }));
 
-    await all(runs.start('hi', { target: 'ru', helper: 'he', locale: 'he' })).catch(
+    await all(runs.start('hi', { target: 'ru', helper: 'he', locale: 'he' }, 'r1')).catch(
       () => undefined,
     );
     await Promise.resolve();

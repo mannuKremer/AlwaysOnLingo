@@ -243,7 +243,7 @@ async def start_conversation(
         result = await run_turn(
             storage.graph, conversation.id, text, replace(context, needs_title=True), on_progress
         )
-    except Exception:
+    except BaseException:  # also CancelledError: a stopped first turn leaves no conversation
         await _forget(storage, conversation.id)
         raise
     return await _after_turn(storage, conversation, result), result

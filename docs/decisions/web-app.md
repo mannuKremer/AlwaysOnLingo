@@ -103,3 +103,14 @@ Issue 45. While a turn ran, the list panel showed nothing of what was coming, an
 - The words that left the list in the previous reply are hidden while a new turn runs: they belong to the old reply.
 - The Look designer's pending reply is a small card with three color swatches beside "Designing…".
 - Motion: the placeholders and swatches pulse only under `prefers-reduced-motion: no-preference` (`motion-safe:animate-pulse`). The placeholders are hidden from screen readers; the list carries `aria-busy` instead.
+
+## Time limits for a turn (2026-12-20)
+
+Issue #49. The model clients had no timeout, the site gave up after 60 seconds without an event while research sent none, and the service went on and saved a turn the site had already called failed, so a retry put the message in the conversation twice.
+
+- Every model call has a limit (`LLM_TIMEOUT_SECONDS`, 30): in the HTTP client (`ChatOpenAI(timeout=..., max_retries=1)`, Gemini's `HttpOptions`), and around the whole answer with `asyncio.timeout`, because the client's limit counts each wait of a stream on its own. A web search has 10 seconds, the whole research step 20; research past its budget is dropped and the chat answers without notes.
+- A turn has a budget (`TURN_TIMEOUT_SECONDS`, 55), under the site's 60 seconds. Past it the turn stops and ends with RUN_ERROR `timeout`; the state is saved only when the node returns, so nothing of it is kept and the request goes back to the quota.
+- A quiet stream sends a CUSTOM `heartbeat` every 15 seconds, so the site does not give up during a long step. The site draws nothing for it.
+- One turn at a time per conversation: a message sent while the previous one is still answered (after Stop, say) gets 409, which the site shows as busy. Kept in the process, so it does not cover two Cloud Run instances.
+- Mannu decided that Stop stops the turn in the service too, not only on the page: the site sends `DELETE /conversations/runs/:run_id` with the run's id, the service cancels the turn's task, nothing is saved and the request goes back to the quota. Only the run's owner can stop it, and a run that already ended answers 204 too. A closed tab, a sign out or a new conversation is not a Stop: that turn goes on and is there after a reload. Like the 409, the running turns are known in one process only.
+- The numbers are first guesses, to tune from LangSmith latencies.

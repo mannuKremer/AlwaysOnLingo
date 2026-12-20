@@ -64,6 +64,8 @@ export class ChatSession {
   private readonly router = inject(Router);
   private readonly history = inject(HistoryStore);
   private request?: Subscription;
+  /** The run in flight, so Stop can stop it in the service too. */
+  private runId?: string;
   /** The list and languages before the turn in flight, to put back if it fails or is stopped. */
   private beforeTurn?: { words: SuggestedWord[]; track: Track | null };
   /** The found words last shown: the reducer keeps the same array until a new word comes. */
@@ -175,9 +177,11 @@ export class ChatSession {
     // that fails puts them back.
     if (!this.track()) this.track.set({ target, helper });
     const settings = { level, locale: currentLocale() };
+    const runId = crypto.randomUUID();
+    this.runId = runId;
     const events = id
-      ? this.runs.send(id, clean, settings)
-      : this.runs.start(clean, { ...settings, target, helper });
+      ? this.runs.send(id, clean, settings, runId)
+      : this.runs.start(clean, { ...settings, target, helper }, runId);
 
     this.request = events
       .pipe(
@@ -300,8 +304,18 @@ export class ChatSession {
       });
   }
 
-  /** Cancels the request in flight; the browser drops the HTTP call (the service may still finish). */
+  /** Stop: the turn in flight ends on the page and in the service, which saves nothing of it. */
   stop(): void {
+    if (this.busy() && this.runId) this.runs.stop(this.runId);
+    this.drop();
+  }
+
+  /**
+   * Leaves the request in flight: the browser drops the HTTP call, and the service still finishes the
+   * turn and saves it, as when the tab closes. For a new conversation, a sign out or a switch of account.
+   */
+  private drop(): void {
+    this.runId = undefined;
     this.request?.unsubscribe();
     if (this.busy()) this.putBack();
     this.messages.update((messages) =>
@@ -314,7 +328,7 @@ export class ChatSession {
   }
 
   reset(): void {
-    this.stop();
+    this.drop();
     this.messages.set([]);
     this.conversationId.set(null);
     this.title.set(null);
@@ -384,6 +398,8 @@ export function describeProblem(error: unknown): Pick<AssistantMessage, 'problem
     case 502:
     case 504:
       return { problem: 'unreachable' };
+    // 409: the conversation's previous message is still being answered (after a Stop, say).
+    case 409:
     case 503:
       return { problem: 'busy' };
     case 422:

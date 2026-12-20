@@ -1,5 +1,8 @@
 """The chat graph, without network or database: a scripted fake model and LangGraph's InMemorySaver."""
 
+import asyncio
+from dataclasses import replace
+
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from test_suggest import CATALOG
@@ -32,6 +35,18 @@ class FakeChatModel:
             for written in range(len(whole["add"]) + 1):
                 on_partial({**whole, "add": whole["add"][:written]})
         return next_answer
+
+
+class SlowChatModel(FakeChatModel):
+    """A model that takes this many seconds before each answer, like a provider that hangs."""
+
+    def __init__(self, *answers: ModelChatAnswer | Exception, delay: float):
+        super().__init__(*answers)
+        self.delay = delay
+
+    async def answer(self, prompt: str, on_partial=None) -> ModelChatAnswer:
+        await asyncio.sleep(self.delay)
+        return await super().answer(prompt, on_partial)
 
 
 class FakeResearcher:
@@ -183,6 +198,20 @@ async def test_a_failed_turn_leaves_no_trace():
     assert [m.content for m in state["messages"]] == ["a new job", "ok", "more words", "ok"]
     # The retry saw the conversation once, not with the failed message twice.
     assert model.prompts[2].count("more words") == 1
+
+
+async def test_a_turn_past_its_budget_stops_and_leaves_no_trace():
+    graph, context, model = setup(answer(add=[OFFICE]), answer(add=[SALARY]))
+    await run_turn(graph, "c1", "a new job", context)
+    slow = replace(context, model=SlowChatModel(answer(add=[MEETING]), delay=5), time_limit=0.05)
+    with pytest.raises(TimeoutError):
+        await run_turn(graph, "c1", "more words", slow)
+    await run_turn(graph, "c1", "more words", context)
+
+    state = await load_conversation(graph, "c1")
+    assert [m.content for m in state["messages"]] == ["a new job", "ok", "more words", "ok"]
+    assert [w.word for w in state["words"]] == ["офис", "зарплата"]
+    assert model.prompts[1].count("more words") == 1
 
 
 async def test_conversations_do_not_mix():

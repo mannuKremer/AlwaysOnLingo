@@ -102,9 +102,11 @@ def test_the_snapshot_is_json_on_the_wire():
 def test_a_failure_says_busy_or_failed_without_its_details():
     busy = run_failed(ModelUnavailable("model-x", RuntimeError("secret provider detail")))
     failed = run_failed(RuntimeError("secret detail"))
+    late = run_failed(TimeoutError())
 
     assert busy.code == "busy"
     assert failed.code == "failed"
+    assert late.code == "timeout"
     assert "secret" not in busy.message + failed.message
 
 

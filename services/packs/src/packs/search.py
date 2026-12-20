@@ -33,8 +33,9 @@ class WebSearch(Protocol):
 class TavilySearch:
     """Tavily's search API with an API key. Any failure becomes SearchUnavailable."""
 
-    def __init__(self, api_key: str, client: httpx.AsyncClient | None = None):
-        self._client = client or httpx.AsyncClient(timeout=20)
+    def __init__(self, api_key: str, client: httpx.AsyncClient | None = None, timeout_seconds: float = 10):
+        # A search that takes longer fails like any other: the research goes on without it.
+        self._client = client or httpx.AsyncClient(timeout=timeout_seconds)
         self._headers = {"Authorization": f"Bearer {api_key}"}
 
     async def search(self, query: str) -> list[SearchResult]:
@@ -61,4 +62,4 @@ def make_web_search(settings: Settings) -> WebSearch | None:
     """The search the service uses, or None without a key: the chat then answers without research."""
     if not settings.tavily_api_key:
         return None
-    return TavilySearch(settings.tavily_api_key)
+    return TavilySearch(settings.tavily_api_key, timeout_seconds=settings.search_timeout_seconds)

@@ -103,6 +103,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/conversations/runs/{run_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Stop Run
+     * @description Stops the caller's turn that is still running: Stop on the page. Nothing of it is saved and its
+     *     request goes back to the quota. 204 also when there is no such turn (it may have just ended), so
+     *     a Stop never fails; someone else's run is left alone.
+     */
+    delete: operations['stop_run_conversations_runs__run_id__delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/conversations/{conversation_id}/runs': {
     parameters: {
       query?: never;
@@ -1493,6 +1515,38 @@ export interface operations {
           'text/event-stream': unknown;
           'application/json': components['schemas']['ChatRunState'];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  stop_run_conversations_runs__run_id__delete: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
