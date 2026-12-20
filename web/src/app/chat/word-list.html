@@ -74,6 +74,7 @@
      without it they hang below the page and make the whole page scroll. -->
 <ul
   class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pt-1 pb-4"
+  [attr.aria-busy]="pending() || null"
   data-testid="reply-words"
 >
   @for (row of rows(); track row.kind === 'group' ? 'group:' + row.name : row.word.word) {
@@ -196,7 +197,36 @@
       </li>
     }
   }
-  @if (removed().length) {
+  <!-- While a reply is on its way: rows shaped like a word row, below the words the list has. The
+       pulse runs only when the system allows motion; the rows are hidden from screen readers, which
+       hear aria-busy instead. -->
+  @for (index of skeletons(); track index) {
+    <li
+      aria-hidden="true"
+      data-testid="word-skeleton"
+      class="flex items-start gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2.5 motion-safe:animate-pulse"
+      [style.animation-delay.ms]="index * 150"
+    >
+      <span class="mt-2 size-2 shrink-0 rounded-full bg-line"></span>
+      <div class="min-w-0 flex-1 space-y-2 py-1">
+        <span
+          class="block h-4 rounded-md bg-line"
+          [style.width.%]="40 + ((index * 17) % 30)"
+        ></span>
+        <span
+          class="block h-3 rounded-md bg-line"
+          [style.width.%]="30 + ((index * 23) % 25)"
+        ></span>
+        <span class="block h-2.5 w-4/5 rounded-md bg-line/70"></span>
+      </div>
+      <span class="flex shrink-0 items-end gap-0.5 pt-1.5">
+        @for (step of steps; track step) {
+          <span class="w-1 rounded-full bg-line" [style.height.px]="3 + step * 3"></span>
+        }
+      </span>
+    </li>
+  }
+  @if (removed().length && !pending()) {
     <li class="px-3 pt-4 pb-2">
       <p class="text-xs font-medium text-muted" i18n="@@list.removed">Left the list just now</p>
       <p class="mt-1.5 flex flex-wrap gap-1.5">

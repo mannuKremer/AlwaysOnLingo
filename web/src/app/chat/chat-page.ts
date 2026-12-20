@@ -48,7 +48,10 @@ export class ChatPage {
   protected readonly canSend = computed(
     () => this.draft().trim().length >= MIN_MESSAGE_LENGTH && !this.session.busy(),
   );
-  protected readonly hasList = computed(() => this.session.words().length > 0);
+  /** The list shows once it has words, or while the first reply is on its way (its placeholders). */
+  protected readonly hasList = computed(
+    () => this.session.words().length > 0 || this.session.busy(),
+  );
   /** On a phone only one pane fits: the conversation or the list. */
   protected readonly tab = signal<'chat' | 'list'>('chat');
   /** Words the latest reply added, counted on the List tab while the conversation is shown. */
