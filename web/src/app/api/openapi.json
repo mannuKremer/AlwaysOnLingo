@@ -313,6 +313,74 @@
         }
       }
     },
+    "/conversations/runs/{run_id}": {
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Stop Run",
+        "description": "Stops the caller's turn that is still running: Stop on the page. Nothing of it is saved and its\nrequest goes back to the quota. 204 also when there is no such turn (it may have just ended), so\na Stop never fails; someone else's run is left alone.",
+        "operationId": "stop_run_conversations_runs__run_id__delete",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conversations/{conversation_id}/runs": {
       "post": {
         "tags": [

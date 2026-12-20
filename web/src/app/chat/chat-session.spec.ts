@@ -85,12 +85,11 @@ describe('ChatSession', () => {
 
     expect(chat.send('  a new job in Moscow  ')).toBe(true);
 
-    expect(start).toHaveBeenCalledWith('a new job in Moscow', {
-      target: 'ru',
-      helper: 'he',
-      level: 1,
-      locale: 'en',
-    });
+    expect(start).toHaveBeenCalledWith(
+      'a new job in Moscow',
+      { target: 'ru', helper: 'he', level: 1, locale: 'en' },
+      expect.any(String),
+    );
     expect(chat.conversationId()).toBe('c-1');
     expect(chat.title()).toBe('A new job');
     expect(chat.track()).toEqual({ target: 'ru', helper: 'he' });
@@ -112,10 +111,12 @@ describe('ChatSession', () => {
     chat.send('a new job');
     chat.send('I know офис');
 
-    expect(send).toHaveBeenCalledWith('c-1', 'I know офис', {
-      level: 1,
-      locale: 'en',
-    });
+    expect(send).toHaveBeenCalledWith(
+      'c-1',
+      'I know офис',
+      { level: 1, locale: 'en' },
+      expect.any(String),
+    );
     expect(chat.words()).toEqual([]);
     expect(lastReply(chat).removed).toEqual(['офис']);
   });
@@ -237,7 +238,7 @@ describe('ChatSession', () => {
 
   it('shows the words found while pending, and puts the list back when stopped', () => {
     const events = new Subject<BaseEvent>();
-    const chat = setup({}, { start: () => events });
+    const chat = setup({}, { start: () => events, stop: vi.fn() });
 
     chat.send('a new job');
     events.next({ type: EventType.CUSTOM, name: 'word_found', value: office } as BaseEvent);
@@ -350,16 +351,24 @@ describe('ChatSession', () => {
     expect(chat.messages()).toEqual([]);
   });
 
-  it('stops a pending request and drops the answer that comes later', () => {
+  it('stops a pending request in the service too, and drops the answer that comes later', () => {
     const answer = new Subject<BaseEvent>();
-    const session = setup({}, { start: () => answer });
+    const start = vi.fn(() => answer);
+    const stop = vi.fn();
+    const session = setup({}, { start, stop });
 
     session.send('a job interview');
     session.stop();
     answer.next({ type: EventType.RUN_FINISHED } as BaseEvent);
 
+    const runId = (start.mock.calls[0] as unknown[])[2];
+    expect(stop).toHaveBeenCalledExactlyOnceWith(runId);
     expect(lastReply(session).status).toBe('stopped');
     expect(session.busy()).toBe(false);
+
+    // Nothing in flight: Stop has nothing to stop in the service.
+    session.stop();
+    expect(stop).toHaveBeenCalledOnce();
   });
 
   it('saves the list, and a reply that changes the words asks to save again', () => {

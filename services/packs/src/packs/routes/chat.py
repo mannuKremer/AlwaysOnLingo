@@ -14,7 +14,15 @@ from fastapi.responses import StreamingResponse
 from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
 from ..chat import ChatContext, ChatModel, OnProgress, TurnResult
-from ..chat_events import heartbeat, progress_event, run_failed, run_started, run_text, turn_events
+from ..chat_events import (
+    heartbeat,
+    progress_event,
+    run_failed,
+    run_started,
+    run_stopped,
+    run_text,
+    turn_events,
+)
 from ..config import Settings, get_settings
 from ..conversations import (
     ChatStorage,
@@ -127,10 +135,10 @@ def message_text(run: RunAgentInput) -> str:
 
 
 async def counted[T](turn: Awaitable[T], caller: Caller, store: AccessStore | None) -> T:
-    """The turn, with its request given back to the quota when it fails."""
+    """The turn, with its request given back to the quota when it fails or is stopped."""
     try:
         return await turn
-    except Exception:
+    except BaseException:  # also CancelledError: the user pressed Stop
         await refund_quota(caller, store)
         raise
 
@@ -143,6 +151,8 @@ _running_turns: set[asyncio.Task] = set()
 # Kept in this process only. Cloud Run may run two instances (packs.yml, --max-instances=2), so a second
 # turn that lands on the other one is not caught; a row lock in the database would be, when needed.
 _busy_conversations: set[str] = set()
+# The turns that Stop can reach: run id (from the page, AG-UI's runId) to its owner and task.
+_stoppable_turns: dict[str, tuple[str, asyncio.Task]] = {}
 
 
 def one_turn_at_a_time(conversation_id: str) -> None:
@@ -154,6 +164,7 @@ def stream_turn(
     run: RunAgentInput,
     turn: Callable[[OnProgress], Awaitable[tuple[Conversation, TurnResult]]],
     model: ChatModel,
+    owner: str,
     conversation_id: str | None = None,
 ) -> StreamingResponse:
     """A turn as an AG-UI event stream. Everything that can be refused (sign in, the conversation,
@@ -167,6 +178,9 @@ def stream_turn(
 
     The turn has a budget (ChatContext.time_limit) and ends with RUN_ERROR "timeout" past it. While it
     is quiet the stream sends a heartbeat, so the page does not give up first.
+
+    Stop on the page stops the turn here too (stop_run): it ends like a failed turn, nothing saved and
+    the request given back. A closed tab is not a Stop, and its turn goes on.
     """
     encoder = EventEncoder()
     events: asyncio.Queue[BaseEvent] = asyncio.Queue()
@@ -177,6 +191,9 @@ def stream_turn(
     async def produce() -> None:
         try:
             conversation, result = await turn(on_progress)
+        except asyncio.CancelledError:
+            events.put_nowait(run_stopped())
+            return
         except Exception as error:
             logger.warning("Streamed chat turn failed: %s", error)
             events.put_nowait(run_failed(error))
@@ -188,6 +205,8 @@ def stream_turn(
     task = asyncio.create_task(produce())
     _running_turns.add(task)
     task.add_done_callback(_running_turns.discard)
+    _stoppable_turns[run.run_id] = (owner, task)
+    task.add_done_callback(lambda _: _stoppable_turns.pop(run.run_id, None))
     if conversation_id:
         _busy_conversations.add(conversation_id)
         task.add_done_callback(lambda _: _busy_conversations.discard(conversation_id))
@@ -244,7 +263,19 @@ async def start_run(
     def turn(on_progress: OnProgress):
         return counted(start_conversation(chat, caller.id, text, turn_context, on_progress), caller, store)
 
-    return stream_turn(run, turn, model)
+    return stream_turn(run, turn, model, caller.id)
+
+
+@router.delete("/runs/{run_id}", status_code=204)
+async def stop_run(run_id: str, caller: CallerDep) -> Response:
+    """Stops the caller's turn that is still running: Stop on the page. Nothing of it is saved and its
+    request goes back to the quota. 204 also when there is no such turn (it may have just ended), so
+    a Stop never fails; someone else's run is left alone."""
+    signed_in(caller)
+    stoppable = _stoppable_turns.get(run_id)
+    if stoppable and stoppable[0] == caller.id:
+        stoppable[1].cancel()
+    return Response(status_code=204)
 
 
 @router.post("/{conversation_id}/runs", responses=STREAMED, response_class=StreamingResponse)
@@ -283,7 +314,7 @@ async def send_run(
             continue_conversation(chat, conversation, text, turn_context, on_progress), caller, store
         )
 
-    return stream_turn(run, turn, model, conversation.id)
+    return stream_turn(run, turn, model, caller.id, conversation.id)
 
 
 @router.get("", response_model=list[ConversationSummary])

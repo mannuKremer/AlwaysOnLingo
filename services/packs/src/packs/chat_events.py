@@ -119,6 +119,11 @@ def turn_events(
     ]
 
 
+def run_stopped() -> RunErrorEvent:
+    """The end of a run the user stopped. The page has usually left the stream already."""
+    return RunErrorEvent(code="stopped", message="Stopped.")
+
+
 def run_failed(error: Exception) -> RunErrorEvent:
     """The end of a run that broke after it started. The code is the web app's problem name; the
     message never carries the error itself, which may hold provider details."""

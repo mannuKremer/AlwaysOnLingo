@@ -1,8 +1,10 @@
 """The chat's HTTP routes: who may call, the quota, 404 for someone else's conversation, and a reload.
 The caller, the quota store, the model and the storage are fakes; the storage keeps everything in memory."""
 
+import asyncio
 import json
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
@@ -448,3 +450,34 @@ def test_a_conversation_answers_one_message_at_a_time(chat):
 
     assert send(client, conversation_id).status_code == 200
     assert conversation_id not in chat_routes._busy_conversations
+
+
+@pytest.mark.anyio
+async def test_stop_stops_the_turn_and_gives_the_request_back(chat):
+    _, _, store, storage = chat
+    app.dependency_overrides[get_chat_model] = lambda: SlowChatModel(answer(add=[OFFICE]), delay=5)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        body = run_body("a new job", target="ru", helper="he")
+        turn = asyncio.create_task(client.post("/conversations/runs", json=body))
+        while "r1" not in chat_routes._stoppable_turns:
+            await asyncio.sleep(0.01)
+
+        # Someone else cannot stop it; the owner can.
+        app.dependency_overrides[get_caller] = lambda: DANA
+        assert (await client.delete("/conversations/runs/r1")).status_code == 204
+        assert not turn.done()
+        app.dependency_overrides[get_caller] = lambda: MANNU
+        assert (await client.delete("/conversations/runs/r1")).status_code == 204
+
+        sent = events(await asyncio.wait_for(turn, 2))
+
+    assert (sent[-1]["type"], sent[-1]["code"]) == ("RUN_ERROR", "stopped")
+    assert store.used == 0
+    assert storage.conversations._rows == {}
+    assert "r1" not in chat_routes._stoppable_turns
+
+
+def test_stopping_a_turn_that_ended_is_fine(chat):
+    client, *_ = chat
+    assert client.delete("/conversations/runs/no-such-run").status_code == 204

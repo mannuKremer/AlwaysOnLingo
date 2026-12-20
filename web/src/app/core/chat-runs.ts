@@ -25,16 +25,30 @@ export class ChatRuns {
   private readonly router = inject(Router);
 
   /** Starts a conversation; its id arrives in the run's state snapshot. The text goes as the run's
-   * user message, the settings in its forwardedProps. */
-  start(text: string, settings: StartChatSettings): Observable<BaseEvent> {
+   * user message, the settings in its forwardedProps. The run id is what stop() names. */
+  start(text: string, settings: StartChatSettings, runId: string): Observable<BaseEvent> {
     // A new conversation has no id yet: the thread is a placeholder the service only echoes back.
-    return this.run(`${config.apiBaseUrl}/conversations/runs`, 'new', text, settings);
+    return this.run(`${config.apiBaseUrl}/conversations/runs`, 'new', text, settings, runId);
   }
 
   /** One more turn in a conversation of this user. */
-  send(conversationId: string, text: string, settings: ChatSettings): Observable<BaseEvent> {
+  send(
+    conversationId: string,
+    text: string,
+    settings: ChatSettings,
+    runId: string,
+  ): Observable<BaseEvent> {
     const url = `${config.apiBaseUrl}/conversations/${encodeURIComponent(conversationId)}/runs`;
-    return this.run(url, conversationId, text, settings);
+    return this.run(url, conversationId, text, settings, runId);
+  }
+
+  /**
+   * Stops a run in the service too, not only on the page: nothing of it is saved and its request goes
+   * back to the quota. Fire and forget: a run that already ended, or a failed call, changes nothing.
+   */
+  stop(runId: string): void {
+    const url = `${config.apiBaseUrl}/conversations/runs/${encodeURIComponent(runId)}`;
+    this.fetch(url, { method: 'DELETE' }).catch(() => undefined);
   }
 
   private run(
@@ -42,12 +56,13 @@ export class ChatRuns {
     threadId: string,
     text: string,
     settings: ChatSettings,
+    runId: string,
   ): Observable<BaseEvent> {
     return from(import('@ag-ui/client')).pipe(
       switchMap(({ HttpAgent }) =>
         new HttpAgent({ url, fetch: (address, init) => this.fetch(address, init) }).run({
           threadId,
-          runId: crypto.randomUUID(),
+          runId,
           messages: [{ id: crypto.randomUUID(), role: 'user', content: text }],
           tools: [],
           context: [],
