@@ -94,6 +94,16 @@ The chat stopped waiting for a whole answer. A turn took about 10 seconds of sil
 - Tests: the e2e fakes stream AG-UI runs (`streamed()` in `e2e/fixtures.ts`). They had been broken since the first step without the old routes, because e2e was not run then.
 - Not checked yet: that Firebase Hosting's rewrite to Cloud Run streams rather than buffers. Locally it streams.
 
+## Placeholders while a turn is pending (2026-12-20)
+
+Issue 45. While a turn ran, the list panel showed nothing of what was coming, and the Look designer showed only the gray word "Designing…".
+
+- The list shows placeholder rows (`word-skeleton`) shaped like a word row while a reply is pending: five on the first turn, in an otherwise empty list, three below the current words on a later turn. The counts are a guess, not measured. Words that stream in during the turn appear above the placeholders, which go when the turn ends.
+- The list panel now opens when the first turn starts, not when the first word arrives. For that the session takes the conversation's languages when the turn is sent instead of with its first word; a turn that fails or is stopped puts them back, as before.
+- The words that left the list in the previous reply are hidden while a new turn runs: they belong to the old reply.
+- The Look designer's pending reply is a small card with three color swatches beside "Designing…".
+- Motion: the placeholders and swatches pulse only under `prefers-reduced-motion: no-preference` (`motion-safe:animate-pulse`). The placeholders are hidden from screen readers; the list carries `aria-busy` instead.
+
 ## Time limits for a turn (2026-12-20)
 
 Issue #49. The model clients had no timeout, the site gave up after 60 seconds without an event while research sent none, and the service went on and saved a turn the site had already called failed, so a retry put the message in the conversation twice.
