@@ -385,6 +385,7 @@
           [saving]="session.saving()"
           [saveFailed]="session.saveFailed()"
           [canSave]="!session.busy()"
+          [pending]="session.busy()"
           (save)="session.save()"
         />
       </section>

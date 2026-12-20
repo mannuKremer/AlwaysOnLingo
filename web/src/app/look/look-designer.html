@@ -14,7 +14,28 @@
     } @else {
       @switch (message.status) {
         @case ('pending') {
-          <p class="text-sm text-muted" i18n="@@look.pending">Designing…</p>
+          <!-- A palette taking shape: three swatches that pulse (only when the system allows motion)
+               beside the words. -->
+          <div
+            class="flex items-center gap-2.5 self-start rounded-2xl border border-line bg-surface px-3 py-2"
+            role="status"
+            data-testid="look-pending"
+          >
+            <span aria-hidden="true" class="flex gap-1">
+              @for (
+                swatch of ['bg-accent', 'bg-mint', 'bg-ember'];
+                track swatch;
+                let index = $index
+              ) {
+                <span
+                  class="size-4 rounded-md motion-safe:animate-pulse"
+                  [class]="swatch"
+                  [style.animation-delay.ms]="index * 200"
+                ></span>
+              }
+            </span>
+            <span class="text-sm text-muted" i18n="@@look.pending">Designing…</span>
+          </div>
         }
         @case ('done') {
           <p class="text-sm" dir="auto" data-testid="look-reply">{{ message.text }}</p>

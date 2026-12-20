@@ -171,6 +171,9 @@ export class ChatSession {
 
     const id = this.conversationId();
     this.beforeTurn = { words: this.words(), track: this.track() };
+    // A new conversation takes its languages now, so the list can show its placeholders; a turn
+    // that fails puts them back.
+    if (!this.track()) this.track.set({ target, helper });
     const settings = { level, locale: currentLocale() };
     const events = id
       ? this.runs.send(id, clean, settings)
@@ -187,7 +190,7 @@ export class ChatSession {
         next: (turn) => {
           if (turn.status === 'running') {
             this.updateReply(replyId, { step: turn.step ?? undefined });
-            this.showFound(turn.found, replyId, { target, helper });
+            this.showFound(turn.found, replyId);
           } else if (turn.status === 'error') {
             this.putBack();
             this.updateReply(replyId, { status: 'error', problem: turn.problem });
@@ -204,14 +207,12 @@ export class ChatSession {
   }
 
   /** Words found so far join the list at once, after the words it had; the end of the turn settles it. */
-  private showFound(found: SuggestedWord[], replyId: number, track: Track): void {
+  private showFound(found: SuggestedWord[], replyId: number): void {
     if (!found.length || found === this.shownFound) return;
     this.shownFound = found;
     const before = this.beforeTurn?.words ?? [];
     const known = new Set(before.map((word) => word.word));
     this.words.set([...before, ...found.filter((word) => !known.has(word.word))]);
-    // A new conversation has no languages yet; the list needs them to draw its words.
-    if (!this.track()) this.track.set(track);
     this.updateReply(replyId, { found: found.map((word) => word.word) });
   }
 

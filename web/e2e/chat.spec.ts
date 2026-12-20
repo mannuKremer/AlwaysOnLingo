@@ -169,3 +169,27 @@ test('goes to the sign in page when the service no longer accepts the session', 
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByTestId('sign-in-refused')).toBeVisible();
 });
+
+test('shows placeholder rows in the list while a reply is on its way', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await onStart(page, async (route) => {
+    await held;
+    await route.fulfill(streamed(firstTurn));
+  });
+  await page.route(`**/api/conversations/${conversationId}`, (route) =>
+    route.fulfill({ json: savedConversation }),
+  );
+
+  await page.goto('/chat');
+  await page.getByTestId('chat-input').fill('I need to see a doctor');
+  await page.getByTestId('chat-input').press('Enter');
+
+  const list = page.getByTestId('list-panel');
+  await expect(list.getByTestId('word-skeleton')).toHaveCount(5);
+  await expect(list.getByTestId('reply-words')).toHaveAttribute('aria-busy', 'true');
+
+  release();
+  await expect(list.getByTestId('word')).toHaveText(['врач', 'температура']);
+  await expect(list.getByTestId('word-skeleton')).toHaveCount(0);
+});

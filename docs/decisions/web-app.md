@@ -93,3 +93,13 @@ The chat stopped waiting for a whole answer. A turn took about 10 seconds of sil
 - A component the model chooses is an AG-UI tool call: the tool's name names the component (`show_comparison`), its arguments are the component's inputs. The service keeps a comparison only when its words are in the list, with the list's translations. The site draws the components it knows (`replyComponent`) and skips others, so a newer service does not break an older page. Comparisons are saved with the reply, so a reload shows them.
 - Tests: the e2e fakes stream AG-UI runs (`streamed()` in `e2e/fixtures.ts`). They had been broken since the first step without the old routes, because e2e was not run then.
 - Not checked yet: that Firebase Hosting's rewrite to Cloud Run streams rather than buffers. Locally it streams.
+
+## Placeholders while a turn is pending (2026-12-20)
+
+Issue 45. While a turn ran, the list panel showed nothing of what was coming, and the Look designer showed only the gray word "Designing…".
+
+- The list shows placeholder rows (`word-skeleton`) shaped like a word row while a reply is pending: five on the first turn, in an otherwise empty list, three below the current words on a later turn. The counts are a guess, not measured. Words that stream in during the turn appear above the placeholders, which go when the turn ends.
+- The list panel now opens when the first turn starts, not when the first word arrives. For that the session takes the conversation's languages when the turn is sent instead of with its first word; a turn that fails or is stopped puts them back, as before.
+- The words that left the list in the previous reply are hidden while a new turn runs: they belong to the old reply.
+- The Look designer's pending reply is a small card with three color swatches beside "Designing…".
+- Motion: the placeholders and swatches pulse only under `prefers-reduced-motion: no-preference` (`motion-safe:animate-pulse`). The placeholders are hidden from screen readers; the list carries `aria-busy` instead.
