@@ -31,5 +31,6 @@ and a row that matches an existing concept in every shared language is skipped. 
 npm run import-pairs -- data/imports/psychometric.csv --columns english=en,hebrew=he --category psychometric --level 3 --source psychomannu --dry-run
 ```
 
-`data/imports/psychometric.csv` comes from the PsychoMannu project. Rows broken by right to left extraction
-(the dash of a Hebrew prefix moved to the English side, reversed parentheses) were fixed once in the file.
+Files in `data/imports/` are ignored by git: an imported list may come from material that belongs to someone else,
+so it stays on the machine that imports it and only the resulting concepts reach the database. The psychometric
+words in the catalog were imported this way from the PsychoMannu project.
