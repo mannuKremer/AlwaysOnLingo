@@ -10,8 +10,11 @@ The loop of learn/03 (model -> tools -> model), with three changes for the produ
   joins the list.
 
 Nothing here fails the turn: a search or model error means no notes, and the chat answers without them.
+Neither does time: the whole step has a budget (RESEARCH_TIMEOUT_SECONDS), and research that runs out of
+it is dropped, so the chat still has time to answer.
 """
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
@@ -114,10 +117,17 @@ def _pages(results) -> str:
 
 
 class Researcher:
-    def __init__(self, model: ToolChatModel, notes_model: StructuredModel[ResearchNotes], search: WebSearch):
+    def __init__(
+        self,
+        model: ToolChatModel,
+        notes_model: StructuredModel[ResearchNotes],
+        search: WebSearch,
+        timeout_seconds: float = 20,
+    ):
         self._model = model
         self._notes_model = notes_model
         self._search = search
+        self._timeout = timeout_seconds
 
     def _search_tool(self, allow_search: AllowSearch | None) -> tuple[BaseTool, list[str]]:
         """A web_search tool with its own budget, and the list of queries it ran."""
@@ -149,7 +159,18 @@ class Researcher:
     async def research(
         self, request: str, history: str, target: str, allow_search: AllowSearch | None = None
     ) -> str | None:
-        """Notes for the chat, or None when nothing was searched or found (or the research failed)."""
+        """Notes for the chat, or None when nothing was searched or found (or the research failed or
+        ran out of time)."""
+        try:
+            async with asyncio.timeout(self._timeout):
+                return await self._research(request, history, target, allow_search)
+        except TimeoutError:
+            logger.warning("Research ran out of time after %s seconds", self._timeout)
+            return None
+
+    async def _research(
+        self, request: str, history: str, target: str, allow_search: AllowSearch | None
+    ) -> str | None:
         web_search, queries = self._search_tool(allow_search)
         model = self._model.bind_tools([web_search])
         system = SystemMessage(research_prompt(target))
@@ -198,4 +219,6 @@ def build_researcher(settings: Settings) -> Researcher | None:
     if search is None or not uses_openrouter(settings):
         return None
     notes_model = build_model(settings, ResearchNotes, temperature=0)
-    return Researcher(openrouter_chat(settings, temperature=0), notes_model, search)
+    return Researcher(
+        openrouter_chat(settings, temperature=0), notes_model, search, settings.research_timeout_seconds
+    )

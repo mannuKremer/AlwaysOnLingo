@@ -14,7 +14,7 @@ from fastapi.responses import StreamingResponse
 from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
 from ..chat import ChatContext, ChatModel, OnProgress, TurnResult
-from ..chat_events import progress_event, run_failed, run_started, run_text, turn_events
+from ..chat_events import heartbeat, progress_event, run_failed, run_started, run_text, turn_events
 from ..config import Settings, get_settings
 from ..conversations import (
     ChatStorage,
@@ -43,6 +43,9 @@ from ..research import AllowSearch, Researcher
 
 router = APIRouter(prefix="/conversations", tags=["chat"])
 logger = logging.getLogger(__name__)
+
+# A quiet turn sends a heartbeat this often. Well below the web app's 60 seconds without an event.
+HEARTBEAT_SECONDS = 15
 
 # Every dependency in one place; the caller comes first, so a stranger is refused before anything runs.
 CallerDep = Annotated[Caller, Depends(get_caller)]
@@ -82,8 +85,19 @@ def context(
     model: ChatModel,
     researcher: Researcher | None,
     allow_search: AllowSearch,
+    settings: Settings,
 ) -> ChatContext:
-    return ChatContext(target, helper, turn.level, turn.locale, catalog, model, researcher, allow_search)
+    return ChatContext(
+        target,
+        helper,
+        turn.level,
+        turn.locale,
+        catalog,
+        model,
+        researcher,
+        allow_search,
+        time_limit=settings.turn_timeout_seconds,
+    )
 
 
 def run_state(conversation: Conversation, result: TurnResult, model: ChatModel) -> ChatRunState:
@@ -124,12 +138,23 @@ async def counted[T](turn: Awaitable[T], caller: Caller, store: AccessStore | No
 # Turns that are still running. asyncio keeps only a weak reference to a task, so a task nobody holds
 # may be collected before it finishes; this set holds each one until it is done.
 _running_turns: set[asyncio.Task] = set()
+# Conversations with a turn still running. A page that gave up on a turn (Stop, a lost connection) may
+# send again while the first turn goes on; two turns at once would both be saved, the message twice.
+# Kept in this process only. Cloud Run may run two instances (packs.yml, --max-instances=2), so a second
+# turn that lands on the other one is not caught; a row lock in the database would be, when needed.
+_busy_conversations: set[str] = set()
+
+
+def one_turn_at_a_time(conversation_id: str) -> None:
+    if conversation_id in _busy_conversations:
+        raise HTTPException(409, "The previous message of this conversation is still being answered")
 
 
 def stream_turn(
     run: RunAgentInput,
     turn: Callable[[OnProgress], Awaitable[tuple[Conversation, TurnResult]]],
     model: ChatModel,
+    conversation_id: str | None = None,
 ) -> StreamingResponse:
     """A turn as an AG-UI event stream. Everything that can be refused (sign in, the conversation,
     the languages, the quota) was checked before this, as plain HTTP errors; from here on a failure
@@ -139,6 +164,9 @@ def stream_turn(
     happen, the stream takes them out and sends them. The turn runs as a task of its own, so a
     closed tab stops the stream but not the turn: the conversation is still saved and the quota
     stays right, and the answer is there after a reload.
+
+    The turn has a budget (ChatContext.time_limit) and ends with RUN_ERROR "timeout" past it. While it
+    is quiet the stream sends a heartbeat, so the page does not give up first.
     """
     encoder = EventEncoder()
     events: asyncio.Queue[BaseEvent] = asyncio.Queue()
@@ -160,11 +188,18 @@ def stream_turn(
     task = asyncio.create_task(produce())
     _running_turns.add(task)
     task.add_done_callback(_running_turns.discard)
+    if conversation_id:
+        _busy_conversations.add(conversation_id)
+        task.add_done_callback(lambda _: _busy_conversations.discard(conversation_id))
 
     async def frames():
         yield encoder.encode(run_started(run))
         while True:
-            event = await events.get()
+            try:
+                event = await asyncio.wait_for(events.get(), HEARTBEAT_SECONDS)
+            except TimeoutError:
+                yield encoder.encode(heartbeat())
+                continue
             yield encoder.encode(event)
             if event.type in (EventType.RUN_FINISHED, EventType.RUN_ERROR):
                 return
@@ -203,6 +238,7 @@ async def start_run(
         model,
         researcher,
         search_quota(caller, store, settings),
+        settings,
     )
 
     def turn(on_progress: OnProgress):
@@ -229,6 +265,7 @@ async def send_run(
     text = message_text(run)
     request = run.forwarded_props
     conversation = await owned_conversation(chat, conversation_id, caller.id)
+    one_turn_at_a_time(conversation.id)
     await charge_quota(caller, store, settings.system_daily_limit)
     turn_context = context(
         conversation.target,
@@ -238,6 +275,7 @@ async def send_run(
         model,
         researcher,
         search_quota(caller, store, settings),
+        settings,
     )
 
     def turn(on_progress: OnProgress):
@@ -245,7 +283,7 @@ async def send_run(
             continue_conversation(chat, conversation, text, turn_context, on_progress), caller, store
         )
 
-    return stream_turn(run, turn, model)
+    return stream_turn(run, turn, model, conversation.id)
 
 
 @router.get("", response_model=list[ConversationSummary])

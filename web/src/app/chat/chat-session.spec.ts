@@ -208,6 +208,7 @@ describe('ChatSession', () => {
     const cases: [number, string][] = [
       [0, 'unreachable'],
       [503, 'busy'],
+      [409, 'busy'],
       [422, 'invalid'],
       [500, 'failed'],
     ];

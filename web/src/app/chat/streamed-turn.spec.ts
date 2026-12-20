@@ -89,11 +89,19 @@ describe('applyTurnEvent', () => {
     expect(between.step).toBeNull();
   });
 
+  it('draws nothing for a heartbeat', () => {
+    const turn = replay({ type: EventType.CUSTOM, name: 'heartbeat', value: null });
+
+    expect(turn).toEqual(startingTurn);
+  });
+
   it('turns a run error into a reply problem', () => {
     const busy = replay({ type: EventType.RUN_ERROR, message: 'Busy', code: 'busy' });
+    const late = replay({ type: EventType.RUN_ERROR, message: 'Late', code: 'timeout' });
     const unknown = replay({ type: EventType.RUN_ERROR, message: 'Odd', code: 'something-new' });
 
     expect([busy.status, busy.problem]).toEqual(['error', 'busy']);
+    expect(late.problem).toBe('timeout');
     expect(unknown.problem).toBe('failed');
   });
 });

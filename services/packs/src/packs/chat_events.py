@@ -35,6 +35,10 @@ SHOW_COMPARISON = "show_comparison"
 # The name of the CUSTOM event that carries a word found while the model writes (chat.WordFound).
 WORD_FOUND = "word_found"
 
+# The name of the CUSTOM event sent while a turn is quiet (a long research step), so the web app, which
+# gives up after a while without an event, knows the turn is still on. It carries nothing.
+HEARTBEAT = "heartbeat"
+
 
 def run_text(run: RunAgentInput) -> str:
     """The user's message of the turn: the run's last user message. Its settings are already checked,
@@ -73,6 +77,10 @@ def progress_event(progress: TurnProgress) -> BaseEvent:
             return StepStartedEvent(step_name=step)
         case WordFound(word=word):
             return CustomEvent(name=WORD_FOUND, value=word.model_dump(mode="json"))
+
+
+def heartbeat() -> CustomEvent:
+    return CustomEvent(name=HEARTBEAT, value=None)
 
 
 def component_events(message_id: str, index: int, comparison: Comparison) -> list[BaseEvent]:
@@ -114,6 +122,9 @@ def turn_events(
 def run_failed(error: Exception) -> RunErrorEvent:
     """The end of a run that broke after it started. The code is the web app's problem name; the
     message never carries the error itself, which may hold provider details."""
+    if isinstance(error, TimeoutError):
+        # The turn ran out of its budget; nothing of it was saved, so a retry is safe.
+        return RunErrorEvent(code="timeout", message="The answer took too long. Try again.")
     if isinstance(error, ModelUnavailable):
         return RunErrorEvent(code="busy", message="The word service is busy. Try again in a moment.")
     return RunErrorEvent(code="failed", message="Something went wrong. Try again.")

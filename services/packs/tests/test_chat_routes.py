@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
 from test_access import FakeStore
-from test_chat import BOSS, OFFICE, SALARY, FakeChatModel, FakeResearcher, answer
+from test_chat import BOSS, OFFICE, SALARY, FakeChatModel, FakeResearcher, SlowChatModel, answer
 from test_suggest import CATALOG
 
 from packs.access import Caller, get_access_store, get_caller
@@ -16,6 +16,7 @@ from packs.config import Settings, get_settings
 from packs.conversations import ChatStorage, InMemoryConversationStore
 from packs.deps import get_catalog, get_chat, get_chat_model, get_researcher
 from packs.main import app
+from packs.routes import chat as chat_routes
 
 MANNU = Caller("user:mannu", 50)
 DANA = Caller("user:dana", 50)
@@ -405,3 +406,45 @@ def test_a_streamed_turn_with_research_reports_it_first(chat):
     steps = [event["stepName"] for event in events(start_run(client)) if event["type"] == "STEP_STARTED"]
 
     assert steps == ["research", "choose", "check"]
+
+
+def test_a_turn_past_its_budget_ends_with_a_timeout_and_no_count(chat):
+    client, _, store, storage = chat
+    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, turn_timeout_seconds=0.05)
+    app.dependency_overrides[get_chat_model] = lambda: SlowChatModel(answer(add=[OFFICE]), delay=5)
+
+    sent = events(start_run(client))
+
+    assert (sent[-1]["type"], sent[-1]["code"]) == ("RUN_ERROR", "timeout")
+    assert store.used == 0
+    assert storage.conversations._rows == {}
+
+
+def test_a_quiet_turn_sends_heartbeats(chat, monkeypatch):
+    client, *_ = chat
+    monkeypatch.setattr(chat_routes, "HEARTBEAT_SECONDS", 0.01)
+    app.dependency_overrides[get_chat_model] = lambda: SlowChatModel(answer(add=[OFFICE]), delay=0.2)
+
+    sent = events(start_run(client))
+
+    assert {"type": "CUSTOM", "name": "heartbeat", "value": None} in sent
+    assert sent[-1]["type"] == "RUN_FINISHED"
+
+
+def test_a_conversation_answers_one_message_at_a_time(chat):
+    client, as_, store, _ = chat
+    as_(MANNU, answer(add=[OFFICE]))
+    conversation_id = start(client).json()["conversation_id"]
+    model = as_(MANNU, answer(add=[SALARY]))
+
+    # As if the page gave up on a turn that is still running, and sent again.
+    chat_routes._busy_conversations.add(conversation_id)
+    try:
+        assert send_run(client, conversation_id).status_code == 409
+    finally:
+        chat_routes._busy_conversations.discard(conversation_id)
+    assert model.prompts == []
+    assert store.used == 1
+
+    assert send(client, conversation_id).status_code == 200
+    assert conversation_id not in chat_routes._busy_conversations

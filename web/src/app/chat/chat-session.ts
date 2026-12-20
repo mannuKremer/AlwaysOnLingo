@@ -383,6 +383,8 @@ export function describeProblem(error: unknown): Pick<AssistantMessage, 'problem
     case 502:
     case 504:
       return { problem: 'unreachable' };
+    // 409: the conversation's previous message is still being answered (after a Stop, say).
+    case 409:
     case 503:
       return { problem: 'busy' };
     case 422:
