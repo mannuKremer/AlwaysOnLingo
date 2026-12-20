@@ -1,3 +1,5 @@
 node_modules/
 .env
 out/
+# Imported word lists stay on the machine that imports them; they may belong to someone else
+data/imports/

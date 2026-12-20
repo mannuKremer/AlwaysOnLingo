@@ -4,7 +4,11 @@ Vocabulary through constant, ambient exposure. A word and its translation live o
 
 Built for one real user first (me), and built the way a product team would build it: a content backend, a CDN, CI, automated content publishing and deploys, releases to TestFlight without touching a Mac, and an AI service that turns what you write into the words that matter to you.
 
-<!-- Screenshots: Lock Screen Card, Lock Screen widget, word list, word detail, settings -->
+This is a personal and portfolio project: I use it every day, and the site is invite only. It is not a commercial product.
+
+![Create: a conversation on the left, the list of words it built on the right](docs/screenshots/conversation-history/wide.png)
+
+<!-- Screenshots to add: Lock Screen Card, Lock Screen widget, word list, word detail -->
 
 ## What it does
 
@@ -14,12 +18,19 @@ Built for one real user first (me), and built the way a product team would build
 - Levels and favorites: Basic, Intermediate, Advanced, or only the words you starred.
 - Word detail: pronunciation with the built in iOS voices (offline), related words in the same category, the word in every language.
 - Search across word, translation and transliteration, ignoring case and accents.
+- Your own list: sign in with the same Google account as the site, and the list you chose in My lists rotates on the Lock Screen instead of the catalog.
 - Content updates over the air: new words reach the app from a CDN, verified by checksum, with a bundled copy as the offline fallback.
 
 On the web, at [alwaysonlingo.web.app](https://alwaysonlingo.web.app) (invite only for now):
 
-- Describe a situation ("I'm moving to Haifa", "a doctor's visit in Moscow") and get the words for it as cards: green for a word from the verified catalog, orange for one the model generated.
-- Sign in with Google, a daily quota per person, and an interface in English, Hebrew, Russian and Italian.
+- Create: describe a situation ("I'm moving to Haifa", "a doctor's visit in Moscow") and refine the list together in a conversation ("I know кофе", "more spoken"). Green marks a word from the verified catalog, orange one the model generated. Every reply says which words it added and removed.
+- Research: when you ask for words from a song, a book or a topic the model does not know, a small agent searches the web first (at most three searches a turn) and takes the words from what it found.
+- Conversations are kept on the server, named by the model, and can be searched, renamed and deleted.
+- My lists: save a conversation's list and choose the one that rotates on the iPhone Lock Screen. The phone signs in to the same account.
+- Your look: describe a mood or a place and the model designs the site's colors, pattern and emoji; code checks every color pair for contrast and fixes what fails.
+- Sign in with Google, a daily quota per person, and an interface in English, Hebrew (right to left), Russian and Italian.
+
+![Home: what is on the Lock Screen now and the latest conversations](docs/screenshots/site-tabs/home-wide.png)
 
 Every surface shows the same word at the same moment: rotation is a pure function of the clock, so the widget, the Lock Screen Card and the app agree without sharing state.
 
@@ -45,7 +56,10 @@ flowchart LR
         Hosting --> Packs[packs service<br/>FastAPI on Cloud Run]
         iOSApp -->|Create tab| Packs
         Packs -->|invite list, daily quota| DB
-        Packs -->|suggest words| Model[Gemini]
+        Packs -->|structured output| Model[LLMs via OpenRouter<br/>Gemini as fallback]
+        Packs -->|research| Web[Tavily web search]
+        Packs -->|conversations, lists<br/>LangGraph checkpoints| DB
+        Packs -->|traces, evals| LS[LangSmith]
         Packs -->|verify against| CDN
     end
     subgraph Release
@@ -60,7 +74,11 @@ Content model. Content is stored as concepts, not word pairs: one meaning with a
 
 Content flow. Supabase is the source of truth. A Node and TypeScript pipeline adds batches, imports bilingual lists, and publishes approved content as an immutable, versioned JSON file plus a small manifest. The app checks the manifest, downloads newer versions, verifies the checksum and version, and keeps the newer of the cached and the bundled copy.
 
-Words for you. The web app and the Create tab send what the user wrote to the packs service, a Python service on Cloud Run. It checks who is calling (a Supabase token from the web app, verified against Supabase's public keys and an invite list, or an API key from the iPhone), counts a daily quota in Postgres in one atomic step, asks the model for words, and checks each one against the verified catalog. The model sits behind one small interface, so Gemini today can become Claude tomorrow.
+Words for you. The web app and the Create tab send what the user wrote to the packs service, a Python service on Cloud Run. It checks who is calling (a Supabase token from the web app, verified against Supabase's public keys and an invite list, or an API key from the iPhone), counts a daily quota in Postgres in one atomic step, asks the model for words as structured output (Pydantic schemas), and checks each one against the verified catalog. The model sits behind one small generic interface, and models are reached through OpenRouter, so changing the model is a setting.
+
+The chat. Each conversation is a LangGraph graph with a Postgres checkpointer, one thread per conversation. The browser sends only the new message; the service rebuilds the prompt from the saved state every turn. The model answers only with what changes (words to add and remove, words the user knows), never the whole list, so words nobody asked about cannot change by accident. Code then enforces what a prompt cannot: known words stay out, the list is capped, and a word or reply in the wrong alphabet is dropped or asked again. Before answering, a tool calling agent may search the web; its notes go into that turn's prompt only and are never saved.
+
+Measuring. Every request is traced in LangSmith. Evals in `services/packs/evals/` run fixed datasets through the real pipeline with code evaluators (does the level match, how many words come from the catalog, did the look designer design or ask when it should, how many colors survived the contrast check), and the same eval compares models on quality, latency and cost.
 
 Deploy flow. A merge to main that touches the site or the service deploys it after its tests pass, from GitHub Actions to Firebase Hosting and Cloud Run. Google trusts GitHub through Workload Identity Federation, so no Google key is stored anywhere. Database migrations are the one step that cannot be undone with a click, so they run only by hand: a dry run first, then apply.
 
@@ -73,8 +91,8 @@ Release flow. Changing and releasing are separate. Every pull request is built b
 | `AlwaysOnLingo/` | The iPhone app (SwiftUI) |
 | `AlwaysOnLingoWidget/` | Widget extension: Word Widget, Lock Screen Card, shared card design |
 | `LingoCore/` | Local Swift package shared by the app and the widget: models, content store, rotation, search, sync, settings. Tested with Swift Testing |
-| `web/` | The web app (Angular): a chat that turns a situation into word cards, and the workbench for the agentic work |
-| `services/packs/` | The packs service (Python, FastAPI): text in, words out, with sign in checks, a quota and evals |
+| `web/` | The web app (Angular): Home, Create (the chat), My lists and Site settings, unit tests with Vitest and end to end tests with Playwright |
+| `services/packs/` | The packs service (Python, FastAPI, LangGraph): suggestions, the chat with memory and research, lists, the look, with sign in checks, a quota, tests and evals |
 | `content-pipeline/` | Node and TypeScript tools: add, import, validate, publish |
 | `supabase/` | Database config, migrations and database tests (pgTAP) |
 | `infra/` | One time cloud setup as scripts |
@@ -84,7 +102,7 @@ Release flow. Changing and releasing are separate. Every pull request is built b
 
 ## Stack
 
-SwiftUI, WidgetKit, ActivityKit, BackgroundTasks · Swift Testing · Supabase (Postgres, Auth, Storage, CDN) · Python, FastAPI, Pydantic, Gemini, LangSmith · Google Cloud Run, Secret Manager · Firebase Hosting · Angular, Tailwind · Node, TypeScript · GitHub Actions · Xcode Cloud · TestFlight
+SwiftUI, WidgetKit, ActivityKit, BackgroundTasks · Swift Testing · Supabase (Postgres, Auth, Storage, CDN) · Python, FastAPI, Pydantic, LangChain, LangGraph, OpenRouter, Tavily, LangSmith · Google Cloud Run, Secret Manager · Firebase Hosting · Angular, Tailwind, Vitest, Playwright · Node, TypeScript · GitHub Actions · Xcode Cloud · TestFlight
 
 No third party dependencies in the app.
 
@@ -108,4 +126,8 @@ Most of this project was built together with Claude (Anthropic), from the Mac an
 
 ## Where it is going
 
-The experiment comes first: do words seen on the Lock Screen all day actually stick? Next: the web chat becomes a real conversation that streams its answers and remembers, and a list of words becomes a personal pack that rotates on the Lock Screen (words for your job, your move, an article you read). Later: more screens (Watch, Mac, StandBy, CarPlay) and Android.
+The experiment comes first: do words seen on the Lock Screen all day actually stick? Next: matching words by meaning with embeddings and pgvector (today matching is by form, so a word can land on the wrong meaning), an agent that builds a list with tools and shows its steps as they happen, and evals with simulated users and a model as judge. Later: practice on the web, more screens (Watch, Mac, StandBy) and Android.
+
+## License
+
+The code is under the MIT License, see `LICENSE`.
