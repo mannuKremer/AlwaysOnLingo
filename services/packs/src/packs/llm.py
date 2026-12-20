@@ -7,8 +7,11 @@ Suggester, LookDesigner and ChatModel are all a StructuredModel of a different a
 with fakes that have the same `answer` method, without any network.
 """
 
+from collections.abc import Callable
 from typing import Protocol
 
+from langchain_core.utils.function_calling import convert_to_openai_tool
+from langchain_core.utils.json import parse_partial_json
 from pydantic import BaseModel
 
 from .config import Settings
@@ -41,12 +44,17 @@ def openrouter_chat(settings: Settings, temperature: float):
     )
 
 
+# Called with the answer as far as the model has written it: the partial JSON, parsed to a dict.
+type OnPartial = Callable[[dict], None]
+
+
 class StructuredModel[T: BaseModel](Protocol):
-    """A model that answers a prompt in the shape T."""
+    """A model that answers a prompt in the shape T. With on_partial, a model that can stream shows the
+    answer while it writes it; one that cannot just answers."""
 
     model_name: str
 
-    async def answer(self, prompt: str) -> T: ...
+    async def answer(self, prompt: str, on_partial: OnPartial | None = None) -> T: ...
 
 
 class OpenRouterModel[T: BaseModel]:
@@ -55,14 +63,41 @@ class OpenRouterModel[T: BaseModel]:
         self._chain = openrouter_chat(settings, temperature).with_structured_output(
             schema, method="json_schema"
         )
+        # The same schema for a streamed answer: with_structured_output parses only the whole reply,
+        # so the stream asks for the shape itself and reads the raw text (learn/06_toy_streamed_output.py).
+        self._streaming = openrouter_chat(settings, temperature).bind(
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema.__name__,
+                    "schema": convert_to_openai_tool(schema)["function"]["parameters"],
+                    "strict": False,
+                },
+            }
+        )
         self.schema = schema
         self.model_name = settings.llm_model
 
-    async def answer(self, prompt: str) -> T:
+    async def answer(self, prompt: str, on_partial: OnPartial | None = None) -> T:
+        if on_partial:
+            return await self._streamed(prompt, on_partial)
         answer = await self._chain.ainvoke(prompt)
         if not isinstance(answer, self.schema):
             raise ValueError("The model did not answer in the expected shape")
         return answer
+
+    async def _streamed(self, prompt: str, on_partial: OnPartial) -> T:
+        """The answer token by token: after each one, what is written so far is parsed as partial JSON
+        (its open strings and brackets closed) and shown to on_partial. The whole text is validated
+        at the end, like a plain answer."""
+        text = ""
+        async for chunk in self._streaming.astream(prompt):
+            if isinstance(chunk.content, str) and chunk.content:
+                text += chunk.content
+                partial = parse_partial_json(text)
+                if isinstance(partial, dict):
+                    on_partial(partial)
+        return self.schema.model_validate_json(text)
 
 
 class GeminiModel[T: BaseModel]:
@@ -77,7 +112,8 @@ class GeminiModel[T: BaseModel]:
         self.temperature = temperature
         self.model_name = model_name
 
-    async def answer(self, prompt: str) -> T:
+    async def answer(self, prompt: str, on_partial: OnPartial | None = None) -> T:
+        """The whole answer at once: on_partial is never called."""
         from google.genai import types
 
         response = await self._client.aio.models.generate_content(

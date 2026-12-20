@@ -76,109 +76,125 @@
   class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pt-1 pb-4"
   data-testid="reply-words"
 >
-  @for (word of words(); track word.word) {
-    @let fresh = isNew().has(word.word);
-    <li
-      class="flex items-start gap-3 rounded-2xl border bg-surface px-3.5 py-2.5 transition-colors"
-      [class.border-line]="!fresh"
-      [class.lift]="!fresh"
-      [class.border-magenta]="fresh"
-      [class.lift-honey]="fresh"
-      [attr.data-new]="fresh || null"
-    >
-      @if (word.verified) {
-        <span
-          class="mt-2 size-2 shrink-0 rounded-full bg-mint"
-          i18n-title="@@word_card.verified_title"
-          title="This word is in the reviewed catalog"
-        ></span>
-      } @else {
-        <span
-          class="mt-2 size-2 shrink-0 rounded-full bg-ember"
-          i18n-title="@@word_card.generated_title"
-          title="Suggested by the model and not reviewed yet"
-        ></span>
-      }
-      <div class="min-w-0 flex-1">
-        <p class="flex flex-wrap items-baseline gap-x-2">
+  @for (row of rows(); track row.kind === 'group' ? 'group:' + row.name : row.word.word) {
+    @if (row.kind === 'group') {
+      <li
+        animate.enter="land"
+        class="px-1 pt-3 text-xs font-semibold tracking-wide text-muted uppercase first:pt-0"
+        dir="auto"
+        data-testid="word-group"
+      >
+        {{ row.name }}
+      </li>
+    } @else {
+      @let word = row.word;
+      @let fresh = isNew().has(word.word);
+      <!-- animate.enter: a row the list did not have yet lands, the latest reply's words one by one. -->
+      <li
+        animate.enter="land"
+        data-testid="word-row"
+        [style.animation-delay.ms]="landingDelay().get(word.word) ?? 0"
+        class="flex items-start gap-3 rounded-2xl border bg-surface px-3.5 py-2.5 transition-colors"
+        [class.border-line]="!fresh"
+        [class.lift]="!fresh"
+        [class.border-magenta]="fresh"
+        [class.lift-honey]="fresh"
+        [attr.data-new]="fresh || null"
+      >
+        @if (word.verified) {
           <span
-            class="text-lg leading-snug font-semibold break-words"
-            [attr.lang]="track().target"
-            [attr.dir]="targetDirection()"
-            data-testid="word"
-            >{{ word.word }}</span
-          >
-          @if (canListen()) {
-            @let playing = speech.speaking() === word.word;
-            <button
-              type="button"
-              (click)="listen(word.word)"
-              class="grid size-7 shrink-0 translate-y-1 place-items-center self-start rounded-lg text-muted transition-colors hover:bg-accent-soft hover:text-accent"
-              [class.!text-accent]="playing"
-              [class.bg-accent-soft]="playing"
-              [attr.aria-pressed]="playing"
-              i18n-aria-label="@@list.listen"
-              aria-label="Listen"
-              i18n-title="@@list.listen"
-              title="Listen"
-              data-testid="listen"
-            >
-              <!-- Icon: Lucide volume-2 (ISC license). -->
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                class="size-4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
-                />
-                <path d="M16 9a5 5 0 0 1 0 6" />
-                <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
-              </svg>
-            </button>
-          }
-          @if (word.transliteration) {
-            <span class="text-xs text-muted" dir="ltr">{{ word.transliteration }}</span>
-          }
-        </p>
-        <!-- An inline span, so a right to left translation keeps the row's alignment. -->
-        <p class="text-accent">
+            class="mt-2 size-2 shrink-0 rounded-full bg-mint"
+            i18n-title="@@word_card.verified_title"
+            title="This word is in the reviewed catalog"
+          ></span>
+        } @else {
           <span
-            [attr.lang]="track().helper"
-            [attr.dir]="helperDirection()"
-            data-testid="translation"
-            >{{ word.translation }}</span
-          >
-        </p>
-        <p class="mt-0.5 line-clamp-2 text-xs text-muted" dir="auto">{{ word.reason }}</p>
-      </div>
-      <div class="flex shrink-0 flex-col items-end gap-1.5 pt-1.5">
-        <span class="flex items-end gap-0.5" [attr.title]="word.level | levelLabel">
-          <span class="sr-only">{{ word.level | levelLabel }}</span>
-          @for (step of steps; track step) {
-            <span
-              aria-hidden="true"
-              class="w-1 rounded-full"
-              [style.height.px]="3 + step * 3"
-              [class.bg-ink]="step <= word.level"
-              [class.bg-line]="step > word.level"
-            ></span>
-          }
-        </span>
-        @if (fresh) {
-          <span
-            class="rounded-md bg-accent-soft px-1.5 py-px text-[0.7rem] font-semibold text-accent"
-            i18n="@@list.new"
-            >New</span
-          >
+            class="mt-2 size-2 shrink-0 rounded-full bg-ember"
+            i18n-title="@@word_card.generated_title"
+            title="Suggested by the model and not reviewed yet"
+          ></span>
         }
-      </div>
-    </li>
+        <div class="min-w-0 flex-1">
+          <p class="flex flex-wrap items-baseline gap-x-2">
+            <span
+              class="text-lg leading-snug font-semibold break-words"
+              [attr.lang]="track().target"
+              [attr.dir]="targetDirection()"
+              data-testid="word"
+              >{{ word.word }}</span
+            >
+            @if (canListen()) {
+              @let playing = speech.speaking() === word.word;
+              <button
+                type="button"
+                (click)="listen(word.word)"
+                class="grid size-7 shrink-0 translate-y-1 place-items-center self-start rounded-lg text-muted transition-colors hover:bg-accent-soft hover:text-accent"
+                [class.!text-accent]="playing"
+                [class.bg-accent-soft]="playing"
+                [attr.aria-pressed]="playing"
+                i18n-aria-label="@@list.listen"
+                aria-label="Listen"
+                i18n-title="@@list.listen"
+                title="Listen"
+                data-testid="listen"
+              >
+                <!-- Icon: Lucide volume-2 (ISC license). -->
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  class="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                  />
+                  <path d="M16 9a5 5 0 0 1 0 6" />
+                  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+                </svg>
+              </button>
+            }
+            @if (word.transliteration) {
+              <span class="text-xs text-muted" dir="ltr">{{ word.transliteration }}</span>
+            }
+          </p>
+          <!-- An inline span, so a right to left translation keeps the row's alignment. -->
+          <p class="text-accent">
+            <span
+              [attr.lang]="track().helper"
+              [attr.dir]="helperDirection()"
+              data-testid="translation"
+              >{{ word.translation }}</span
+            >
+          </p>
+          <p class="mt-0.5 line-clamp-2 text-xs text-muted" dir="auto">{{ word.reason }}</p>
+        </div>
+        <div class="flex shrink-0 flex-col items-end gap-1.5 pt-1.5">
+          <span class="flex items-end gap-0.5" [attr.title]="word.level | levelLabel">
+            <span class="sr-only">{{ word.level | levelLabel }}</span>
+            @for (step of steps; track step) {
+              <span
+                aria-hidden="true"
+                class="w-1 rounded-full"
+                [style.height.px]="3 + step * 3"
+                [class.bg-ink]="step <= word.level"
+                [class.bg-line]="step > word.level"
+              ></span>
+            }
+          </span>
+          @if (fresh) {
+            <span
+              class="rounded-md bg-accent-soft px-1.5 py-px text-[0.7rem] font-semibold text-accent"
+              i18n="@@list.new"
+              >New</span
+            >
+          }
+        </div>
+      </li>
+    }
   }
   @if (removed().length) {
     <li class="px-3 pt-4 pb-2">

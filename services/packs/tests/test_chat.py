@@ -2,11 +2,12 @@
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
-from test_suggest import CATALOG, word
+from test_suggest import CATALOG
+from test_suggest import word as suggested
 
-from packs.chat import MAX_WORDS, ChatContext, build_chat_graph, load_conversation, run_turn
+from packs.chat import MAX_WORDS, ChatContext, WordFound, build_chat_graph, load_conversation, run_turn
 from packs.errors import ModelUnavailable
-from packs.models import ModelChatAnswer, ModelWord
+from packs.models import ModelChatAnswer, ModelChatWord, ModelComparison
 
 pytestmark = pytest.mark.anyio
 
@@ -20,11 +21,16 @@ class FakeChatModel:
         self.answers = list(answers)
         self.prompts: list[str] = []
 
-    async def answer(self, prompt: str) -> ModelChatAnswer:
+    async def answer(self, prompt: str, on_partial=None) -> ModelChatAnswer:
         self.prompts.append(prompt)
         next_answer = self.answers.pop(0)
         if isinstance(next_answer, Exception):
             raise next_answer
+        if on_partial:
+            # As a streaming model would: the answer grows one word of add at a time.
+            whole = next_answer.model_dump()
+            for written in range(len(whole["add"]) + 1):
+                on_partial({**whole, "add": whole["add"][:written]})
         return next_answer
 
 
@@ -48,14 +54,25 @@ class FakeResearcher:
 
 def answer(
     message: str = "ok",
-    add: list[ModelWord] | None = None,
+    add: list[ModelChatWord] | None = None,
     remove: list[str] | None = None,
     known: list[str] | None = None,
     title: str | None = None,
+    compare: list[ModelComparison] | None = None,
 ) -> ModelChatAnswer:
     return ModelChatAnswer(
-        message=message, add=add or [], remove=remove or [], known=known or [], title=title
+        message=message,
+        add=add or [],
+        remove=remove or [],
+        known=known or [],
+        title=title,
+        compare=compare or [],
     )
+
+
+def word(text: str, translation: str, english: str, level: int = 2, group: str = "At work") -> ModelChatWord:
+    """A word as the chat's model writes it: like /suggest's, in a situation."""
+    return ModelChatWord(**suggested(text, translation, english, level).model_dump(), group=group)
 
 
 OFFICE = word("офис", "משרד", "office")  # in the catalog
@@ -226,6 +243,72 @@ async def test_a_reply_in_another_alphabet_is_asked_again():
     result = await run_turn(graph, "c1", "hello", context)
     assert result.message == "What would you like to learn?"
     assert len(model.prompts) == 2
+
+
+async def test_each_word_keeps_its_situation_and_the_next_prompt_sees_it():
+    graph, context, model = setup(
+        answer(add=[OFFICE, word("касса", "קופה", "cash register", group="At the counter")]),
+        answer(),
+    )
+    result = await run_turn(graph, "c1", "a new job", context)
+    assert [(w.word, w.group) for w in result.words] == [("офис", "At work"), ("касса", "At the counter")]
+
+    await run_turn(graph, "c1", "more", context)
+    # So that more words join the same situations, written the same way.
+    assert "- касса (קופה) [group: At the counter]" in model.prompts[1]
+
+
+async def test_a_comparison_is_kept_only_for_words_in_the_list():
+    cup = word("чашка", "כוס", "cup")
+    mug = word("кружка", "ספל", "mug")
+    graph, context, _ = setup(
+        answer(
+            add=[OFFICE, cup, mug],
+            compare=[ModelComparison(words=["кружка", "чашка"], difference="A mug is bigger")],
+        ),
+        # A word that is not in the list: no card.
+        answer(compare=[ModelComparison(words=["чашка", "стакан"], difference="A glass")]),
+    )
+    first = await run_turn(graph, "c1", "a cafe", context)
+    [card] = first.comparisons
+    assert [(w.word, w.translation) for w in card.words] == [("чашка", "כוס"), ("кружка", "ספל")]
+    assert card.difference == "A mug is bigger"
+
+    second = await run_turn(graph, "c1", "more", context)
+    assert second.comparisons == []
+
+
+async def found_while_writing(graph, context, text: str) -> list[str]:
+    """The words a turn reported while the model was still writing its answer."""
+    reports = []
+    await run_turn(graph, "c1", text, context, on_progress=reports.append)
+    return [report.word.word for report in reports if isinstance(report, WordFound)]
+
+
+async def test_each_word_is_reported_when_the_next_one_starts():
+    graph, context, _ = setup(answer(add=[OFFICE, BOSS, SALARY]))
+    # The last word could still be half written: it comes with the whole answer, not before.
+    assert await found_while_writing(graph, context, "a new job") == ["офис", "начальник"]
+
+
+async def test_a_word_is_reported_only_when_it_would_join_the_list():
+    table = word("стол", "שולחן", "table")
+    lamp = word("лампа", "מנורה", "lamp")
+    graph, context, _ = setup(
+        answer(add=[OFFICE, BOSS]),
+        # офис is in the list, встреча is known as of this answer, סלוז is in the wrong alphabet.
+        answer(known=["встреча"], add=[OFFICE, MEETING, word("סלוז", "x", "x"), table, lamp]),
+    )
+    await run_turn(graph, "c1", "a new job", context)
+    assert await found_while_writing(graph, context, "more, I know встреча") == ["стол"]
+
+
+async def test_a_second_attempt_reports_its_own_words():
+    graph, context, _ = setup(
+        answer("Րեյչար գալուստ", add=[OFFICE, BOSS]), answer("Words for work", add=[OFFICE, SALARY])
+    )
+    # The first attempt's words were already sent; the snapshot at the end corrects the list.
+    assert await found_while_writing(graph, context, "a new job") == ["офис", "офис"]
 
 
 async def test_a_reply_may_quote_words_of_the_track():

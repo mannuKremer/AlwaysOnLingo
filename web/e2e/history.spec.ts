@@ -5,6 +5,7 @@ import {
   fakeHistory,
   firstTurn,
   onStart,
+  streamed,
   pastConversations,
   savedConversation,
   signIn,
@@ -30,8 +31,20 @@ test.beforeEach(async ({ page }) => {
             target: 'it',
             helper: 'en',
             messages: [
-              { role: 'user', text: 'Ordering at a bar in Rome', added: [], removed: [] },
-              { role: 'assistant', text: 'Words for the bar', added: ['caffè'], removed: [] },
+              {
+                role: 'user',
+                text: 'Ordering at a bar in Rome',
+                added: [],
+                removed: [],
+                comparisons: [],
+              },
+              {
+                role: 'assistant',
+                text: 'Words for the bar',
+                added: ['caffè'],
+                removed: [],
+                comparisons: [],
+              },
             ],
             words: [
               {
@@ -165,9 +178,9 @@ test('a new conversation appears at the top after its first answer', async ({ pa
   );
   await onStart(page, (route) => {
     started = true;
-    return route.fulfill({
-      json: { ...firstTurn, conversation_id: 'new-one', title: 'Renting a flat' },
-    });
+    return route.fulfill(
+      streamed({ ...firstTurn, conversation_id: 'new-one', title: 'Renting a flat' }),
+    );
   });
   await page.route('**/api/conversations/new-one', (route) =>
     route.fulfill({ json: { ...savedConversation, id: 'new-one', title: 'Renting a flat' } }),

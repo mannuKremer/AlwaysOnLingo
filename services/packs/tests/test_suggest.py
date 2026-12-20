@@ -90,6 +90,7 @@ def test_catalog_words_keep_the_verified_translation(client_with):
         "reason": "test",
         "concept_id": "office",
         "verified": True,
+        "group": None,  # /suggest has no situations; the chat has
     }
     assert startup["verified"] is False and startup["concept_id"] is None
     assert (body["from_catalog"], body["generated"], body["model"]) == (1, 1, "fake")

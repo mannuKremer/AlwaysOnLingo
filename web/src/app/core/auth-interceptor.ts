@@ -22,15 +22,26 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       next(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request),
     ),
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && !request.context.get(ANSWERED_BY_CALLER)) {
-        if (error.status === 401) {
-          auth.refuse().then(() => router.navigateByUrl('/sign-in'));
-        } else if (error.status === 403) {
-          auth.access.set(refusal(error));
-          router.navigateByUrl('/not-invited');
-        }
+      if (!request.context.get(ANSWERED_BY_CALLER)) {
+        followRefusal(error, auth, router);
       }
       return throwError(() => error);
     }),
   );
 };
+
+/**
+ * Follows the service's refusal: 401 means the session is gone, 403 that the user is not invited.
+ * Shared by the interceptor and by the requests that do not go through HttpClient (ChatRuns).
+ */
+export function followRefusal(error: unknown, auth: Auth, router: Router): void {
+  if (!(error instanceof HttpErrorResponse)) {
+    return;
+  }
+  if (error.status === 401) {
+    auth.refuse().then(() => router.navigateByUrl('/sign-in'));
+  } else if (error.status === 403) {
+    auth.access.set(refusal(error));
+    router.navigateByUrl('/not-invited');
+  }
+}

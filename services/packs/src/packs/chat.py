@@ -8,8 +8,10 @@ No HTTP here: the route validates, checks the owner, counts the quota and answer
 """
 
 import logging
-from dataclasses import dataclass
-from typing import Annotated, TypedDict
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Annotated, Literal, TypedDict
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -17,12 +19,13 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
+from pydantic import ValidationError
 
 from .catalog import Catalog
 from .config import Settings
 from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
-from .models import TITLE_MAX, ModelChatAnswer, SuggestedWord
+from .models import TITLE_MAX, ComparedWord, Comparison, ModelChatAnswer, ModelChatWord, SuggestedWord
 from .research import AllowSearch, Researcher
 from .scripts import written_in
 from .suggest import match_catalog
@@ -68,6 +71,41 @@ class ChatContext:
     needs_title: bool = False
 
 
+# The parts of a turn, in order. Research runs only when the chat has a researcher.
+type ChatStep = Literal["research", "choose", "check"]
+
+
+@dataclass(frozen=True)
+class StepProgress:
+    """A part of a turn that started or finished, written to the graph's custom stream."""
+
+    step: ChatStep
+    finished: bool
+
+
+@dataclass(frozen=True)
+class WordFound:
+    """A word of the answer the model is still writing, checked like the list's words (catalog,
+    alphabet, nothing twice). Only a preview: the turn's list is worked out again from the whole
+    answer, and that one is the list."""
+
+    word: SuggestedWord
+
+
+# What a turn reports while it runs, on the graph's custom stream.
+type TurnProgress = StepProgress | WordFound
+# Called with each report; a streamed turn passes one, a plain turn does not.
+type OnProgress = Callable[[TurnProgress], None]
+
+
+@contextmanager
+def _step(runtime: Runtime["ChatContext"], step: ChatStep) -> Iterator[None]:
+    """Reports the work inside the `with` block as one step. Only a streamed run reads the reports."""
+    runtime.stream_writer(StepProgress(step, finished=False))
+    yield
+    runtime.stream_writer(StepProgress(step, finished=True))
+
+
 # A model that answers with what changes; the provider classes are generic and live in llm.py.
 type ChatModel = StructuredModel[ModelChatAnswer]
 
@@ -100,6 +138,12 @@ def _title_line(context: ChatContext) -> str:
   quotes, no final period. Null when the message gives nothing to act on."""
 
 
+def _list_line(word: SuggestedWord) -> str:
+    """One word of the current list in the prompt, with its group, so more words join the same one."""
+    group = f" [group: {word.group}]" if word.group else ""
+    return f"- {word.word} ({word.translation}){group}"
+
+
 def build_chat_prompt(state: ChatState, context: ChatContext, notes: str | None = None) -> str:
     """What the model sees: not the state as it is, but a picture built from it. Research notes are
     only in the prompt of their turn, never in the state."""
@@ -111,7 +155,7 @@ def build_chat_prompt(state: ChatState, context: ChatContext, notes: str | None 
         if context.level
         else "New words may be at any level; rate each one (1 basic, 2 intermediate, 3 advanced)."
     )
-    current = "\n".join(f"- {w.word} ({w.translation})" for w in state["words"]) or "(empty)"
+    current = "\n".join(_list_line(w) for w in state["words"]) or "(empty)"
     known = ", ".join(state["known"]) or "(none yet)"
     history = _history(state)
     return f"""You help a person build a list of words to learn in {target}. They already know {helper}.
@@ -125,15 +169,22 @@ Words they already know (never add these): {known}
 Each turn, answer with only what changes:
 - remove: words of the current list to take out, written exactly as in the list.
 - add: new words. For each: word in {target} in its dictionary base form, translation in {helper},
-  english (the English base form; verbs start with "to "), level 1 to 3, and reason (a few words on
-  why it fits).
+  english (the English base form; verbs start with "to "), level 1 to 3, reason (a few words on
+  why it fits), and group (the situation it is for, 2 to 4 words, like "At the counter").
+  Words of one situation share exactly the same group; list them one situation after another.
 - known: words the user says in this message that they already know, in {target}. Take them out too.
 - message: one or two short sentences on what you changed.
+- compare: usually empty. When two or three words of the list (after this turn) are easy to confuse
+  for a learner (near synonyms, like two words for "cup"), at most one comparison: the words exactly
+  as in the list, and difference, one or two short sentences on when to use each.
 {_title_line(context)}
 
 How to read requests:
 - A situation or a text (a new job, a trip, an article): add words for it. The first request of a
-  conversation usually gets 15 to 20 words.
+  conversation gets about 8 words, the most useful first, in 2 or 3 situations of it; the message
+  then names another situation you could add next. A small list to start, never a long one.
+- "More", "more about X", yes to your offer: add about 6 to 8 words, in the situations of the list
+  (the same group, written the same way) or in a new one.
 - "I know X": put X in known and remove it.
 - "More spoken", "harder", "fewer about food": replace only the words that do not fit; keep the rest.
 - A new topic altogether: remove the words that no longer fit and add new ones.
@@ -154,8 +205,8 @@ Rules:
 - Content words only: no names, no numbers, no function words.
 - No duplicates, and nothing already in the list.
 - {level_line}
-- Write message and every reason in the language whose code is "{context.locale}", whatever the
-  language of the user's message.
+- Write message, every reason, every group and a difference in the language whose code is "{context.locale}",
+  whatever the language of the user's message.
 - The list holds at most {MAX_WORDS} words.
 
 The conversation so far:
@@ -184,7 +235,13 @@ def _reply_written_right(answer: ModelChatAnswer, context: ChatContext) -> bool:
     if allowed is None:
         return True
     allowed.add("LATIN")
-    return all(written_in(text, allowed) for text in [answer.message, *(w.reason for w in answer.add)])
+    texts = [
+        answer.message,
+        *(w.reason for w in answer.add),
+        *(w.group for w in answer.add),
+        *(c.difference for c in answer.compare),
+    ]
+    return all(written_in(text, allowed) for text in texts)
 
 
 def _clean_title(answer: ModelChatAnswer, context: ChatContext) -> str | None:
@@ -212,11 +269,78 @@ def _word_written_right(word: SuggestedWord, context: ChatContext) -> bool:
     )
 
 
-async def _ask_model(context: ChatContext, prompt: str) -> ModelChatAnswer:
+class _Preview:
+    """Reads the answer while the model writes it and reports each new word as soon as it is finished:
+    a word is finished when the next one starts, so the last one is left to the whole answer.
+
+    remove and known come before add in the answer (ModelChatAnswer), so by the first finished word
+    it is known which words of the list stay, and which words may not come back.
+    """
+
+    def __init__(self, state: ChatState, context: ChatContext, report: Callable[[WordFound], None]):
+        self.state = state
+        self.context = context
+        self.report = report
+        self.start_over()
+
+    def start_over(self) -> None:
+        """A new attempt writes a new answer: read it from its first word."""
+        self.read = 0  # words of add already read
+        self.taken: set[str] | None = None  # set at the first finished word
+        self.room = 0  # how many words may still join the list
+
+    def __call__(self, partial: dict) -> None:
+        words = partial.get("add")
+        if not isinstance(words, list):
+            return
+        for raw in words[self.read : len(words) - 1]:
+            self.read += 1
+            self._consider(raw, partial)
+
+    def _consider(self, raw: object, partial: dict) -> None:
+        if self.taken is None:
+            leaving = {
+                _key(w) for w in [*partial.get("remove", []), *partial.get("known", [])] if isinstance(w, str)
+            }
+            kept = [w for w in self.state["words"] if _key(w.word) not in leaving]
+            self.taken = {_key(w.word) for w in kept} | leaving
+            self.room = MAX_WORDS - len(kept)
+        try:
+            candidate = ModelChatWord.model_validate(raw)
+        except ValidationError:
+            return  # a word the model got wrong; the whole answer will say so
+        context = self.context
+        [word] = match_catalog([candidate], context.catalog, context.target, context.helper)
+        if _key(word.word) in self.taken or self.room <= 0 or not _word_written_right(word, context):
+            return
+        self.taken.add(_key(word.word))
+        self.room -= 1
+        self.report(WordFound(word))
+
+
+def _comparisons(answer: ModelChatAnswer, words: list[SuggestedWord]) -> list[Comparison]:
+    """The model's comparison, kept only when each of its words is in the list as the turn leaves it,
+    with the list's translations. At most one per reply."""
+    by_key = {_key(w.word): w for w in words}
+    for proposed in answer.compare:
+        keys = {_key(word) for word in proposed.words}
+        if 2 <= len(keys) <= 3 and keys <= by_key.keys() and proposed.difference.strip():
+            compared = [
+                ComparedWord(word=by_key[key].word, translation=by_key[key].translation) for key in keys
+            ]
+            # In list order, so the card reads like the list.
+            compared.sort(key=lambda c: [w.word for w in words].index(c.word))
+            return [Comparison(words=compared, difference=proposed.difference.strip())]
+    return []
+
+
+async def _ask_model(context: ChatContext, prompt: str, preview: _Preview) -> ModelChatAnswer:
     """The model's answer; asked once more when the reply slipped into another alphabet."""
     for attempt in (1, 2):
+        if attempt > 1:
+            preview.start_over()
         try:
-            answer = await context.model.answer(prompt)
+            answer = await context.model.answer(prompt, on_partial=preview)
         except Exception as error:
             raise ModelUnavailable(context.model.model_name, error) from error
         if _reply_written_right(answer, context):
@@ -230,14 +354,17 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     context = runtime.context
     notes = None
     if context.researcher:
-        # Never fails the turn: without notes the chat answers from what the model knows.
-        notes = await context.researcher.research(
-            state["pending"],
-            _history(state),
-            context.catalog.language_name(context.target),
-            context.allow_search,
-        )
-    answer = await _ask_model(context, build_chat_prompt(state, context, notes))
+        with _step(runtime, "research"):
+            # Never fails the turn: without notes the chat answers from what the model knows.
+            notes = await context.researcher.research(
+                state["pending"],
+                _history(state),
+                context.catalog.language_name(context.target),
+                context.allow_search,
+            )
+    with _step(runtime, "choose"):
+        preview = _Preview(state, context, runtime.stream_writer)
+        answer = await _ask_model(context, build_chat_prompt(state, context, notes), preview)
 
     known = list(state["known"])
     for word in answer.known:
@@ -251,17 +378,20 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     # New words go through the catalog like /suggest, so the Catalog and Generated marks stay right.
     taken = {_key(w.word) for w in kept} | {_key(k) for k in known}
     added: list[SuggestedWord] = []
-    for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
-        if _key(word.word) in taken or len(kept) + len(added) >= MAX_WORDS:
-            continue
-        if not _word_written_right(word, context):
-            logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
-            continue
-        taken.add(_key(word.word))
-        added.append(word)
+    with _step(runtime, "check"):
+        for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
+            if _key(word.word) in taken or len(kept) + len(added) >= MAX_WORDS:
+                continue
+            if not _word_written_right(word, context):
+                logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
+                continue
+            taken.add(_key(word.word))
+            added.append(word)
 
     added_words = [w.word for w in added]
     changes: dict = {"added": added_words, "removed": removed}
+    if comparisons := _comparisons(answer, kept + added):
+        changes["comparisons"] = [c.model_dump() for c in comparisons]
     # A title rides along only when the model named the conversation; conversations.py stores it in
     # chat.conversations, the one place a title lives.
     if title := _clean_title(answer, context):
@@ -294,6 +424,8 @@ class TurnResult:
     removed: list[str]
     # The model's name for the conversation, only when it was asked for one; never overwrites a title.
     title: str | None = None
+    # Comparison cards the model chose to show with this reply.
+    comparisons: list[Comparison] = field(default_factory=list)
 
 
 def _config(conversation_id: str) -> dict:
@@ -301,14 +433,29 @@ def _config(conversation_id: str) -> dict:
 
 
 async def run_turn(
-    graph: CompiledStateGraph, conversation_id: str, text: str, context: ChatContext
+    graph: CompiledStateGraph,
+    conversation_id: str,
+    text: str,
+    context: ChatContext,
+    on_progress: OnProgress | None = None,
 ) -> TurnResult:
-    """One turn: only the new message goes in; the checkpointer loads the rest of the conversation."""
+    """One turn: only the new message goes in; the checkpointer loads the rest of the conversation.
+
+    Streamed with two modes: "custom" carries what the node reports (steps, words found), "values"
+    the whole state after each step, so the last one is the state the turn ends with.
+    """
     initial = {"words": [], "known": []}
     snapshot = await graph.aget_state(_config(conversation_id))
     # A new conversation has no state yet: start its lists empty.
     update = {"pending": text} if snapshot.values else {**initial, "pending": text}
-    state = await graph.ainvoke(update, _config(conversation_id), context=context)
+    state: dict = {}
+    async for mode, chunk in graph.astream(
+        update, _config(conversation_id), context=context, stream_mode=["custom", "values"]
+    ):
+        if mode == "custom" and on_progress:
+            on_progress(chunk)
+        elif mode == "values":
+            state = chunk
     reply = state["messages"][-1]
     return TurnResult(
         message=reply.content,
@@ -316,6 +463,7 @@ async def run_turn(
         added=reply.additional_kwargs.get("added", []),
         removed=reply.additional_kwargs.get("removed", []),
         title=reply.additional_kwargs.get("title"),
+        comparisons=[Comparison.model_validate(c) for c in reply.additional_kwargs.get("comparisons", [])],
     )
 
 

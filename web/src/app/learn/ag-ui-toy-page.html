@@ -1,0 +1,68 @@
+@let current = reply();
+<div class="mx-auto max-w-4xl space-y-6">
+  <div class="flex items-center gap-4">
+    <h1 class="text-2xl font-bold">AG-UI toy</h1>
+    <button
+      type="button"
+      class="rounded-full bg-ink px-4 py-2 text-sm text-surface"
+      data-testid="toy-run"
+      (click)="run()"
+    >
+      Run
+    </button>
+    <span class="text-sm text-muted" data-testid="toy-status">{{ current.status }}</span>
+  </div>
+
+  <div class="grid gap-6 md:grid-cols-2">
+    <section class="space-y-2">
+      <h2 class="text-sm text-muted">Events</h2>
+      <ol class="space-y-1 font-mono text-xs" data-testid="toy-log">
+        @for (type of current.log; track $index) {
+          <li class="rise w-fit rounded-md bg-surface px-2 py-1">{{ type }}</li>
+        }
+      </ol>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-sm text-muted">What the user sees</h2>
+      @if (current.status === 'running' && !current.text) {
+        <p class="text-sm text-muted">Looking for words…</p>
+      }
+      @if (current.text) {
+        <p
+          class="w-fit rounded-[1.25rem] rounded-es-md border border-line bg-surface px-4 py-3"
+          dir="auto"
+          data-testid="toy-text"
+        >
+          {{ current.text }}
+        </p>
+      }
+      @if (current.words.length) {
+        <p class="rise flex flex-wrap gap-1.5" data-testid="toy-words">
+          @for (word of current.words; track word) {
+            <span class="rounded-full border border-line bg-surface px-3 py-1 text-sm">{{
+              word
+            }}</span>
+          }
+        </p>
+      }
+      @for (block of current.blocks; track block.id) {
+        @switch (block.kind) {
+          @case ('show_word_card') {
+            <div
+              class="rise w-64 rounded-2xl border border-line bg-surface lift p-4"
+              data-testid="toy-word-card"
+            >
+              @if (block.props; as props) {
+                <p class="text-2xl font-bold">{{ props['concept_id'] }}</p>
+                <p class="text-sm text-muted">A word card the agent chose to show</p>
+              } @else {
+                <p class="font-mono text-xs text-muted">{{ block.argsText }}…</p>
+              }
+            </div>
+          }
+        }
+      }
+    </section>
+  </div>
+</div>

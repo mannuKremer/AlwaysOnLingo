@@ -3,9 +3,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { BaseEvent, EventType } from '@ag-ui/client';
 import { NEVER, Subject, of, throwError } from 'rxjs';
-import { ChatTurnResponse, ConversationResponse, SuggestedWord } from '../api/types';
+import { ChatRunState, ConversationResponse, SuggestedWord } from '../api/types';
 import { Auth } from '../core/auth';
+import { ChatRuns } from '../core/chat-runs';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
 import { AssistantMessage, ChatSession } from './chat-session';
@@ -22,7 +24,8 @@ const office: SuggestedWord = {
   verified: true,
 };
 
-const response: ChatTurnResponse = {
+/** A finished turn: the state it ends with, and its reply. */
+const response: ChatRunState & { message: string } = {
   conversation_id: 'c-1',
   title: 'A new job',
   message: 'Words for work',
@@ -33,8 +36,23 @@ const response: ChatTurnResponse = {
 };
 
 type Api = Partial<Record<keyof PacksApi, unknown>>;
+type Runs = Partial<Record<keyof ChatRuns, unknown>>;
 
-function setup(api: Api): ChatSession {
+/** A turn as the service streams it: a step, the reply, then the conversation's state. */
+function turnOf({ message, ...state }: typeof response) {
+  return of(
+    { type: EventType.RUN_STARTED, threadId: 't', runId: 'r' },
+    { type: EventType.STEP_STARTED, stepName: 'choose' },
+    { type: EventType.STEP_FINISHED, stepName: 'choose' },
+    { type: EventType.TEXT_MESSAGE_START, messageId: 'm', role: 'assistant' },
+    { type: EventType.TEXT_MESSAGE_CONTENT, messageId: 'm', delta: message },
+    { type: EventType.TEXT_MESSAGE_END, messageId: 'm' },
+    { type: EventType.STATE_SNAPSHOT, snapshot: state },
+    { type: EventType.RUN_FINISHED, threadId: 't', runId: 'r' },
+  ) as unknown as ReturnType<ChatRuns['start']>;
+}
+
+function setup(api: Api, runs: Runs = {}): ChatSession {
   localStorage.clear();
   session.set({ user: { id: 'user-1' } });
   TestBed.configureTestingModule({
@@ -44,6 +62,7 @@ function setup(api: Api): ChatSession {
       provideRouter([]),
       // The history column asks for the list after sign in and after every turn.
       { provide: PacksApi, useValue: { conversations: () => of([]), ...api } },
+      { provide: ChatRuns, useValue: runs },
       { provide: Auth, useValue: { session } },
     ],
   });
@@ -60,14 +79,13 @@ function lastReply(session: ChatSession): AssistantMessage {
 
 describe('ChatSession', () => {
   it('starts a conversation with the first message and moves to its address', () => {
-    const startConversation = vi.fn(() => of(response));
-    const chat = setup({ startConversation });
+    const start = vi.fn(() => turnOf(response));
+    const chat = setup({}, { start });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     expect(chat.send('  a new job in Moscow  ')).toBe(true);
 
-    expect(startConversation).toHaveBeenCalledWith({
-      text: 'a new job in Moscow',
+    expect(start).toHaveBeenCalledWith('a new job in Moscow', {
       target: 'ru',
       helper: 'he',
       level: 1,
@@ -87,15 +105,14 @@ describe('ChatSession', () => {
   });
 
   it('sends later messages to the same conversation, without the languages', () => {
-    const sendMessage = vi.fn(() => of({ ...response, words: [], added: [], removed: ['офис'] }));
-    const chat = setup({ startConversation: () => of(response), sendMessage });
+    const send = vi.fn(() => turnOf({ ...response, words: [], added: [], removed: ['офис'] }));
+    const chat = setup({}, { start: () => turnOf(response), send });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     chat.send('a new job');
     chat.send('I know офис');
 
-    expect(sendMessage).toHaveBeenCalledWith('c-1', {
-      text: 'I know офис',
+    expect(send).toHaveBeenCalledWith('c-1', 'I know офис', {
       level: 1,
       locale: 'en',
     });
@@ -105,11 +122,10 @@ describe('ChatSession', () => {
 
   it('refreshes the list of conversations after every turn', () => {
     const conversations = vi.fn(() => of([]));
-    const chat = setup({
-      conversations,
-      startConversation: () => of(response),
-      sendMessage: () => of(response),
-    });
+    const chat = setup(
+      { conversations },
+      { start: () => turnOf(response), send: () => turnOf(response) },
+    );
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const before = conversations.mock.calls.length; // once after sign in
 
@@ -120,13 +136,13 @@ describe('ChatSession', () => {
   });
 
   it('ignores an empty message and a message while one is pending', () => {
-    const startConversation = vi.fn(() => NEVER);
-    const chat = setup({ startConversation });
+    const start = vi.fn(() => NEVER);
+    const chat = setup({}, { start });
 
     expect(chat.send('   ')).toBe(false);
     expect(chat.send('first message')).toBe(true);
     expect(chat.send('second message')).toBe(false);
-    expect(startConversation).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
   });
 
   it('draws a saved conversation and takes its languages', () => {
@@ -136,8 +152,14 @@ describe('ChatSession', () => {
       target: 'it',
       helper: 'en',
       messages: [
-        { role: 'user', text: 'a cafe in Rome', added: [], removed: [] },
-        { role: 'assistant', text: 'Words for a cafe', added: ['caffè'], removed: [] },
+        { role: 'user', text: 'a cafe in Rome', added: [], removed: [], comparisons: [] },
+        {
+          role: 'assistant',
+          text: 'Words for a cafe',
+          added: ['caffè'],
+          removed: [],
+          comparisons: [],
+        },
       ],
       words: [{ ...office, word: 'caffè', translation: 'coffee' }],
       known: [],
@@ -165,7 +187,7 @@ describe('ChatSession', () => {
   });
 
   it('starts a new conversation when the languages change', () => {
-    const chat = setup({ startConversation: () => of(response) });
+    const chat = setup({}, { start: () => turnOf(response) });
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const home = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -191,20 +213,110 @@ describe('ChatSession', () => {
     ];
     for (const [status, problem] of cases) {
       TestBed.resetTestingModule();
-      const session = setup({
-        startConversation: () => throwError(() => new HttpErrorResponse({ status })),
-      });
+      const session = setup(
+        {},
+        { start: () => throwError(() => new HttpErrorResponse({ status })) },
+      );
       session.send('renting an apartment');
       expect(lastReply(session)).toMatchObject({ status: 'error', problem });
     }
   });
 
+  it('tells which step the pending reply is on', () => {
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+
+    chat.send('a song about rain');
+    expect(lastReply(chat).step).toBeUndefined();
+    events.next({ type: EventType.STEP_STARTED, stepName: 'research' } as BaseEvent);
+    expect(lastReply(chat)).toMatchObject({ status: 'pending', step: 'research' });
+    events.next({ type: EventType.STEP_STARTED, stepName: 'choose' } as BaseEvent);
+    expect(lastReply(chat).step).toBe('choose');
+  });
+
+  it('shows the words found while pending, and puts the list back when stopped', () => {
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+
+    chat.send('a new job');
+    events.next({ type: EventType.CUSTOM, name: 'word_found', value: office } as BaseEvent);
+
+    expect(chat.words()).toEqual([office]);
+    expect(chat.track()).toEqual({ target: 'ru', helper: 'he' });
+    expect(chat.lastAdded()).toEqual(['офис']);
+    expect(chat.landing()).toEqual([]);
+
+    chat.stop();
+    expect(chat.words()).toEqual([]);
+    expect(chat.track()).toBeNull();
+  });
+
+  it('shows the components the reply asked for, the ones the page knows', () => {
+    const comparison = {
+      words: [
+        { word: 'чашка', translation: 'כוס' },
+        { word: 'кружка', translation: 'ספל' },
+      ],
+      difference: 'A mug is bigger',
+    };
+    const call = (id: string, name: string, args: object) => [
+      { type: EventType.TOOL_CALL_START, toolCallId: id, toolCallName: name },
+      { type: EventType.TOOL_CALL_ARGS, toolCallId: id, delta: JSON.stringify(args) },
+      { type: EventType.TOOL_CALL_END, toolCallId: id },
+    ];
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    chat.send('a cafe');
+    for (const event of [
+      ...call('c1', 'show_comparison', comparison),
+      ...call('c2', 'show_something_new', {}),
+    ]) {
+      events.next(event as BaseEvent);
+    }
+    turnOf(response).subscribe((event) => events.next(event as BaseEvent));
+
+    expect(lastReply(chat).components).toEqual([{ name: 'show_comparison', props: comparison }]);
+  });
+
+  it('lands at the end only the words that were not found before', () => {
+    const desk: SuggestedWord = { ...office, word: 'стол', concept_id: 'desk' };
+    const events = new Subject<BaseEvent>();
+    const chat = setup({}, { start: () => events });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    chat.send('a new job');
+    events.next({ type: EventType.CUSTOM, name: 'word_found', value: office } as BaseEvent);
+    turnOf({ ...response, words: [office, desk], added: ['офис', 'стол'] }).subscribe((event) =>
+      events.next(event as BaseEvent),
+    );
+
+    expect(chat.words()).toEqual([office, desk]);
+    expect(lastReply(chat)).toMatchObject({ status: 'done', found: ['офис'] });
+    expect(chat.landing()).toEqual(['стол']);
+  });
+
+  it('names the problem when the turn fails after it started', () => {
+    const failed = of(
+      { type: EventType.RUN_STARTED, threadId: 't', runId: 'r' },
+      { type: EventType.RUN_ERROR, message: 'Busy', code: 'busy' },
+    ) as unknown as ReturnType<ChatRuns['start']>;
+    const session = setup({}, { start: () => failed });
+
+    session.send('renting an apartment');
+
+    expect(lastReply(session)).toMatchObject({ status: 'error', problem: 'busy' });
+    expect(session.conversationId()).toBeNull();
+  });
+
   it('tells when the daily quota renews', () => {
     vi.useFakeTimers({ now: new Date('2026-11-01T21:00:00Z') });
     const headers = new HttpHeaders({ 'Retry-After': '10799' });
-    const session = setup({
-      startConversation: () => throwError(() => new HttpErrorResponse({ status: 429, headers })),
-    });
+    const session = setup(
+      {},
+      { start: () => throwError(() => new HttpErrorResponse({ status: 429, headers })) },
+    );
 
     session.send('ordering at a cafe');
 
@@ -217,7 +329,7 @@ describe('ChatSession', () => {
   });
 
   it('forgets the conversation when the user signs out or changes', () => {
-    const chat = setup({ startConversation: () => of(response) });
+    const chat = setup({}, { start: () => turnOf(response) });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     TestBed.tick();
     chat.send('a job interview');
@@ -238,12 +350,12 @@ describe('ChatSession', () => {
   });
 
   it('stops a pending request and drops the answer that comes later', () => {
-    const answer = new Subject<ChatTurnResponse>();
-    const session = setup({ startConversation: () => answer });
+    const answer = new Subject<BaseEvent>();
+    const session = setup({}, { start: () => answer });
 
     session.send('a job interview');
     session.stop();
-    answer.next(response);
+    answer.next({ type: EventType.RUN_FINISHED } as BaseEvent);
 
     expect(lastReply(session).status).toBe('stopped');
     expect(session.busy()).toBe(false);
@@ -251,10 +363,10 @@ describe('ChatSession', () => {
 
   it('saves the list, and a reply that changes the words asks to save again', () => {
     const saveList = vi.fn(() => of({ id: 'list-1' }));
-    const sendMessage = vi.fn(() =>
-      of<ChatTurnResponse>({ ...response, message: 'Nothing new', added: [], removed: [] }),
+    const send = vi.fn(() =>
+      turnOf({ ...response, message: 'Nothing new', added: [], removed: [] }),
     );
-    const chat = setup({ startConversation: () => of(response), saveList, sendMessage });
+    const chat = setup({ saveList }, { start: () => turnOf(response), send });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     chat.send('a new job');
@@ -266,7 +378,7 @@ describe('ChatSession', () => {
     // A reply that changed nothing keeps the copy current; one that changed the words does not.
     chat.send('hello');
     expect(chat.saveState()).toBe('saved');
-    sendMessage.mockReturnValue(of({ ...response, added: ['стол'], removed: [] }));
+    send.mockReturnValue(turnOf({ ...response, added: ['стол'], removed: [] }));
     chat.send('more words');
     expect(chat.saveState()).toBe('changed');
   });

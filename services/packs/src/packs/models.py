@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 import emoji
+from ag_ui.core import RunAgentInput
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 Level = Literal[1, 2, 3]
@@ -35,6 +36,11 @@ class SuggestedWord(BaseModel):
     reason: str = Field(description="Why this word fits the request, in a few words.")
     concept_id: str | None = Field(default=None, description="Set when the word was found in the catalog.")
     verified: bool = Field(description="True when it comes from the reviewed catalog, false when generated.")
+    group: str | None = Field(
+        default=None,
+        description="The situation the chat put the word in, in the interface language; "
+        "none for words from /suggest or from before groups.",
+    )
 
 
 class SuggestResponse(BaseModel):
@@ -64,12 +70,34 @@ class ModelAnswer(BaseModel):
     words: list[ModelWord]
 
 
+class ModelChatWord(ModelWord):
+    """A word of the chat: also the situation it belongs to, so the page can group the list."""
+
+    group: str = Field(
+        description="The situation the word belongs to, 2 to 4 words in the interface language "
+        '(like "At the counter"). Words of one situation have exactly the same group.'
+    )
+
+
 # --- Chat: a conversation that refines one list of words ---
+
+
+class ModelComparison(BaseModel):
+    """Words of the list that are easy to confuse, as the model points them out."""
+
+    words: list[str] = Field(description="2 or 3 words of the list, exactly as written in it.")
+    difference: str = Field(
+        description="One or two short sentences on when to use each, in the interface language."
+    )
 
 
 class ModelChatAnswer(BaseModel):
     """One turn of the chat as the language model returns it: only what changes, never the whole list,
-    so words the user did not ask about cannot change by accident."""
+    so words the user did not ask about cannot change by accident.
+
+    The model writes the fields in this order, and a streamed answer arrives in it: the message first,
+    then what leaves the list (remove, known), so each word of add can be checked as soon as it is
+    written."""
 
     message: str = Field(
         description="One or two short sentences to the user, in the interface language: what changed, "
@@ -78,9 +106,13 @@ class ModelChatAnswer(BaseModel):
     remove: list[str] = Field(
         description="Words of the current list to take out, exactly as written in the list."
     )
-    add: list[ModelWord] = Field(description="New words for the list.")
     known: list[str] = Field(
         description="Words the user said in this message that they already know, in the target language."
+    )
+    add: list[ModelChatWord] = Field(description="New words for the list, each in its situation.")
+    compare: list[ModelComparison] = Field(
+        default=[],
+        description="Usually empty. At most one: words of the list a learner easily confuses.",
     )
     title: str | None = Field(
         default=None,
@@ -104,31 +136,64 @@ class ResearchNotes(BaseModel):
     )
 
 
-class ChatMessageRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=2000, description="The user's message, in any language.")
+# The longest message a user may send in the chat.
+MESSAGE_MAX = 2000
+
+
+class ChatSettings(BaseModel):
+    """A chat turn's settings. They travel in the AG-UI run's forwardedProps; the user's text is the
+    run's last user message."""
+
     level: Level | None = Field(default=None, description="Level for new words; may change between turns.")
     locale: str = Field(
         default="en", min_length=2, max_length=5, description="Interface language, for the bot's replies."
     )
 
 
-class StartConversationRequest(ChatMessageRequest):
+class StartChatSettings(ChatSettings):
     target: str = Field(min_length=2, max_length=3, description="Language being learned; fixed for good.")
     helper: str = Field(min_length=2, max_length=3, description="Language already known; fixed for good.")
+
+
+class ChatRunInput(RunAgentInput):
+    """An AG-UI run of one more turn in a conversation, with our settings in forwardedProps."""
+
+    forwarded_props: ChatSettings = Field(default_factory=ChatSettings)
+
+
+class StartChatRunInput(RunAgentInput):
+    """An AG-UI run that starts a conversation; forwardedProps also fixes its languages."""
+
+    forwarded_props: StartChatSettings
 
 
 # The longest title a conversation may have, whoever wrote it (the model or a rename).
 TITLE_MAX = 80
 
 
-class ChatTurnResponse(BaseModel):
+class ChatRunState(BaseModel):
+    """A conversation's state after a turn. A streamed turn sends it as the AG-UI state snapshot; the
+    reply text travels apart, as text message events."""
+
     conversation_id: str = Field(description="The conversation, also the web address /conversations/<id>.")
     title: str | None = Field(description="The conversation's title; none until the model has named it.")
-    message: str = Field(description="The bot's short reply: what changed, or a question.")
     words: list[SuggestedWord] = Field(description="The whole list after this turn.")
     added: list[str] = Field(description="Words that joined the list in this turn.")
     removed: list[str] = Field(description="Words that left the list in this turn.")
     model: str
+
+
+class ComparedWord(BaseModel):
+    word: str
+    translation: str
+
+
+class Comparison(BaseModel):
+    """A comparison card in a reply: words of the list that are easy to confuse, side by side. The
+    model chooses to show one (generative UI); the service checks its words are in the list."""
+
+    words: list[ComparedWord]
+    difference: str = Field(description="When to use each, in the interface language.")
 
 
 class ConversationMessage(BaseModel):
@@ -136,6 +201,7 @@ class ConversationMessage(BaseModel):
     text: str
     added: list[str] = Field(default=[], description="For a reply: words it added.")
     removed: list[str] = Field(default=[], description="For a reply: words it removed.")
+    comparisons: list[Comparison] = Field(default=[], description="For a reply: its comparison cards.")
 
 
 class SavedListStatus(BaseModel):

@@ -4,6 +4,12 @@
   "translations": {
     "nav.new_chat": "Nuova chat",
     "reply.pending": "Cerco le parole…",
+    "comparison.title": "Facili da confondere",
+    "chat.more": "Altre parole",
+    "chat.more_message": "Altre parole, per favore",
+    "reply.step_research": "Mi informo sull'argomento…",
+    "reply.step_choose": "Scelgo le parole…",
+    "reply.step_check": "Le controllo nel catalogo…",
     "reply.stopped": "Interrotto.",
     "reply.unreachable": "Il servizio delle parole non è disponibile ora. Riprova tra un momento.",
     "reply.busy": "Il servizio delle parole è occupato. Riprova tra un momento.",

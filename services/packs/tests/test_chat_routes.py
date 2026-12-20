@@ -1,6 +1,8 @@
 """The chat's HTTP routes: who may call, the quota, 404 for someone else's conversation, and a reload.
 The caller, the quota store, the model and the storage are fakes; the storage keeps everything in memory."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import InMemorySaver
@@ -49,8 +51,58 @@ def chat():
     app.dependency_overrides.clear()
 
 
-def start(client: TestClient, text: str = "a new job", **extra):
-    return client.post("/conversations", json={"text": text, "target": "ru", "helper": "he", **extra})
+def run_body(text: str, thread_id: str = "new", **forwarded) -> dict:
+    return {
+        "threadId": thread_id,
+        "runId": "r1",
+        "state": {},
+        "messages": [{"id": "u1", "role": "user", "content": text}],
+        "tools": [],
+        "context": [],
+        "forwardedProps": forwarded,
+    }
+
+
+def events(response) -> list[dict]:
+    """The SSE frames of a response, each `data: {json}` line as a dict."""
+    return [json.loads(line.removeprefix("data: ")) for line in response.text.splitlines() if line]
+
+
+def start_run(client: TestClient, text: str = "a new job", **forwarded):
+    return client.post(
+        "/conversations/runs", json=run_body(text, **{"target": "ru", "helper": "he", **forwarded})
+    )
+
+
+def send_run(client: TestClient, conversation_id: str, text: str = "more", **forwarded):
+    return client.post(
+        f"/conversations/{conversation_id}/runs", json=run_body(text, conversation_id, **forwarded)
+    )
+
+
+class Turn:
+    """A streamed turn read as one answer: the state it ended with, and its reply as "message".
+    A run refused before it started is a plain HTTP error, read as its JSON body."""
+
+    def __init__(self, response):
+        self.status_code = response.status_code
+        self.response = response
+
+    def json(self) -> dict:
+        if self.status_code != 200:
+            return self.response.json()
+        sent = events(self.response)
+        state = next(event["snapshot"] for event in sent if event["type"] == "STATE_SNAPSHOT")
+        reply = "".join(event["delta"] for event in sent if event["type"] == "TEXT_MESSAGE_CONTENT")
+        return {**state, "message": reply}
+
+
+def start(client: TestClient, text: str = "a new job", **forwarded) -> Turn:
+    return Turn(start_run(client, text, **forwarded))
+
+
+def send(client: TestClient, conversation_id: str, text: str = "more") -> Turn:
+    return Turn(send_run(client, conversation_id, text))
 
 
 def test_a_conversation_refines_its_list_across_turns(chat):
@@ -63,7 +115,7 @@ def test_a_conversation_refines_its_list_across_turns(chat):
     assert [(w["word"], w["verified"]) for w in body["words"]] == [("офис", True), ("начальник", False)]
 
     as_(MANNU, answer("Swapped one", remove=["начальник"], add=[SALARY]))
-    second = client.post(f"/conversations/{conversation_id}/messages", json={"text": "more about money"})
+    second = send(client, conversation_id, "more about money")
     assert second.status_code == 200
     assert [w["word"] for w in second.json()["words"]] == ["офис", "зарплата"]
     assert (second.json()["added"], second.json()["removed"]) == (["зарплата"], ["начальник"])
@@ -83,8 +135,14 @@ def test_a_reload_gets_the_whole_conversation_without_counting(chat):
         "target": "ru",
         "helper": "he",
         "messages": [
-            {"role": "user", "text": "a new job", "added": [], "removed": []},
-            {"role": "assistant", "text": "Words for work", "added": ["офис"], "removed": []},
+            {"role": "user", "text": "a new job", "added": [], "removed": [], "comparisons": []},
+            {
+                "role": "assistant",
+                "text": "Words for work",
+                "added": ["офис"],
+                "removed": [],
+                "comparisons": [],
+            },
         ],
         "words": page.json()["words"],
         "known": [],
@@ -100,8 +158,7 @@ def test_someone_elses_conversation_is_not_found(chat):
 
     model = as_(DANA, answer(add=[BOSS]))
     assert client.get(f"/conversations/{conversation_id}").status_code == 404
-    sent = client.post(f"/conversations/{conversation_id}/messages", json={"text": "hi"})
-    assert sent.status_code == 404
+    assert send(client, conversation_id, "hi").status_code == 404
     assert model.prompts == []  # nothing reached the model
     assert store.used == 1  # and nothing was counted
 
@@ -126,21 +183,13 @@ def test_the_languages_are_checked_before_counting(chat):
     assert store.used == 0
 
 
-def test_a_failed_first_message_leaves_no_conversation_and_no_count(chat):
-    client, as_, store, storage = chat
-    as_(MANNU, RuntimeError("provider down"))
-    assert start(client).status_code == 503
-    assert store.used == 0
-    assert storage.conversations._rows == {}
-
-
 def test_the_languages_belong_to_the_conversation(chat):
     client, as_, _, _ = chat
     as_(MANNU, answer(add=[OFFICE]))
     conversation_id = start(client).json()["conversation_id"]
-    # A later message cannot change the track: it has no target or helper, and the prompt keeps Russian.
+    # A later turn cannot change the track: a target in its settings is ignored, the prompt keeps Russian.
     model = as_(MANNU, answer())
-    client.post(f"/conversations/{conversation_id}/messages", json={"text": "more", "target": "it"})
+    send_run(client, conversation_id, target="it")
     assert "learn in Russian" in model.prompts[0]
 
 
@@ -166,10 +215,6 @@ def test_a_used_up_quota_stops_the_search_but_not_the_turn(chat):
 
 
 # --- The list of conversations: titles, rename, delete ---
-
-
-def send(client: TestClient, conversation_id: str, text: str = "more"):
-    return client.post(f"/conversations/{conversation_id}/messages", json={"text": text})
 
 
 def test_the_first_answer_names_the_conversation_and_a_later_one_never_renames_it(chat):
@@ -276,3 +321,87 @@ def test_the_iphone_key_has_no_list(chat, method, path):
     as_(Caller("app:ios", 100))
     kwargs = {"json": {"title": "x"}} if method == "patch" else {}
     assert getattr(client, method)(path, **kwargs).status_code == 403
+
+
+# The streamed runs, event by event.
+
+
+def test_a_streamed_turn_is_the_same_turn_as_events(chat):
+    client, as_, store, _ = chat
+    as_(MANNU, answer("Words for work", add=[OFFICE, BOSS]))
+
+    response = start_run(client)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    sent = events(response)
+    assert [(event["type"], event.get("stepName") or event.get("name")) for event in sent] == [
+        ("RUN_STARTED", None),
+        ("STEP_STARTED", "choose"),
+        # The first word, as soon as the model started the second one; the last comes with the list.
+        ("CUSTOM", "word_found"),
+        ("STEP_FINISHED", "choose"),
+        ("STEP_STARTED", "check"),
+        ("STEP_FINISHED", "check"),
+        ("TEXT_MESSAGE_START", None),
+        ("TEXT_MESSAGE_CONTENT", None),
+        ("TEXT_MESSAGE_END", None),
+        ("STATE_SNAPSHOT", None),
+        ("RUN_FINISHED", None),
+    ]
+    assert sent[2]["value"]["word"] == "офис"
+    assert sent[7]["delta"] == "Words for work"
+    snapshot = sent[9]["snapshot"]
+    assert [w["word"] for w in snapshot["words"]] == ["офис", "начальник"]
+    assert store.used == 1
+
+    # The conversation it started is a normal one: the next streamed turn continues it.
+    as_(MANNU, answer("Swapped one", remove=["начальник"], add=[SALARY]))
+    conversation_id = snapshot["conversation_id"]
+    second = send_run(client, conversation_id, "more about money")
+    assert [w["word"] for w in events(second)[-2]["snapshot"]["words"]] == ["офис", "зарплата"]
+    assert store.used == 2
+
+
+def test_a_failed_streamed_turn_ends_with_run_error_and_no_count(chat):
+    client, as_, store, storage = chat
+    as_(MANNU, RuntimeError("provider down"))
+
+    response = start_run(client)
+
+    # The 200 and RUN_STARTED were already sent when the model failed.
+    assert response.status_code == 200
+    started, choosing, error = events(response)
+    assert started["type"] == "RUN_STARTED"
+    # The step that failed started and never finished.
+    assert (choosing["type"], choosing["stepName"]) == ("STEP_STARTED", "choose")
+    assert (error["type"], error["code"]) == ("RUN_ERROR", "busy")
+    assert "provider down" not in error["message"]
+    assert store.used == 0
+    assert storage.conversations._rows == {}
+
+
+def test_a_streamed_run_is_refused_before_it_starts(chat):
+    client, as_, store, _ = chat
+    model = as_(MANNU, answer())
+    assert start_run(client, target="xx").status_code == 422  # an unknown language
+    assert client.post("/conversations/runs", json=run_body("a new job")).status_code == 422  # no languages
+    assert client.post("/conversations/runs", json={"text": "not a run"}).status_code == 422
+
+    as_(DANA, answer())
+    stranger = send_run(client, "00000000-0000-4000-8000-000000000000", "hi")
+    assert stranger.status_code == 404
+
+    as_(Caller("app:ios", 100), answer())
+    assert start_run(client).status_code == 403
+    assert model.prompts == []
+    assert store.used == 0
+
+
+def test_a_streamed_turn_with_research_reports_it_first(chat):
+    client, as_, *_ = chat
+    as_(MANNU, answer("Words for work", add=[OFFICE]), researcher=FakeResearcher("notes", searches=0))
+
+    steps = [event["stepName"] for event in events(start_run(client)) if event["type"] == "STEP_STARTED"]
+
+    assert steps == ["research", "choose", "check"]

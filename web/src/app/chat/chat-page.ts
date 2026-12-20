@@ -106,6 +106,18 @@ export class ChatPage {
     this.submit();
   }
 
+  /** After a reply that left words in the list, one tap asks for more, as the reply offers. */
+  protected readonly canAskMore = computed(() => {
+    const last = this.session.messages().at(-1);
+    return last?.role === 'assistant' && last.status === 'done' && this.session.words().length > 0;
+  });
+
+  protected askMore(): void {
+    // In the user's words: the reply offered more, this takes it. Read here, not when the module
+    // loads, which is before the interface language's translations are in.
+    this.session.send($localize`:@@chat.more_message:More words, please`);
+  }
+
   protected submit(): void {
     if (this.canSend() && this.session.send(this.draft())) {
       this.draft.set('');

@@ -1,12 +1,20 @@
 """The web chat: a conversation that refines one list of words, kept between turns and visits."""
 
+import asyncio
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
+from ag_ui.core import BaseEvent, EventType, RunAgentInput
+from ag_ui.encoder import EventEncoder
 from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import StreamingResponse
 
 from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
-from ..chat import ChatContext, ChatModel
+from ..chat import ChatContext, ChatModel, OnProgress, TurnResult
+from ..chat_events import progress_event, run_failed, run_started, run_text, turn_events
 from ..config import Settings, get_settings
 from ..conversations import (
     ChatStorage,
@@ -22,16 +30,19 @@ from ..conversations import (
 )
 from ..deps import get_catalog, get_chat, get_chat_model, get_researcher
 from ..models import (
-    ChatMessageRequest,
-    ChatTurnResponse,
+    ChatRunInput,
+    ChatRunState,
+    ChatSettings,
     ConversationResponse,
     ConversationSummary,
     RenameConversationRequest,
-    StartConversationRequest,
+    StartChatRunInput,
+    StartChatSettings,
 )
 from ..research import AllowSearch, Researcher
 
 router = APIRouter(prefix="/conversations", tags=["chat"])
+logger = logging.getLogger(__name__)
 
 # Every dependency in one place; the caller comes first, so a stranger is refused before anything runs.
 CallerDep = Annotated[Caller, Depends(get_caller)]
@@ -66,22 +77,19 @@ def search_quota(caller: Caller, store: AccessStore | None, settings: Settings) 
 def context(
     target: str,
     helper: str,
-    request: ChatMessageRequest,
+    turn: ChatSettings,
     catalog: Catalog,
     model: ChatModel,
     researcher: Researcher | None,
     allow_search: AllowSearch,
 ) -> ChatContext:
-    return ChatContext(
-        target, helper, request.level, request.locale, catalog, model, researcher, allow_search
-    )
+    return ChatContext(target, helper, turn.level, turn.locale, catalog, model, researcher, allow_search)
 
 
-def response(conversation: Conversation, result, model: ChatModel) -> ChatTurnResponse:
-    return ChatTurnResponse(
+def run_state(conversation: Conversation, result: TurnResult, model: ChatModel) -> ChatRunState:
+    return ChatRunState(
         conversation_id=conversation.id,
         title=conversation.title,
-        message=result.message,
         words=result.words,
         added=result.added,
         removed=result.removed,
@@ -89,50 +97,88 @@ def response(conversation: Conversation, result, model: ChatModel) -> ChatTurnRe
     )
 
 
-@router.post("", response_model=ChatTurnResponse)
-async def start(
-    request: StartConversationRequest,
-    caller: CallerDep,
-    store: StoreDep,
-    settings: SettingsDep,
-    catalog: CatalogDep,
-    model: ModelDep,
-    chat: ChatDep,
-    researcher: ResearcherDep,
-) -> ChatTurnResponse:
-    """Starts a conversation with its first message. Its languages are fixed from now on."""
-    signed_in(caller)
+def check_languages(request: StartChatSettings, catalog: Catalog) -> None:
     for code in (request.target, request.helper):
         if code not in catalog.languages:
             raise HTTPException(422, f"Unknown language: {code}")
     if request.target == request.helper:
         raise HTTPException(422, "target and helper must differ")
-    await charge_quota(caller, store, settings.system_daily_limit)
+
+
+def message_text(run: RunAgentInput) -> str:
     try:
-        conversation, result = await start_conversation(
-            chat,
-            caller.id,
-            request.text,
-            context(
-                request.target,
-                request.helper,
-                request,
-                catalog,
-                model,
-                researcher,
-                search_quota(caller, store, settings),
-            ),
-        )
+        return run_text(run)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+async def counted[T](turn: Awaitable[T], caller: Caller, store: AccessStore | None) -> T:
+    """The turn, with its request given back to the quota when it fails."""
+    try:
+        return await turn
     except Exception:
         await refund_quota(caller, store)
         raise
-    return response(conversation, result, model)
 
 
-@router.post("/{conversation_id}/messages", response_model=ChatTurnResponse)
-async def send(
-    conversation_id: str,
-    request: ChatMessageRequest,
+# Turns that are still running. asyncio keeps only a weak reference to a task, so a task nobody holds
+# may be collected before it finishes; this set holds each one until it is done.
+_running_turns: set[asyncio.Task] = set()
+
+
+def stream_turn(
+    run: RunAgentInput,
+    turn: Callable[[OnProgress], Awaitable[tuple[Conversation, TurnResult]]],
+    model: ChatModel,
+) -> StreamingResponse:
+    """A turn as an AG-UI event stream. Everything that can be refused (sign in, the conversation,
+    the languages, the quota) was checked before this, as plain HTTP errors; from here on a failure
+    is a RUN_ERROR event, because the 200 and the first event are already sent.
+
+    The turn and the stream meet at a queue, like a Go channel: the turn puts events in as they
+    happen, the stream takes them out and sends them. The turn runs as a task of its own, so a
+    closed tab stops the stream but not the turn: the conversation is still saved and the quota
+    stays right, and the answer is there after a reload.
+    """
+    encoder = EventEncoder()
+    events: asyncio.Queue[BaseEvent] = asyncio.Queue()
+
+    def on_progress(progress) -> None:
+        events.put_nowait(progress_event(progress))
+
+    async def produce() -> None:
+        try:
+            conversation, result = await turn(on_progress)
+        except Exception as error:
+            logger.warning("Streamed chat turn failed: %s", error)
+            events.put_nowait(run_failed(error))
+            return
+        state = run_state(conversation, result, model)
+        for event in turn_events(run, str(uuid.uuid4()), result.message, state, result.comparisons):
+            events.put_nowait(event)
+
+    task = asyncio.create_task(produce())
+    _running_turns.add(task)
+    task.add_done_callback(_running_turns.discard)
+
+    async def frames():
+        yield encoder.encode(run_started(run))
+        while True:
+            event = await events.get()
+            yield encoder.encode(event)
+            if event.type in (EventType.RUN_FINISHED, EventType.RUN_ERROR):
+                return
+
+    return StreamingResponse(frames(), media_type=encoder.get_content_type())
+
+
+# The OpenAPI entry of a streamed turn: AG-UI events, whose STATE_SNAPSHOT is a ChatRunState.
+STREAMED = {200: {"model": ChatRunState, "content": {"text/event-stream": {}}}}
+
+
+@router.post("/runs", responses=STREAMED, response_class=StreamingResponse)
+async def start_run(
+    run: StartChatRunInput,
     caller: CallerDep,
     store: StoreDep,
     settings: SettingsDep,
@@ -140,30 +186,66 @@ async def send(
     model: ModelDep,
     chat: ChatDep,
     researcher: ResearcherDep,
-) -> ChatTurnResponse:
-    """One more message in the caller's conversation. 404 when it is not theirs."""
+) -> StreamingResponse:
+    """Starts a conversation with its first turn, streamed as AG-UI events. The message is the run's
+    last user message; target, helper, level and locale come in forwardedProps. The languages are
+    fixed from now on."""
     signed_in(caller)
+    text = message_text(run)
+    request = run.forwarded_props
+    check_languages(request, catalog)
+    await charge_quota(caller, store, settings.system_daily_limit)
+    turn_context = context(
+        request.target,
+        request.helper,
+        request,
+        catalog,
+        model,
+        researcher,
+        search_quota(caller, store, settings),
+    )
+
+    def turn(on_progress: OnProgress):
+        return counted(start_conversation(chat, caller.id, text, turn_context, on_progress), caller, store)
+
+    return stream_turn(run, turn, model)
+
+
+@router.post("/{conversation_id}/runs", responses=STREAMED, response_class=StreamingResponse)
+async def send_run(
+    conversation_id: str,
+    run: ChatRunInput,
+    caller: CallerDep,
+    store: StoreDep,
+    settings: SettingsDep,
+    catalog: CatalogDep,
+    model: ModelDep,
+    chat: ChatDep,
+    researcher: ResearcherDep,
+) -> StreamingResponse:
+    """One more turn in the caller's conversation, streamed as AG-UI events; level and locale come in
+    forwardedProps. 404 when it is not theirs."""
+    signed_in(caller)
+    text = message_text(run)
+    request = run.forwarded_props
     conversation = await owned_conversation(chat, conversation_id, caller.id)
     await charge_quota(caller, store, settings.system_daily_limit)
-    try:
-        conversation, result = await continue_conversation(
-            chat,
-            conversation,
-            request.text,
-            context(
-                conversation.target,
-                conversation.helper,
-                request,
-                catalog,
-                model,
-                researcher,
-                search_quota(caller, store, settings),
-            ),
+    turn_context = context(
+        conversation.target,
+        conversation.helper,
+        request,
+        catalog,
+        model,
+        researcher,
+        search_quota(caller, store, settings),
+    )
+
+    def turn(on_progress: OnProgress):
+        return counted(
+            continue_conversation(chat, conversation, text, turn_context, on_progress), caller, store
         )
-    except Exception:
-        await refund_quota(caller, store)
-        raise
-    return response(conversation, result, model)
+
+    return stream_turn(run, turn, model)
 
 
 @router.get("", response_model=list[ConversationSummary])

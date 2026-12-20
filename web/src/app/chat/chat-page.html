@@ -203,6 +203,20 @@
               <app-assistant-reply [message]="message" />
             }
           }
+          @if (canAskMore()) {
+            <!-- Under the latest reply, in line with its bubble (the badger is 40px plus the gap). -->
+            <div class="-mt-5 ps-[3.25rem]">
+              <button
+                type="button"
+                class="rise flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-medium hover:border-edge"
+                (click)="askMore()"
+                data-testid="ask-more"
+              >
+                <span aria-hidden="true" class="font-bold text-mint">+</span>
+                <span i18n="@@chat.more">More words</span>
+              </button>
+            </div>
+          }
           @if (!session.messages().length) {
             @switch (session.loadState()) {
               @case ('loading') {
@@ -366,6 +380,7 @@
           [track]="track"
           [added]="session.lastAdded()"
           [removed]="session.lastRemoved()"
+          [landing]="session.landing()"
           [saveState]="session.saveState()"
           [saving]="session.saving()"
           [saveFailed]="session.saveFailed()"

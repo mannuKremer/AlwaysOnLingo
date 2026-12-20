@@ -14,7 +14,23 @@
             <span class="size-2 animate-bounce rounded-full bg-ink [animation-delay:120ms]"></span>
             <span class="size-2 animate-bounce rounded-full bg-mint [animation-delay:240ms]"></span>
           </span>
-          <span i18n="@@reply.pending">Looking for words…</span>
+          <!-- The step the service reports; a step this page does not know reads as the general line. -->
+          @switch (reply.step) {
+            @case ('research') {
+              <span i18n="@@reply.step_research" data-step="research"
+                >Reading up on the topic…</span
+              >
+            }
+            @case ('choose') {
+              <span i18n="@@reply.step_choose" data-step="choose">Choosing words…</span>
+            }
+            @case ('check') {
+              <span i18n="@@reply.step_check" data-step="check">Checking them in the catalog…</span>
+            }
+            @default {
+              <span i18n="@@reply.pending">Looking for words…</span>
+            }
+          }
         </div>
       }
       @case ('stopped') {
@@ -98,6 +114,14 @@
                 <span class="px-1 text-muted" i18n="@@reply.more_added">and {{ more }} more</span>
               }
             </p>
+          }
+          <!-- Generative UI: the components the model chose for this reply, the ones this page knows. -->
+          @for (component of reply.components; track $index) {
+            @switch (component.name) {
+              @case ('show_comparison') {
+                <app-comparison-card [comparison]="component.props" />
+              }
+            }
           }
         </div>
       }

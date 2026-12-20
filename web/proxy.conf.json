@@ -3,5 +3,10 @@
     "target": "http://localhost:8001",
     "pathRewrite": { "^/api": "" },
     "changeOrigin": true
+  },
+  "/toy-agent": {
+    "target": "http://localhost:8002",
+    "pathRewrite": { "^/toy-agent": "/agent" },
+    "changeOrigin": true
   }
 }

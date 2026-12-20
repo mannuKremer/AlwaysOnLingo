@@ -56,6 +56,15 @@ The backend is ready as is (Supabase, CDN, pipeline, services). The app is nativ
 - Passive spaced repetition: the rotation shows words more or less often by time and by a one tap I know this, without quizzes.
 - A teacher sends a weekly word list to students' Lock Screens.
 
+### 9. A Node.js service for real time work
+
+The Python service decides (AI, lists, quota); a second service in Node.js would carry the work that is about long-lived connections and pushes, where Node is strong. It holds no business logic: whatever decides stays in the Python service.
+
+1. Sync and push. A list saved on the site does not reach the iPhone until the app happens to sync. The service listens to changes in Supabase, sends a silent push through APNs so the Word Widget and the Lock Screen Card refresh (see item 4), and keeps a WebSocket open so other open tabs of the site update at once.
+2. The MCP server of item 3.8, written with the TypeScript MCP SDK (the reference implementation): any AI assistant can read the user's lists and words, and add to them, through the same service API.
+
+Later, if there are several agents: a gateway in front of them for AG-UI streams (routing, reconnect, rate limits).
+
 ### In progress elsewhere
 
 Items 2 (personal word packs), 5 (the web app) and 5b (the look) have grown into decision logs of their own. Their history and their Next lines live in `docs/decisions/word-packs.md`, `docs/decisions/web-app.md` and `docs/decisions/look.md`.

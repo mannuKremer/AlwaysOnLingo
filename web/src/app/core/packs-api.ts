@@ -2,8 +2,6 @@ import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  ChatMessageRequest,
-  ChatTurnResponse,
   ConversationResponse,
   ConversationSummary,
   ListResponse,
@@ -12,7 +10,6 @@ import {
   LookResponse,
   MeResponse,
   SuggestRequest,
-  StartConversationRequest,
   SuggestResponse,
   UpdateListRequest,
 } from '../api/types';
@@ -41,19 +38,6 @@ export class PacksApi {
   /** A look for the site from what the user wrote; counted in the same daily quota. */
   look(request: LookRequest): Observable<LookResponse> {
     return this.http.post<LookResponse>(`${config.apiBaseUrl}/look`, request);
-  }
-
-  /** Starts a conversation with its first message; its languages are fixed from then on. */
-  startConversation(request: StartConversationRequest): Observable<ChatTurnResponse> {
-    return this.http.post<ChatTurnResponse>(`${config.apiBaseUrl}/conversations`, request);
-  }
-
-  /** One more message in a conversation of this user; 404 when it is not theirs. */
-  sendMessage(id: string, request: ChatMessageRequest): Observable<ChatTurnResponse> {
-    return this.http.post<ChatTurnResponse>(
-      `${config.apiBaseUrl}/conversations/${encodeURIComponent(id)}/messages`,
-      request,
-    );
   }
 
   /** The whole conversation, to draw it again; not counted in the quota. */

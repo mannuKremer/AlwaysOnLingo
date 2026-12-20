@@ -4,6 +4,7 @@ import {
   fakeCatalog,
   firstTurn,
   onStart,
+  streamed,
   savedConversation,
   signIn,
 } from './fixtures';
@@ -39,7 +40,7 @@ async function fakeVoices(page: Page, langs: string[]) {
 async function openList(page: Page) {
   await fakeCatalog(page);
   await signIn(page);
-  await onStart(page, (route) => route.fulfill({ json: firstTurn }));
+  await onStart(page, (route) => route.fulfill(streamed(firstTurn)));
   await page.route(`**/api/conversations/${conversationId}`, (route) =>
     route.fulfill({ json: savedConversation }),
   );
