@@ -24,6 +24,7 @@ This is a personal and portfolio project: I use it every day, and the site is in
 On the web, at [alwaysonlingo.web.app](https://alwaysonlingo.web.app) (invite only for now):
 
 - Create: describe a situation ("I'm moving to Haifa", "a doctor's visit in Moscow") and refine the list together in a conversation ("I know кофе", "more spoken"). Green marks a word from the verified catalog, orange one the model generated. Every reply says which words it added and removed.
+- Streaming: a turn streams over AG-UI, so the reply shows which step it is on (research, choose, check) and each word joins the list the moment the model writes it and the catalog checks it. Words are grouped by situation, with a More words button, and for words that are easy to confuse the model can draw a comparison card.
 - Research: when you ask for words from a song, a book or a topic the model does not know, a small agent searches the web first (at most three searches a turn) and takes the words from what it found.
 - Conversations are kept on the server, named by the model, and can be searched, renamed and deleted.
 - My lists: save a conversation's list and choose the one that rotates on the iPhone Lock Screen. The phone signs in to the same account.
@@ -76,7 +77,7 @@ Content flow. Supabase is the source of truth. A Node and TypeScript pipeline ad
 
 Words for you. The web app and the Create tab send what the user wrote to the packs service, a Python service on Cloud Run. It checks who is calling (a Supabase token from the web app, verified against Supabase's public keys and an invite list, or an API key from the iPhone), counts a daily quota in Postgres in one atomic step, asks the model for words as structured output (Pydantic schemas), and checks each one against the verified catalog. The model sits behind one small generic interface, and models are reached through OpenRouter, so changing the model is a setting.
 
-The chat. Each conversation is a LangGraph graph with a Postgres checkpointer, one thread per conversation. The browser sends only the new message; the service rebuilds the prompt from the saved state every turn. The model answers only with what changes (words to add and remove, words the user knows), never the whole list, so words nobody asked about cannot change by accident. Code then enforces what a prompt cannot: known words stay out, the list is capped, and a word or reply in the wrong alphabet is dropped or asked again. Before answering, a tool calling agent may search the web; its notes go into that turn's prompt only and are never saved.
+The chat. Each conversation is a LangGraph graph with a Postgres checkpointer, one thread per conversation. The browser sends only the new message; the service rebuilds the prompt from the saved state every turn. The model answers only with what changes (words to add and remove, words the user knows), never the whole list, so words nobody asked about cannot change by accident. Code then enforces what a prompt cannot: known words stay out, the list is capped, and a word or reply in the wrong alphabet is dropped or asked again. Before answering, a tool calling agent may search the web; its notes go into that turn's prompt only and are never saved. A turn is an AG-UI run: the service streams its steps with LangGraph's stream writer, parses the model's structured answer as partial JSON so each word is reported as soon as it is written, and the Angular client folds the events into the turn with RxJS.
 
 Measuring. Every request is traced in LangSmith. Evals in `services/packs/evals/` run fixed datasets through the real pipeline with code evaluators (does the level match, how many words come from the catalog, did the look designer design or ask when it should, how many colors survived the contrast check), and the same eval compares models on quality, latency and cost.
 
@@ -91,7 +92,7 @@ Release flow. Changing and releasing are separate. Every pull request is built b
 | `AlwaysOnLingo/` | The iPhone app (SwiftUI) |
 | `AlwaysOnLingoWidget/` | Widget extension: Word Widget, Lock Screen Card, shared card design |
 | `LingoCore/` | Local Swift package shared by the app and the widget: models, content store, rotation, search, sync, settings. Tested with Swift Testing |
-| `web/` | The web app (Angular): Home, Create (the chat), My lists and Site settings, unit tests with Vitest and end to end tests with Playwright |
+| `web/` | The web app (Angular): Home, Create (the chat, streamed over AG-UI), My lists and Site settings, unit tests with Vitest and end to end tests with Playwright |
 | `services/packs/` | The packs service (Python, FastAPI, LangGraph): suggestions, the chat with memory and research, lists, the look, with sign in checks, a quota, tests and evals |
 | `content-pipeline/` | Node and TypeScript tools: add, import, validate, publish |
 | `supabase/` | Database config, migrations and database tests (pgTAP) |
@@ -102,7 +103,7 @@ Release flow. Changing and releasing are separate. Every pull request is built b
 
 ## Stack
 
-SwiftUI, WidgetKit, ActivityKit, BackgroundTasks · Swift Testing · Supabase (Postgres, Auth, Storage, CDN) · Python, FastAPI, Pydantic, LangChain, LangGraph, OpenRouter, Tavily, LangSmith · Google Cloud Run, Secret Manager · Firebase Hosting · Angular, Tailwind, Vitest, Playwright · Node, TypeScript · GitHub Actions · Xcode Cloud · TestFlight
+SwiftUI, WidgetKit, ActivityKit, BackgroundTasks · Swift Testing · Supabase (Postgres, Auth, Storage, CDN) · Python, FastAPI, Pydantic, LangChain, LangGraph, AG-UI, OpenRouter, Tavily, LangSmith · Google Cloud Run, Secret Manager · Firebase Hosting · Angular, Tailwind, Vitest, Playwright · Node, TypeScript · GitHub Actions · Xcode Cloud · TestFlight
 
 No third party dependencies in the app.
 
@@ -126,7 +127,7 @@ Most of this project was built together with Claude (Anthropic), from the Mac an
 
 ## Where it is going
 
-The experiment comes first: do words seen on the Lock Screen all day actually stick? Next: matching words by meaning with embeddings and pgvector (today matching is by form, so a word can land on the wrong meaning), an agent that builds a list with tools and shows its steps as they happen, and evals with simulated users and a model as judge. Later: practice on the web, more screens (Watch, Mac, StandBy) and Android.
+The experiment comes first: do words seen on the Lock Screen all day actually stick? Next: matching words by meaning with embeddings and pgvector (today matching is by form, so a word can land on the wrong meaning), an agent that builds a list with tools, and evals with simulated users and a model as judge. Later: practice on the web, more screens (Watch, Mac, StandBy) and Android.
 
 ## License
 
