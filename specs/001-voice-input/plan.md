@@ -6,7 +6,7 @@
 
 The site records between two taps with the browser's `MediaRecorder` and sends the recording to a new
 route of the packs service. The service asks a speech model through OpenRouter for the text, with a hint
-built from the user's languages, and returns it. The site adds the text to the message box. The user
+that names the user's languages (learned, helper, interface), and returns it. The site adds the text to the message box. The user
 corrects it and presses Send as today; the chat itself does not change.
 
 ## Technical Context

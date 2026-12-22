@@ -11,7 +11,7 @@ from .config import get_settings
 from .conversations import open_chat_storage
 from .errors import ConversationNotFound, ListNotFound, ModelUnavailable, NothingToSave
 from .models import ModelFailure
-from .routes import chat, lists, look, words
+from .routes import chat, lists, look, transcriptions, words
 from .tracing import configure_tracing
 
 
@@ -72,3 +72,4 @@ app.include_router(words.router)
 app.include_router(look.router)
 app.include_router(chat.router)
 app.include_router(lists.router)
+app.include_router(transcriptions.router)

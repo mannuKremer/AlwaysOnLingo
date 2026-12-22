@@ -47,7 +47,7 @@ no part of it is dropped or translated.
 
 **Why this priority**: in a product for learning words this is the normal sentence, not a rare one.
 
-**Independent Test**: dictate sentences that mix the interface language with the language being learned
+**Independent Test**: dictate sentences that mix the helper language with the language being learned
 and compare the text with what was said.
 
 **Acceptance Scenarios**:
@@ -55,8 +55,8 @@ and compare the text with what was said.
 1. **Given** the interface is in Hebrew and the user learns Italian, **When** they say a Hebrew sentence
    with Italian words, **Then** the Hebrew is written in Hebrew and the Italian words are recognizable,
    in either alphabet.
-2. **Given** any interface language and any language being learned, **When** the user dictates, **Then**
-   both are expected in the speech, with no language preferred by the product itself.
+2. **Given** any interface language, helper language and language being learned, **When** the user
+   dictates, **Then** all of them are expected in the speech, and none is assumed to be the spoken one.
 3. **Given** the user speaks a whole sentence in a language other than the interface's, **When** they
    stop, **Then** the text is in the language they spoke, not a translation.
 
@@ -113,8 +113,9 @@ gives its own message and the message box still works.
   sent without the user pressing Send.
 - **FR-004**: The text MUST be what the user said, in the languages they said it in: not translated,
   answered or shortened.
-- **FR-005**: The languages expected in the speech MUST come from the user's interface language and
-  learning settings. No language is fixed in the product.
+- **FR-005**: The languages expected in the speech MUST come from the user's settings: the interface
+  language, the helper language and the language being learned. The product MUST NOT assume which of them
+  is spoken: the site can be in English while the user speaks Hebrew and learns Italian.
 - **FR-006**: A recording MUST end by itself after 2 minutes, and the last 10 seconds MUST be counted down
   on the screen.
 - **FR-007**: Dictation MUST require a signed in user, and each recording turned into text MUST count as

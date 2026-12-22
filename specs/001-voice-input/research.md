@@ -20,13 +20,21 @@ One speaker, compared by eye with the sentences that were suggested to him: a di
 
 ## The hint
 
-- **Decision**: send `language` (the interface language) and a `prompt` of two sentences with the names of
-  the user's languages, such as "A person who learns Italian asks for words. They speak Hebrew and mix in
-  Italian words."
+- **Decision** (changed 2026-12-22): send only a `prompt`, with the names of the language being learned, the
+  helper language and the interface language, each named once: "A person who learns Italian asks for words.
+  They speak Hebrew or English and mix in Italian words." Do not send `language`.
 - **Rationale**: without a hint, short mixed sentences came back in the wrong language altogether. With it
   none did, and a sentence wholly in English or Russian still came back in its own language. A hint with
   only the user's two languages worked as well as one that named all four.
-- **Alternatives considered**: no hint (fails); a language picker (one more thing to ask the user).
+- **Why not `language`**: it names one language, and we do not know which one is spoken. The first decision
+  sent the interface language, which is wrong for a site in English and a speaker of Hebrew. Seven
+  recordings, once each, with the prompt above: with `en` one Hebrew sentence came back partly in Italian;
+  with `he` and without `language` none did, and without it that sentence was the most exact. Four were the
+  same in all three, and one was wrong in all three.
+- **Not checked yet**: the recordings with Russian without `language`, and a speaker of a language that is
+  in none of the settings.
+- **Alternatives considered**: no hint (fails); `language` from the helper language (close, but still a
+  guess); a language picker (one more thing to ask the user).
 
 ## Silence
 

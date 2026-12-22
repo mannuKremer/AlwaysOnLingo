@@ -66,6 +66,10 @@ MODEL_FAILURE: dict[int | str, dict] = {
 }
 
 
+class TranscriptionResponse(BaseModel):
+    text: str = Field(description="What was said in the recording; empty when nothing was heard.")
+
+
 class MeResponse(BaseModel):
     caller: str = Field(description="Who the quota counts: 'user:<id>', 'app:ios', or 'local'.")
     daily_limit: int | None = Field(description="Requests a day for this caller; none when not counted.")

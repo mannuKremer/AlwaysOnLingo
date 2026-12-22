@@ -14,6 +14,7 @@ from .conversations import ChatStorage
 from .look import LookDesigner, build_designer
 from .research import Researcher, build_researcher
 from .suggester import Suggester, build_suggester
+from .transcribe import FixedTranscriber, Transcriber
 from .translation_check import TranslationJudge, build_translation_judge
 
 _catalog_source: CatalogSource | None = None
@@ -84,6 +85,10 @@ def get_researcher(settings: Annotated[Settings, Depends(get_settings)]) -> Rese
         _researcher = build_researcher(settings)
         _researcher_built = True
     return _researcher
+
+
+def get_transcriber() -> Transcriber:
+    return FixedTranscriber()
 
 
 def get_chat(request: Request) -> ChatStorage:

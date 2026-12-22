@@ -15,9 +15,9 @@ Exists from the second tap until the answer. Leaving the page or changing the co
 
 | Field | Rule |
 |---|---|
-| `audio` | A file: `audio/webm`, `audio/mp4` or `audio/ogg`, more than 0 bytes and at most 4 MB |
-| `locale` | The interface language, as in the other requests |
-| `target`, `helper` | The learning settings; both in the catalog, and different |
+| `audio` | A file: `audio/webm`, `audio/mp4` (also named `audio/x-m4a`) or `audio/ogg`, more than 0 bytes and at most 4 MB |
+| `locale` | The interface language, as in the other requests; one of the languages named in the hint |
+| `target`, `helper` | The learning settings; both in the catalog, and different; both named in the hint |
 
 ## Transcription response (service)
 
