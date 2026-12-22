@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     # structured output.
     openrouter_api_key: str = ""
     llm_model: str = "@preset/lingo"
+    # Speech to text (transcribe.py), on OpenRouter only: without its key there is no dictation.
+    transcription_model: str = "openai/gpt-transcribe"
     # App attribution on openrouter.ai (the Referer names the app, the title shows in the activity list).
     openrouter_app_url: str = "https://alwaysonlingo.web.app"
     openrouter_app_title: str = "AlwaysOnLingo"
@@ -46,6 +48,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 30  # one model answer, streamed or not, retries included
     search_timeout_seconds: float = 10  # one web search
     research_timeout_seconds: float = 20  # the whole research step; after it the chat answers without notes
+    transcription_timeout_seconds: float = 30  # one recording; two minutes of speech take 6 to 8
     turn_timeout_seconds: float = 55  # a whole chat turn; after it the turn fails with RUN_ERROR "timeout"
     # LangSmith tracing; empty key means tracing is off. A tracing only (write only) key is enough.
     langsmith_api_key: str = ""

@@ -34,22 +34,22 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
 
 - [x] T006 Teach: what `language` and `prompt` change in a speech model, on one mixed recording with and
   without them, by adding a hint to `services/packs/learn/07_toy_transcribe.py`
-- [ ] T007 [P] Add `transcription_model` and `transcription_timeout_seconds` to
+- [x] T007 [P] Add `transcription_model` and `transcription_timeout_seconds` to
   `services/packs/src/packs/config.py`, `.env.example`, `README.md` and `.github/workflows/packs.yml`
-- [ ] T008 [US2] Write the hint in `transcribe.py`: a `prompt` that names the languages of `target`,
+- [x] T008 [US2] Write the hint in `transcribe.py`: a `prompt` that names the languages of `target`,
   `helper` and `locale` from the catalog, each once, and no `language` (`research.md`, The hint). Tests for
   several settings, for `locale` equal to `helper`, to `target` or missing from the catalog, and for a
   language that does not exist today. Then run the 11 recordings with it, the Russian ones included
-- [ ] T009 [US1] Call OpenRouter in `transcribe.py`, within the time limit, and build it once in `deps.py`
-- [ ] T010 [US3] Name its failures (busy, timeout, failed) as `ModelUnavailable`; extend `errors.py` to
+- [x] T009 [US1] Call OpenRouter in `transcribe.py`, within the time limit, and build it once in `deps.py`
+- [x] T010 [US3] Name its failures (busy, timeout, failed) as `ModelUnavailable`; extend `errors.py` to
   read the status of an httpx error, with tests. OpenRouter also answers 402 when many requests run at
   once (`in_flight_budget_exhausted`): that is busy, while a real lack of credit is failed
-- [ ] T011 [US1] In the route: check the caller, charge the quota, and give it back on a failure and on an
+- [x] T011 [US1] In the route: check the caller, charge the quota, and give it back on a failure and on an
   empty text, with tests for each
-- [ ] T012 [US1] Log the model, size, time and result, never the recording or its text, with a test
-- [ ] T013 [US2] Send the 11 recordings and silence to the running service, and write the result of SC-002
+- [x] T012 [US1] Log the model, size, time and result, never the recording or its text, with a test
+- [x] T013 [US2] Send the 11 recordings and silence to the running service, and write the result of SC-002
   in `research.md`
-- [ ] T014 Docs of the service: `services/packs/README.md`, `docs/architecture.md`,
+- [x] T014 Docs of the service: `services/packs/README.md`, `docs/architecture.md`,
   `docs/decisions/web-app.md`
 
 **Check**: the service part of [quickstart.md](./quickstart.md).

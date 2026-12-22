@@ -14,14 +14,25 @@ type ModelProblem = Literal["busy", "unusable_answer", "timeout", "failed"]
 _BUSY_STATUSES = {429, 503, 529}
 
 
+class ProviderBusy(Exception):
+    """The provider said "too many requests" in its own way, not with one of the statuses above."""
+
+
 def model_problem(error: BaseException) -> ModelProblem:
     """Names a provider's error without importing its SDK: the OpenAI client has status_code, Google's
-    client has code, both name their timeouts so. The error's cause is looked at too, for an error
-    LangChain wrapped."""
+    client has code, httpx keeps the whole response, and all name their timeouts so. The
+    error's cause is looked at too, for an error LangChain wrapped."""
     for e in (error, error.__cause__):
         if e is None:
             continue
-        status = getattr(e, "status_code", None) or getattr(e, "code", None)
+        response = getattr(e, "response", None)
+        status = (
+            getattr(e, "status_code", None)
+            or getattr(e, "code", None)
+            or getattr(response, "status_code", None)
+        )
+        if isinstance(e, ProviderBusy):
+            return "busy"
         if isinstance(status, int) and status in _BUSY_STATUSES:
             return "busy"
         if isinstance(e, TimeoutError) or "Timeout" in type(e).__name__:

@@ -129,3 +129,12 @@ Every turn asked the research model first, even for "I know X" or "more spoken",
 - Guesses, to check against real turns: the 5 word limit, and that capitals and quotes catch most named works. A Hebrew or Thai follow-up that names a new song in 5 words or fewer, without quotes, skips research; the first message and long messages are not affected.
 - Each step (`research`, `choose`, `check`) is timed: a LangSmith span named `chat_<step>` and a log line. A skipped research step is not reported to the page.
 - Numbers, p50 and p95 per step before and after: still to measure in LangSmith with the real model.
+
+## Voice input: the service (2026-12-22, issue #59)
+
+The first feature built from a spec: what and why are in `specs/001-voice-input/`, the measurements in its `research.md`. The site does not use the route yet.
+
+- `POST /transcriptions` takes one recording as a file and answers with its text. The model is `openai/gpt-transcribe` on OpenRouter; there is no Gemini fallback, so without the OpenRouter key there is no dictation.
+- The model gets a hint that names the learned, the helper and the interface language, and no `language`: nobody knows which one is spoken (a site in English, a speaker of Hebrew, learning Italian).
+- One recording counts as one request; silence and failures are given back. Failures have the same names as every model's. OpenRouter's 402 for too many requests at once is `busy`.
+- Nothing of the recording or its text is logged or traced, only the model, size, time and result. For that line, and the chat's step times, to show at all, the service now logs its own modules at INFO; before, only warnings were shown.

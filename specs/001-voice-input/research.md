@@ -31,8 +31,12 @@ One speaker, compared by eye with the sentences that were suggested to him: a di
   recordings, once each, with the prompt above: with `en` one Hebrew sentence came back partly in Italian;
   with `he` and without `language` none did, and without it that sentence was the most exact. Four were the
   same in all three, and one was wrong in all three.
-- **Not checked yet**: the recordings with Russian without `language`, and a speaker of a language that is
-  in none of the settings.
+- **Checked through the service** (2026-12-22, site in English, helper Hebrew, all 11 twice): by eye 9 of
+  the 11 needed no more than two words corrected in the first run and 8 in the second. So SC-002 (9 of 11)
+  is on the edge, not safely met. Wrong both times: Hebrew with "meeting" and "the team", and Russian with
+  two Italian words. Wrong the second time: the sentence of four languages, where "stazione" came back
+  translated. Its "вокзал" was lost in 3 of 4 tries, with Italian or Russian as the language learned.
+- **Not checked**: a speaker of a language that is in none of the settings.
 - **Alternatives considered**: no hint (fails); `language` from the helper language (close, but still a
   guess); a language picker (one more thing to ask the user).
 

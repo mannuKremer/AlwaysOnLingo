@@ -4,11 +4,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 
-from ..access import Caller, get_caller
+from ..access import AccessStore, Caller, charge_quota, get_access_store, get_caller, refund_quota
 from ..catalog import Catalog
+from ..config import Settings, get_settings
 from ..deps import get_catalog, get_transcriber
-from ..models import TranscriptionResponse
-from ..transcribe import Recording, Transcriber
+from ..models import MODEL_FAILURE, TranscriptionResponse
+from ..transcribe import Recording, Transcriber, run_transcription, write_hint
 
 router = APIRouter()
 
@@ -33,7 +34,7 @@ async def read_recording(audio: UploadFile) -> Recording:
     return Recording(audio=await audio.read(), format=AUDIO_FORMATS[media_type])
 
 
-@router.post("/transcriptions", response_model=TranscriptionResponse)
+@router.post("/transcriptions", response_model=TranscriptionResponse, responses=MODEL_FAILURE)
 async def transcribe(
     # The caller comes first, so a stranger is refused before anything is checked.
     caller: Annotated[Caller, Depends(get_caller)],
@@ -42,11 +43,24 @@ async def transcribe(
     helper: LanguageField,
     catalog: Annotated[Catalog, Depends(get_catalog)],
     transcriber: Annotated[Transcriber, Depends(get_transcriber)],
+    store: Annotated[AccessStore | None, Depends(get_access_store)],
+    settings: Annotated[Settings, Depends(get_settings)],
     locale: Annotated[str, Form(min_length=2, max_length=5)] = "en",
 ) -> TranscriptionResponse:
+    """What was said in the recording, in the languages it was said in. An empty text means that nothing was
+    heard. It counts against the same daily quota as /suggest, unless it failed or nothing was heard."""
     for code in (target, helper):
         if code not in catalog.languages:
             raise HTTPException(422, f"Unknown language: {code}")
     if target == helper:
         raise HTTPException(422, "target and helper must differ")
-    return TranscriptionResponse(text=await transcriber.transcribe(recording))
+    hint = write_hint(catalog, target, helper, locale)
+    await charge_quota(caller, store, settings.system_daily_limit)
+    try:
+        text = await run_transcription(recording, hint, transcriber)
+    except Exception:
+        await refund_quota(caller, store)
+        raise
+    if not text:
+        await refund_quota(caller, store)
+    return TranscriptionResponse(text=text)

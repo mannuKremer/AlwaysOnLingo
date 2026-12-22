@@ -63,7 +63,7 @@ jobs:
             --region=europe-west1 \
             --project=alwaysonlingo \
             --set-secrets=OPENROUTER_API_KEY=openrouter-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,PACKS_API_KEY=packs-api-key:latest,SUPABASE_SECRET_KEY=supabase-secret-key:latest,CHAT_DATABASE_URL=chat-database-url:latest,TAVILY_API_KEY=tavily-api-key:latest,LANGSMITH_API_KEY=langsmith-api-key:latest \
-            --set-env-vars=LLM_MODEL=@preset/lingo,GEMINI_MODEL=gemini-flash-lite-latest,SUPABASE_URL=https://cvmelcofukynpefksgom.supabase.co,LANGSMITH_PROJECT=alwaysonlingo-prod \
+            --set-env-vars=LLM_MODEL=@preset/lingo,TRANSCRIPTION_MODEL=openai/gpt-transcribe,GEMINI_MODEL=gemini-flash-lite-latest,SUPABASE_URL=https://cvmelcofukynpefksgom.supabase.co,LANGSMITH_PROJECT=alwaysonlingo-prod \
             --max-instances=2 \
             --memory=512Mi
       - name: Health check
