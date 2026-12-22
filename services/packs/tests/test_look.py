@@ -226,6 +226,8 @@ def test_two_failures_are_a_503_and_the_quota_is_refunded(client_with):
     )
     response = client.post("/look", json={"text": "sea"}, headers={"X-API-Key": "k"})
     assert response.status_code == 503
+    # The last try answered colors that are not colors: an answer we could not use, not a busy model.
+    assert response.json()["problem"] == "unusable_answer"
     assert store.charged and store.refunded == ["app:ios"]
 
 

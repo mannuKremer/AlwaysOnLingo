@@ -141,6 +141,61 @@ test('explains a busy service', async ({ page }) => {
   await expect(page.getByTestId('reply-error')).toContainText('busy');
 });
 
+test('a broken answer is named apart, and Retry sends the same text again', async ({ page }) => {
+  const sent: unknown[] = [];
+  await onStart(page, async (route) => {
+    sent.push(route.request().postDataJSON());
+    const broken = [
+      { type: 'RUN_STARTED', threadId: 't', runId: 'r' },
+      { type: 'RUN_ERROR', message: 'Broken', code: 'unusable_answer' },
+    ];
+    await route.fulfill(
+      sent.length === 1
+        ? {
+            contentType: 'text/event-stream',
+            body: broken.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
+          }
+        : streamed(firstTurn),
+    );
+  });
+  await page.route(`**/api/conversations/${conversationId}`, (route) =>
+    route.fulfill({ json: savedConversation }),
+  );
+
+  await page.goto('/chat');
+  await page.getByTestId('chat-input').fill('I need to see a doctor');
+  await page.getByTestId('send-button').click();
+
+  await expect(page.getByTestId('reply-error')).toContainText('say it another way');
+  await page.getByTestId('reply-retry').click();
+
+  await expect(page.getByTestId('reply-text')).toHaveText(firstTurn.message);
+  await expect(page.getByTestId('reply-error')).toHaveCount(0);
+  await expect(page.getByTestId('user-message')).toHaveCount(1);
+  // A new run with new ids, but the same message and settings.
+  const asked = sent.map((body) => {
+    const { messages, forwardedProps } = body as {
+      messages: { content: string }[];
+      forwardedProps: unknown;
+    };
+    return { text: messages.at(-1)?.content, forwardedProps };
+  });
+  expect(asked).toHaveLength(2);
+  expect(asked[1]).toEqual(asked[0]);
+  expect(asked[0].text).toBe('I need to see a doctor');
+});
+
+test('offers no Retry when the daily quota is used', async ({ page }) => {
+  await onStart(page, (route) => route.fulfill({ status: 429, json: { detail: 'limit' } }));
+
+  await page.goto('/chat');
+  await page.getByTestId('chat-input').fill('Renting an apartment');
+  await page.getByTestId('send-button').click();
+
+  await expect(page.getByTestId('reply-error')).toBeVisible();
+  await expect(page.getByTestId('reply-retry')).toHaveCount(0);
+});
+
 test('says when the daily quota renews', async ({ page }) => {
   await onStart(page, (route) =>
     route.fulfill({

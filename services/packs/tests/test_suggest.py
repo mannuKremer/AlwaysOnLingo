@@ -224,6 +224,7 @@ def test_model_failure_is_a_503_not_a_500():
         response = TestClient(app).post("/suggest", json={"text": "abc", "target": "ru", "helper": "he"})
         assert response.status_code == 503
         assert "busy-model" in response.json()["detail"]
+        assert response.json()["problem"] == "failed"
     finally:
         app.dependency_overrides.clear()
 

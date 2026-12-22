@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { Badger, BadgerMood } from '../badger/badger';
 import { currentLocale } from '../../i18n';
@@ -32,6 +32,9 @@ export function replyMood(reply: AssistantMessage): BadgerMood {
 })
 export class AssistantReply {
   readonly message = input.required<AssistantMessage>();
+  /** Whether this failed reply shows Retry: only the latest one, while nothing else runs. */
+  readonly canRetry = input(false);
+  readonly retry = output();
   protected readonly development = environment.development;
   protected readonly mood = computed(() => replyMood(this.message()));
 

@@ -840,6 +840,18 @@ export interface components {
        */
       daily_limit: number | null;
     };
+    /**
+     * ModelFailure
+     * @description The 503 answer when the language model failed: detail for people reading logs, problem for the
+     *     client to word (busy, unusable_answer, timeout, failed).
+     */
+    ModelFailure: {
+      /** Detail */
+      detail: string;
+      problem: components['schemas']['ModelProblem'];
+    };
+    /** @enum {string} */
+    ModelProblem: 'busy' | 'unusable_answer' | 'timeout' | 'failed';
     /** Palette */
     Palette: {
       /**
@@ -1452,6 +1464,15 @@ export interface operations {
           'application/json': components['schemas']['HTTPValidationError'];
         };
       };
+      /** @description The language model is busy, failed, or answered badly. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModelFailure'];
+        };
+      };
     };
   };
   look_look_post: {
@@ -1486,6 +1507,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+      /** @description The language model is busy, failed, or answered badly. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModelFailure'];
         };
       };
     };

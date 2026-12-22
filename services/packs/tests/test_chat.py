@@ -352,8 +352,10 @@ async def test_a_reply_in_another_alphabet_twice_is_unavailable():
     graph, context, _ = setup(
         answer("Րեյչար"), answer("ok", add=[OFFICE.model_copy(update={"reason": "ทดสอบ"})])
     )
-    with pytest.raises(ModelUnavailable):
+    with pytest.raises(ModelUnavailable) as raised:
         await run_turn(graph, "c1", "hello", context)
+    # The model answered, but not in a way we can use: asking again helps, waiting does not.
+    assert raised.value.problem == "unusable_answer"
 
 
 async def test_the_title_is_asked_for_only_while_there_is_none():

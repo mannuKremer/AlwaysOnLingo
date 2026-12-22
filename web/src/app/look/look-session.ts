@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
 import { Look, LookTurn } from '../api/types';
-import { ReplyProblem, describeProblem } from '../chat/chat-session';
+import { ReplyProblem, canRetry, describeProblem } from '../chat/chat-session';
 import { config } from '../config';
 import { PacksApi } from '../core/packs-api';
 import { LookStore } from './look-store';
@@ -35,6 +35,13 @@ export class LookSession {
 
   readonly messages = signal<LookMessage[]>([]);
   readonly busy = computed(() => this.messages().some((message) => message.status === 'pending'));
+  /** The failed answer that Retry can ask for again: the latest message, while nothing else runs. */
+  readonly retryable = computed(() => {
+    const last = this.messages().at(-1);
+    return last?.role === 'designer' && last.status === 'error' && canRetry(last.problem)
+      ? last
+      : null;
+  });
   readonly canUndo = computed(() => this.previous().length > 0);
   readonly custom = computed(() => this.store.look() !== null);
 
@@ -69,6 +76,21 @@ export class LookSession {
         error: (error: unknown) =>
           this.finish(replyId, { status: 'error', ...describeProblem(error) }),
       });
+    return true;
+  }
+
+  /** Sends the message of a failed answer again, in place of the failed pair. */
+  retry(id: number): boolean {
+    const messages = this.messages();
+    const question = messages.at(-2);
+    if (this.retryable()?.id !== id || question?.role !== 'user') {
+      return false;
+    }
+    this.messages.set(messages.slice(0, -2));
+    if (!this.send(question.text)) {
+      this.messages.set(messages);
+      return false;
+    }
     return true;
   }
 

@@ -8,7 +8,7 @@ from ..access import AccessStore, Caller, charge_quota, get_access_store, get_ca
 from ..catalog import Catalog
 from ..config import Settings, get_settings
 from ..deps import get_catalog, get_suggester, get_translation_judge
-from ..models import MeResponse, SuggestRequest, SuggestResponse
+from ..models import MODEL_FAILURE, MeResponse, SuggestRequest, SuggestResponse
 from ..suggest import run_suggest
 from ..suggester import Suggester
 from ..translation_check import TranslationJudge
@@ -28,7 +28,7 @@ async def me(caller: Annotated[Caller, Depends(get_caller)]) -> MeResponse:
     return MeResponse(caller=caller.id, daily_limit=caller.daily_limit)
 
 
-@router.post("/suggest", response_model=SuggestResponse)
+@router.post("/suggest", response_model=SuggestResponse, responses=MODEL_FAILURE)
 async def suggest(
     request: SuggestRequest,
     # The caller comes first, so a stranger is refused before anything else runs.

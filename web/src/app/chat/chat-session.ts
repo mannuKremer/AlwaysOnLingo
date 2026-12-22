@@ -3,7 +3,14 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { Router } from '@angular/router';
 import { Subscription, TimeoutError, scan, timeout } from 'rxjs';
 import { currentLocale } from '../../i18n';
-import { ChatRunState, ConversationResponse, SavedListStatus, SuggestedWord } from '../api/types';
+import {
+  ChatRunState,
+  ConversationResponse,
+  ModelFailure,
+  ModelProblem,
+  SavedListStatus,
+  SuggestedWord,
+} from '../api/types';
 import { config } from '../config';
 import { Auth } from '../core/auth';
 import { Track } from '../core/catalog';
@@ -14,7 +21,18 @@ import { HistoryStore } from './history-store';
 import { ReplyComponent, replyComponent } from './reply-components';
 import { ToolCall, applyTurnEvent, startingTurn } from './streamed-turn';
 
-export type ReplyProblem = 'unreachable' | 'busy' | 'invalid' | 'quota' | 'timeout' | 'failed';
+/**
+ * What went wrong with a reply. The model's own problems (busy, unusable_answer, timeout, failed) come from the
+ * service; the others are what the page sees of the request.
+ */
+export type ReplyProblem = ModelProblem | 'unreachable' | 'invalid' | 'quota';
+
+/** Problems that sending the same text again may fix. Not the quota, and not a request it refused. */
+export function canRetry(problem: ReplyProblem | undefined): boolean {
+  return problem !== 'quota' && problem !== 'invalid';
+}
+
+const MODEL_PROBLEMS: readonly ReplyProblem[] = ['busy', 'unusable_answer', 'timeout', 'failed'];
 
 export interface UserMessage {
   id: number;
@@ -96,6 +114,13 @@ export class ChatSession {
   readonly busy = computed(() =>
     this.messages().some((message) => message.role === 'assistant' && message.status === 'pending'),
   );
+  /** The failed reply that Retry can send again: the latest message, while nothing else runs. */
+  readonly retryable = computed(() => {
+    const last = this.messages().at(-1);
+    return last?.role === 'assistant' && last.status === 'error' && canRetry(last.problem)
+      ? last
+      : null;
+  });
   readonly fromCatalog = computed(() => this.words().filter((word) => word.verified).length);
   /** What the latest reply changed, to mark it in the list. */
   private readonly latestReply = computed(() =>
@@ -207,6 +232,25 @@ export class ChatSession {
           this.updateReply(replyId, { status: 'error', ...describeProblem(error) });
         },
       });
+    return true;
+  }
+
+  /**
+   * Sends the message of a failed reply again. The failed pair leaves the chat, as the service kept
+   * nothing of that turn, and the same text goes as a new turn.
+   */
+  retry(replyId: number): boolean {
+    const messages = this.messages();
+    const reply = this.retryable();
+    const question = messages.at(-2);
+    if (reply?.id !== replyId || question?.role !== 'user') {
+      return false;
+    }
+    this.messages.set(messages.slice(0, -2));
+    if (!this.send(question.text)) {
+      this.messages.set(messages);
+      return false;
+    }
     return true;
   }
 
@@ -400,8 +444,12 @@ export function describeProblem(error: unknown): Pick<AssistantMessage, 'problem
       return { problem: 'unreachable' };
     // 409: the conversation's previous message is still being answered (after a Stop, say).
     case 409:
-    case 503:
       return { problem: 'busy' };
+    case 503: {
+      // The service names the model's problem; a 503 without one (a proxy, an older service) is busy.
+      const problem = (error.error as Partial<ModelFailure> | null)?.problem;
+      return { problem: problem && MODEL_PROBLEMS.includes(problem) ? problem : 'busy' };
+    }
     case 422:
       return { problem: 'invalid' };
     case 429: {

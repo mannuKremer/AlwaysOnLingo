@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from .config import get_settings
 from .conversations import open_chat_storage
 from .errors import ConversationNotFound, ListNotFound, ModelUnavailable, NothingToSave
+from .models import ModelFailure
 from .routes import chat, lists, look, words
 from .tracing import configure_tracing
 
@@ -44,8 +45,10 @@ async def strip_api_prefix(request: Request, call_next):
 
 @app.exception_handler(ModelUnavailable)
 async def model_unavailable(_: Request, error: ModelUnavailable) -> JSONResponse:
-    # The provider is busy or failed: a 503 tells the client it may retry, unlike a 500.
-    return JSONResponse(status_code=503, content={"detail": str(error)})
+    # The provider is busy or failed: a 503 tells the client it may retry, unlike a 500. The problem
+    # tells it whether waiting or asking another way helps.
+    body = ModelFailure(detail=str(error), problem=error.problem)
+    return JSONResponse(status_code=503, content=body.model_dump())
 
 
 @app.exception_handler(ConversationNotFound)

@@ -41,33 +41,53 @@
           <p class="text-sm" dir="auto" data-testid="look-reply">{{ message.text }}</p>
         }
         @case ('error') {
-          <p
-            class="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
-            role="alert"
+          <div
+            class="flex flex-col items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
             data-testid="look-error"
           >
-            @switch (message.problem) {
-              @case ('busy') {
-                <ng-container i18n="@@look.busy"
-                  >The designer is busy. Try again in a moment.</ng-container
-                >
-              }
-              @case ('quota') {
-                @if (renewsAt(message); as time) {
-                  <ng-container i18n="@@reply.quota_until"
-                    >You have used today's requests. More at {{ time }}.</ng-container
+            <p role="alert">
+              @switch (message.problem) {
+                @case ('busy') {
+                  <ng-container i18n="@@look.busy"
+                    >The designer is busy. Try again in a moment.</ng-container
                   >
-                } @else {
-                  <ng-container i18n="@@reply.quota"
-                    >You have used today's requests. More tomorrow.</ng-container
+                }
+                @case ('unusable_answer') {
+                  <ng-container i18n="@@look.unusable_answer"
+                    >The designer's answer came out broken. Try again, or describe it another
+                    way.</ng-container
+                  >
+                }
+                @case ('quota') {
+                  @if (renewsAt(message); as time) {
+                    <ng-container i18n="@@reply.quota_until"
+                      >You have used today's requests. More at {{ time }}.</ng-container
+                    >
+                  } @else {
+                    <ng-container i18n="@@reply.quota"
+                      >You have used today's requests. More tomorrow.</ng-container
+                    >
+                  }
+                }
+                @default {
+                  <ng-container i18n="@@reply.failed"
+                    >Something went wrong. Try again.</ng-container
                   >
                 }
               }
-              @default {
-                <ng-container i18n="@@reply.failed">Something went wrong. Try again.</ng-container>
-              }
+            </p>
+            @if (session.retryable()?.id === message.id) {
+              <button
+                type="button"
+                class="rounded-full border border-current/30 px-3 py-1 font-medium hover:border-current/60"
+                (click)="session.retry(message.id)"
+                i18n="@@reply.retry"
+                data-testid="look-retry"
+              >
+                Retry
+              </button>
             }
-          </p>
+          </div>
         }
       }
     }

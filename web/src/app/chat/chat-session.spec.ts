@@ -206,18 +206,22 @@ describe('ChatSession', () => {
   });
 
   it('names the problem when the service fails', () => {
-    const cases: [number, string][] = [
-      [0, 'unreachable'],
-      [503, 'busy'],
-      [409, 'busy'],
-      [422, 'invalid'],
-      [500, 'failed'],
+    const cases: [number, unknown, string][] = [
+      [0, null, 'unreachable'],
+      [503, null, 'busy'],
+      [503, { detail: 'x', problem: 'unusable_answer' }, 'unusable_answer'],
+      [503, { detail: 'x', problem: 'failed' }, 'failed'],
+      [503, { detail: 'x', problem: 'timeout' }, 'timeout'],
+      [503, { detail: 'x', problem: 'something-new' }, 'busy'],
+      [409, null, 'busy'],
+      [422, null, 'invalid'],
+      [500, null, 'failed'],
     ];
-    for (const [status, problem] of cases) {
+    for (const [status, body, problem] of cases) {
       TestBed.resetTestingModule();
       const session = setup(
         {},
-        { start: () => throwError(() => new HttpErrorResponse({ status })) },
+        { start: () => throwError(() => new HttpErrorResponse({ status, error: body })) },
       );
       session.send('renting an apartment');
       expect(lastReply(session)).toMatchObject({ status: 'error', problem });
@@ -310,6 +314,43 @@ describe('ChatSession', () => {
 
     expect(lastReply(session)).toMatchObject({ status: 'error', problem: 'busy' });
     expect(session.conversationId()).toBeNull();
+  });
+
+  it('sends the text of a failed reply again, in place of the failed pair', () => {
+    const failed = of(
+      { type: EventType.RUN_STARTED, threadId: 't', runId: 'r' },
+      { type: EventType.RUN_ERROR, message: 'Broken', code: 'unusable_answer' },
+    ) as unknown as ReturnType<ChatRuns['start']>;
+    const start = vi.fn().mockReturnValueOnce(failed).mockReturnValueOnce(turnOf(response));
+    const chat = setup({}, { start });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    chat.send('a new job');
+    const reply = lastReply(chat);
+    expect(chat.retryable()?.id).toBe(reply.id);
+
+    expect(chat.retry(reply.id)).toBe(true);
+
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(start.mock.calls[1][0]).toBe('a new job');
+    expect(chat.messages().map((message) => message.role)).toEqual(['user', 'assistant']);
+    expect(lastReply(chat)).toMatchObject({ status: 'done', text: 'Words for work' });
+    expect(chat.retryable()).toBeNull();
+  });
+
+  it('offers no retry for the quota, a refused request, or an older reply', () => {
+    const start = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 429 })))
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 422 })));
+    const chat = setup({}, { start });
+
+    chat.send('a new job');
+    expect(chat.retryable()).toBeNull();
+    chat.send('a new job');
+    expect(chat.retryable()).toBeNull();
+    expect(chat.retry(lastReply(chat).id)).toBe(false);
+    expect(start).toHaveBeenCalledTimes(2);
   });
 
   it('tells when the daily quota renews', () => {

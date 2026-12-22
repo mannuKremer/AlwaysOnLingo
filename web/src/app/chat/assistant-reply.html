@@ -39,51 +39,71 @@
         <p class="text-sm text-muted" i18n="@@reply.stopped">Stopped.</p>
       }
       @case ('error') {
-        <p
-          class="w-fit rounded-[1.25rem] rounded-es-md border border-ember/50 bg-surface lift px-4 py-3 text-sm"
-          role="alert"
+        <div
+          class="flex w-fit flex-col items-start gap-2.5 rounded-[1.25rem] rounded-es-md border border-ember/50 bg-surface lift px-4 py-3 text-sm"
           data-testid="reply-error"
         >
-          @switch (reply.problem) {
-            @case ('unreachable') {
-              <ng-container i18n="@@reply.unreachable"
-                >The word service is not available right now. Try again in a moment.</ng-container
-              >
-              @if (development) {
-                <span class="mt-1 block" i18n="@@reply.unreachable_dev"
-                  >In development: is the packs service running on port 8001?</span
+          <p role="alert">
+            @switch (reply.problem) {
+              @case ('unreachable') {
+                <ng-container i18n="@@reply.unreachable"
+                  >The word service is not available right now. Try again in a moment.</ng-container
+                >
+                @if (development) {
+                  <span class="mt-1 block" i18n="@@reply.unreachable_dev"
+                    >In development: is the packs service running on port 8001?</span
+                  >
+                }
+              }
+              @case ('busy') {
+                <ng-container i18n="@@reply.busy"
+                  >The word service is busy. Try again in a moment.</ng-container
                 >
               }
-            }
-            @case ('busy') {
-              <ng-container i18n="@@reply.busy"
-                >The word service is busy. Try again in a moment.</ng-container
-              >
-            }
-            @case ('timeout') {
-              <ng-container i18n="@@reply.timeout">No answer for too long. Try again.</ng-container>
-            }
-            @case ('quota') {
-              @if (renewsAt(); as time) {
-                <ng-container i18n="@@reply.quota_until"
-                  >You have used today's requests. More at {{ time }}.</ng-container
-                >
-              } @else {
-                <ng-container i18n="@@reply.quota"
-                  >You have used today's requests. More tomorrow.</ng-container
+              @case ('unusable_answer') {
+                <ng-container i18n="@@reply.unusable_answer"
+                  >The answer to this one came out broken. Try again, or say it another
+                  way.</ng-container
                 >
               }
+              @case ('timeout') {
+                <ng-container i18n="@@reply.timeout"
+                  >No answer for too long. Try again.</ng-container
+                >
+              }
+              @case ('quota') {
+                @if (renewsAt(); as time) {
+                  <ng-container i18n="@@reply.quota_until"
+                    >You have used today's requests. More at {{ time }}.</ng-container
+                  >
+                } @else {
+                  <ng-container i18n="@@reply.quota"
+                    >You have used today's requests. More tomorrow.</ng-container
+                  >
+                }
+              }
+              @case ('invalid') {
+                <ng-container i18n="@@reply.invalid"
+                  >The service could not read this request.</ng-container
+                >
+              }
+              @default {
+                <ng-container i18n="@@reply.failed">Something went wrong. Try again.</ng-container>
+              }
             }
-            @case ('invalid') {
-              <ng-container i18n="@@reply.invalid"
-                >The service could not read this request.</ng-container
-              >
-            }
-            @default {
-              <ng-container i18n="@@reply.failed">Something went wrong. Try again.</ng-container>
-            }
+          </p>
+          @if (canRetry()) {
+            <button
+              type="button"
+              class="flex h-8 items-center rounded-xl border border-line px-3 font-medium hover:border-edge"
+              (click)="retry.emit()"
+              i18n="@@reply.retry"
+              data-testid="reply-retry"
+            >
+              Retry
+            </button>
           }
-        </p>
+        </div>
       }
       @case ('done') {
         <div

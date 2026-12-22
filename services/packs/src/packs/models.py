@@ -10,6 +10,8 @@ import emoji
 from ag_ui.core import RunAgentInput
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
+from .errors import ModelProblem
+
 Level = Literal[1, 2, 3]
 
 
@@ -48,6 +50,20 @@ class SuggestResponse(BaseModel):
     from_catalog: int
     generated: int
     model: str
+
+
+class ModelFailure(BaseModel):
+    """The 503 answer when the language model failed: detail for people reading logs, problem for the
+    client to word (busy, unusable_answer, timeout, failed)."""
+
+    detail: str
+    problem: ModelProblem
+
+
+# The OpenAPI entry of a model failure, for every route that asks the model.
+MODEL_FAILURE: dict[int | str, dict] = {
+    503: {"model": ModelFailure, "description": "The language model is busy, failed, or answered badly."}
+}
 
 
 class MeResponse(BaseModel):
