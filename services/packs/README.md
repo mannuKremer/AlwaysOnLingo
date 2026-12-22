@@ -108,8 +108,9 @@ It needs `LANGSMITH_EVAL_API_KEY` (a Personal Access Token) and a model key (`OP
 src/packs/
   main.py       the app: /api prefix middleware, routers, logic errors to HTTP (ModelUnavailable -> 503)
   routes/       one APIRouter per feature, kept thin: validate, check the caller and the quota, call the logic
-  deps.py       dependencies the routes ask for: the catalog, the word suggester, the look designer
+  deps.py       dependencies the routes ask for: the catalog, the models, the transcriber
   suggest.py    words: ask the model, then match against the catalog (no FastAPI here)
+  transcribe.py dictation: the hint, the speech model on OpenRouter (no FastAPI here)
   look.py       looks: the prompt, the model, contrast corrections (no FastAPI here)
   suggester.py, llm.py, catalog.py, access.py, models.py, config.py, tracing.py, errors.py
 ```
@@ -124,6 +125,7 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 |---|---|
 | `OPENROUTER_API_KEY` | OpenRouter key; when set, every AI feature goes through OpenRouter with LangChain. Never commit it. |
 | `LLM_MODEL` | OpenRouter model or preset (`@preset/<name>`) that supports structured output, default `@preset/lingo` (Gemini 3.5 Flash Lite, then Gemini 3.1 Flash Lite, then Claude Haiku 5.5, with no reasoning settings: Gemini 3.5 Flash Lite refuses requests that turn reasoning off). |
+| `TRANSCRIPTION_MODEL`, `TRANSCRIPTION_TIMEOUT_SECONDS` | The speech model of `/transcriptions` on OpenRouter (default `openai/gpt-transcribe`; there is no Gemini fallback), and how long one recording may take (30). |
 | `OPENROUTER_APP_URL`, `OPENROUTER_APP_TITLE` | How the app is named on openrouter.ai (defaults: the site's address, `AlwaysOnLingo`). |
 | `GEMINI_API_KEY` | Google AI Studio key, the fallback when there is no OpenRouter key. Never commit it. |
 | `GEMINI_MODEL` | Gemini model name, default `gemini-flash-latest`. |

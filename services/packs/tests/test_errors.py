@@ -1,6 +1,7 @@
+import httpx
 from pydantic import BaseModel, ValidationError
 
-from packs.errors import ModelUnavailable, model_problem
+from packs.errors import ModelUnavailable, ProviderBusy, model_problem
 
 
 class StatusError(Exception):
@@ -27,6 +28,12 @@ class Shape(BaseModel):
     words: list[str]
 
 
+def an_httpx_error(status_code: int) -> httpx.HTTPStatusError:
+    """httpx keeps the status on the response, not on the error."""
+    request = httpx.Request("POST", "https://provider.example")
+    return httpx.HTTPStatusError("no", request=request, response=httpx.Response(status_code))
+
+
 def a_validation_error() -> ValidationError:
     try:
         Shape.model_validate_json('{"words": 3}')
@@ -36,12 +43,12 @@ def a_validation_error() -> ValidationError:
 
 
 def test_rate_limits_and_overloads_are_busy():
-    for error in (StatusError(429), StatusError(503), CodeError(529)):
+    for error in (StatusError(429), StatusError(503), CodeError(529), an_httpx_error(429), ProviderBusy()):
         assert model_problem(error) == "busy", error
 
 
 def test_a_model_out_of_time_is_a_timeout():
-    for error in (TimeoutError(), APITimeoutError()):
+    for error in (TimeoutError(), APITimeoutError(), httpx.ReadTimeout("slow")):
         assert model_problem(error) == "timeout", error
 
 
@@ -51,7 +58,14 @@ def test_an_answer_we_could_not_read_is_an_unusable_answer():
 
 
 def test_anything_else_is_a_plain_failure():
-    for error in (StatusError(401), StatusError(500), CodeError(404), RuntimeError("connection refused")):
+    errors = (
+        StatusError(401),
+        StatusError(500),
+        CodeError(404),
+        an_httpx_error(402),
+        RuntimeError("refused"),
+    )
+    for error in errors:
         assert model_problem(error) == "failed", error
 
 

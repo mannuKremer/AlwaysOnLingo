@@ -1227,6 +1227,89 @@
           }
         }
       }
+    },
+    "/transcriptions": {
+      "post": {
+        "summary": "Transcribe",
+        "description": "What was said in the recording, in the languages it was said in. An empty text means that nothing was\nheard. It counts against the same daily quota as /suggest, unless it failed or nothing was heard.",
+        "operationId": "transcribe_transcriptions_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_transcriptions_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptionResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The language model is busy, failed, or answered badly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1435,6 +1518,41 @@
         ],
         "title": "AudioPart",
         "description": "An audio part."
+      },
+      "Body_transcribe_transcriptions_post": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 2,
+            "title": "Target"
+          },
+          "helper": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 2,
+            "title": "Helper"
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 2,
+            "title": "Locale",
+            "default": "en"
+          },
+          "audio": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target",
+          "helper",
+          "audio"
+        ],
+        "title": "Body_transcribe_transcriptions_post"
       },
       "ChatRunInput": {
         "properties": {
@@ -3485,6 +3603,20 @@
         ],
         "title": "ToolMessage",
         "description": "What a tool returned, as a message in the conversation. Stands alone\nrather than composing BaseMessage, because it carries no name."
+      },
+      "TranscriptionResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What was said in the recording; empty when nothing was heard."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TranscriptionResponse"
       },
       "UpdateListRequest": {
         "properties": {

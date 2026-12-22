@@ -14,6 +14,7 @@ from .conversations import ChatStorage
 from .look import LookDesigner, build_designer
 from .research import Researcher, build_researcher
 from .suggester import Suggester, build_suggester
+from .transcribe import Transcriber, build_transcriber
 from .translation_check import TranslationJudge, build_translation_judge
 
 _catalog_source: CatalogSource | None = None
@@ -21,6 +22,7 @@ _suggester: Suggester | None = None
 _designer: LookDesigner | None = None
 _chat_model: ChatModel | None = None
 _judge: TranslationJudge | None = None
+_transcriber: Transcriber | None = None
 # None is a valid answer (no research), so a separate flag says whether it was built.
 _researcher: Researcher | None = None
 _researcher_built = False
@@ -84,6 +86,16 @@ def get_researcher(settings: Annotated[Settings, Depends(get_settings)]) -> Rese
         _researcher = build_researcher(settings)
         _researcher_built = True
     return _researcher
+
+
+def get_transcriber(settings: Annotated[Settings, Depends(get_settings)]) -> Transcriber:
+    global _transcriber
+    if _transcriber is None:
+        try:
+            _transcriber = build_transcriber(settings)
+        except ValueError as error:
+            raise HTTPException(503, str(error)) from error
+    return _transcriber
 
 
 def get_chat(request: Request) -> ChatStorage:

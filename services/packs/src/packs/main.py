@@ -1,6 +1,7 @@
 """HTTP entry point: the app, its middleware, the routers and how logic errors become answers.
 Run locally with: uv run uvicorn packs.main:app --reload"""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -11,8 +12,13 @@ from .config import get_settings
 from .conversations import open_chat_storage
 from .errors import ConversationNotFound, ListNotFound, ModelUnavailable, NothingToSave
 from .models import ModelFailure
-from .routes import chat, lists, look, words
+from .routes import chat, lists, look, transcriptions, words
 from .tracing import configure_tracing
+
+# Python shows only warnings unless told otherwise. Our own modules also say how long things took; the
+# libraries stay at warnings, since httpx would log every address it calls.
+logging.basicConfig(format="%(levelname)s:     %(message)s")
+logging.getLogger("packs").setLevel(logging.INFO)
 
 
 @asynccontextmanager
@@ -72,3 +78,4 @@ app.include_router(words.router)
 app.include_router(look.router)
 app.include_router(chat.router)
 app.include_router(lists.router)
+app.include_router(transcriptions.router)
