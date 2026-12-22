@@ -60,14 +60,14 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
 
 **Goal**: a toy page that records and plays back, then the real recorder.
 
-- [ ] T015 Teach: permission, `MediaStream`, `MediaRecorder` and chunks, on a toy page that records and
+- [x] T015 Teach: permission, `MediaStream`, `MediaRecorder` and chunks, on a toy page that records and
   plays back, `web/src/app/learn/recorder-toy-page.{ts,html}`, routed in development only, like the AG-UI
   toy page
-- [ ] T016 [US1] Write `VoiceRecorder` in `web/src/app/core/voice-recorder.ts`: start, stop, drop, the
+- [x] T016 [US1] Write `VoiceRecorder` in `web/src/app/core/voice-recorder.ts`: start, stop, drop, the
   first audio type the browser supports, and always letting go of the microphone
-- [ ] T017 [US3] In `VoiceRecorder`: say when the browser cannot record, when the user refused, and when
+- [x] T017 [US3] In `VoiceRecorder`: say when the browser cannot record, when the user refused, and when
   the microphone was lost
-- [ ] T018 [US1] Test it with a fake recorder, `web/src/app/core/voice-recorder.spec.ts`
+- [x] T018 [US1] Test it with a fake recorder, `web/src/app/core/voice-recorder.spec.ts`
 
 **Check**: the browser's microphone sign goes off after every stop, and after leaving the page.
 
