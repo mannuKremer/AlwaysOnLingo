@@ -268,6 +268,27 @@ export interface paths {
     patch: operations['update_lists__list_id__patch'];
     trace?: never;
   };
+  '/transcriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Transcribe
+     * @description What was said in the recording, in the languages it was said in. An empty text means that nothing was
+     *     heard. It counts against the same daily quota as /suggest, unless it failed or nothing was heard.
+     */
+    post: operations['transcribe_transcriptions_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -353,6 +374,20 @@ export interface components {
       metadata?: unknown | null;
     } & {
       [key: string]: unknown;
+    };
+    /** Body_transcribe_transcriptions_post */
+    Body_transcribe_transcriptions_post: {
+      /** Target */
+      target: string;
+      /** Helper */
+      helper: string;
+      /**
+       * Locale
+       * @default en
+       */
+      locale: string;
+      /** Audio */
+      audio: string;
     };
     /**
      * ChatRunInput
@@ -1267,6 +1302,14 @@ export interface components {
     } & {
       [key: string]: unknown;
     };
+    /** TranscriptionResponse */
+    TranscriptionResponse: {
+      /**
+       * Text
+       * @description What was said in the recording; empty when nothing was heard.
+       */
+      text: string;
+    };
     /**
      * UpdateListRequest
      * @description A rename, the Lock Screen, or both.
@@ -1980,6 +2023,51 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  transcribe_transcriptions_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['Body_transcribe_transcriptions_post'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TranscriptionResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+      /** @description The language model is busy, failed, or answered badly. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModelFailure'];
         };
       };
     };
