@@ -1,8 +1,8 @@
 import { Component, computed, input, output } from '@angular/core';
-import { environment } from '../../environments/environment';
-import { Badger, BadgerMood } from '../badger/badger';
-import { clockTime } from '../../i18n';
-import { AssistantMessage } from './chat-session';
+import { environment } from '../../../environments/environment';
+import { Badger, BadgerMood } from '../../badger/badger';
+import { clockTime } from '../../../i18n';
+import { AssistantMessage } from '../chat-session';
 import { ComparisonCard } from './comparison-card';
 
 const MAX_CHIPS = 6;

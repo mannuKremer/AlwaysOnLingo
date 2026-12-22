@@ -15,15 +15,15 @@ import { Badger } from '../badger/badger';
 import { ResizeHandle } from '../resize-handle/resize-handle';
 import { SettingsStore } from '../core/settings';
 import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
-import { AssistantReply } from './assistant-reply';
-import { ConversationList } from './conversation-list';
+import { AssistantReply } from './reply/assistant-reply';
+import { ConversationList } from './history/conversation-list';
 import { DictateButton } from './dictation/dictate-button';
 import { Dictation } from './dictation/dictation';
 import { DictationMessage } from './dictation/dictation-message';
 import { pickExamples } from './examples';
-import { HistoryStore, conversationTitle } from './history-store';
+import { HistoryStore, conversationTitle } from './history/history-store';
 import { SettingsBar } from './settings-bar';
-import { WordList } from './word-list';
+import { WordList } from './list/word-list';
 
 /** As Tailwind's lg: from here on the conversations are a column, below it a drawer. */
 const WIDE = '(min-width: 64rem)';

@@ -10,8 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ConversationSummary } from '../api/types';
-import { ChatSession } from './chat-session';
+import { ConversationSummary } from '../../api/types';
+import { ChatSession } from '../chat-session';
 import { HistoryStore, conversationTitle } from './history-store';
 
 /** The most a title may hold, as in the service (TITLE_MAX). */

@@ -1,9 +1,9 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
-import { currentLocale } from '../../i18n';
-import { ConversationSummary } from '../api/types';
-import { Auth } from '../core/auth';
-import { PacksApi } from '../core/packs-api';
+import { currentLocale } from '../../../i18n';
+import { ConversationSummary } from '../../api/types';
+import { Auth } from '../../core/auth';
+import { PacksApi } from '../../core/packs-api';
 
 /** The date groups of the list, newest first. */
 export type HistoryGroupKey = 'today' | 'yesterday' | 'week' | 'older';
