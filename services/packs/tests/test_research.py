@@ -20,6 +20,7 @@ from packs.research import (
     Researcher,
     build_researcher,
     format_notes,
+    needs_research,
 )
 from packs.search import SearchResult
 
@@ -208,3 +209,29 @@ def test_research_needs_a_search_key_and_openrouter():
     assert isinstance(
         build_researcher(Settings(_env_file=None, tavily_api_key="t", openrouter_api_key="k")), Researcher
     )
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    ["I know офис", "more spoken", "harder", "fewer about food", "עוד מילים", "more words I can use"],
+)
+def test_a_short_edit_needs_no_research(request_text):
+    assert not needs_research(request_text, first_message=False, researched_before=False)
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "words from Bohemian Rhapsody",  # a capital after the first word
+        'words from "Yesterday"',  # quote marks
+        "מילים מ״השיר״ «Дождь»",
+        "now give me words from the song my grandmother used to sing",  # long
+    ],
+)
+def test_a_name_quotes_or_a_long_message_may_need_research(request_text):
+    assert needs_research(request_text, first_message=False, researched_before=False)
+
+
+def test_the_first_message_and_a_follow_up_to_research_always_may_need_it():
+    assert needs_research("hi", first_message=True, researched_before=False)
+    assert needs_research("more", first_message=False, researched_before=True)
