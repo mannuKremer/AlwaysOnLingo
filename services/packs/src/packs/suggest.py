@@ -8,6 +8,7 @@ from .errors import ModelUnavailable
 from .models import ModelChatWord, ModelWord, SuggestedWord, SuggestRequest, SuggestResponse
 from .suggester import Suggester, build_prompt
 from .tracing import request_only
+from .translation_check import TranslationJudge, check_translations
 
 
 def clamp_level(level: int) -> int:
@@ -15,8 +16,11 @@ def clamp_level(level: int) -> int:
 
 
 @traceable(name="suggest", process_inputs=request_only)
-async def run_suggest(request: SuggestRequest, catalog: Catalog, suggester: Suggester) -> SuggestResponse:
-    """One traced request: build the prompt, ask the model, match its candidates against the catalog."""
+async def run_suggest(
+    request: SuggestRequest, catalog: Catalog, suggester: Suggester, judge: TranslationJudge | None = None
+) -> SuggestResponse:
+    """One traced request: build the prompt, ask the model, match its candidates against the catalog,
+    then check the translations of the words the catalog does not have."""
     prompt = build_prompt(
         request.text,
         catalog.language_name(request.target),
@@ -30,7 +34,8 @@ async def run_suggest(request: SuggestRequest, catalog: Catalog, suggester: Sugg
     except Exception as error:
         raise ModelUnavailable(suggester.model_name, error) from error
 
-    words = match_catalog(candidates, catalog, request.target, request.helper)[: request.count]
+    words = match_catalog(candidates, catalog, request.target, request.helper)
+    words = (await check_translations(words, request.target, request.helper, catalog, judge))[: request.count]
     from_catalog = sum(1 for w in words if w.verified)
     return SuggestResponse(
         words=words,

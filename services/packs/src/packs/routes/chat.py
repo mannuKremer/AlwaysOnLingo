@@ -28,7 +28,7 @@ from ..conversations import (
     start_conversation,
     summary,
 )
-from ..deps import get_catalog, get_chat, get_chat_model, get_researcher
+from ..deps import get_catalog, get_chat, get_chat_model, get_researcher, get_translation_judge
 from ..models import (
     ChatRunInput,
     ChatRunState,
@@ -40,6 +40,7 @@ from ..models import (
     StartChatSettings,
 )
 from ..research import AllowSearch, Researcher
+from ..translation_check import TranslationJudge
 
 router = APIRouter(prefix="/conversations", tags=["chat"])
 logger = logging.getLogger(__name__)
@@ -52,6 +53,7 @@ CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 ModelDep = Annotated[ChatModel, Depends(get_chat_model)]
 ChatDep = Annotated[ChatStorage, Depends(get_chat)]
 ResearcherDep = Annotated[Researcher | None, Depends(get_researcher)]
+JudgeDep = Annotated[TranslationJudge, Depends(get_translation_judge)]
 
 
 def signed_in(caller: Caller) -> None:
@@ -82,8 +84,11 @@ def context(
     model: ChatModel,
     researcher: Researcher | None,
     allow_search: AllowSearch,
+    judge: TranslationJudge,
 ) -> ChatContext:
-    return ChatContext(target, helper, turn.level, turn.locale, catalog, model, researcher, allow_search)
+    return ChatContext(
+        target, helper, turn.level, turn.locale, catalog, model, researcher, allow_search, judge=judge
+    )
 
 
 def run_state(conversation: Conversation, result: TurnResult, model: ChatModel) -> ChatRunState:
@@ -186,6 +191,7 @@ async def start_run(
     model: ModelDep,
     chat: ChatDep,
     researcher: ResearcherDep,
+    judge: JudgeDep,
 ) -> StreamingResponse:
     """Starts a conversation with its first turn, streamed as AG-UI events. The message is the run's
     last user message; target, helper, level and locale come in forwardedProps. The languages are
@@ -203,6 +209,7 @@ async def start_run(
         model,
         researcher,
         search_quota(caller, store, settings),
+        judge,
     )
 
     def turn(on_progress: OnProgress):
@@ -222,6 +229,7 @@ async def send_run(
     model: ModelDep,
     chat: ChatDep,
     researcher: ResearcherDep,
+    judge: JudgeDep,
 ) -> StreamingResponse:
     """One more turn in the caller's conversation, streamed as AG-UI events; level and locale come in
     forwardedProps. 404 when it is not theirs."""
@@ -238,6 +246,7 @@ async def send_run(
         model,
         researcher,
         search_quota(caller, store, settings),
+        judge,
     )
 
     def turn(on_progress: OnProgress):

@@ -6,13 +6,15 @@ from packs.chat import build_chat_model
 from packs.config import Settings
 from packs.llm import GeminiModel, OpenRouterModel
 from packs.look import build_designer
-from packs.models import ModelAnswer, ModelChatAnswer, ModelLookAnswer
+from packs.models import ModelAnswer, ModelChatAnswer, ModelLookAnswer, ModelTranslationCheck
 from packs.suggester import build_suggester
+from packs.translation_check import build_translation_judge
 
 BUILDERS = [
     (build_suggester, ModelAnswer),
     (build_designer, ModelLookAnswer),
     (build_chat_model, ModelChatAnswer),
+    (build_translation_judge, ModelTranslationCheck),
 ]
 
 

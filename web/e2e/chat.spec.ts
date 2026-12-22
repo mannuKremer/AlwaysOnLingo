@@ -79,7 +79,7 @@ test('a conversation refines its list and survives a reload at /conversations/:i
     '1 from the catalog, checked',
   );
   await expect(page.getByTestId('reply-words-summary')).toContainText(
-    '1 suggested by the model, not checked yet',
+    '1 suggested by the model, checked by AI',
   );
   expect(first?.['forwardedProps']).toMatchObject({ target: 'ru', helper: 'he', level: 1 });
   expect(authorization).toMatch(/^Bearer eyJ/);
