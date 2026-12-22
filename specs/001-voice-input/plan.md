@@ -74,8 +74,8 @@ web/src/app/
 ├── learn/recorder-toy-page.*         # new: a toy page to see MediaRecorder work
 ├── core/voice-recorder.ts            # new: microphone to recording, knows nothing about the chat
 ├── core/packs-api.ts                 # one more method
-├── chat/dictation.ts                 # new: the states, from tap to text
-├── chat/dictate-button.{ts,html}     # new: the button
+├── chat/dictation/dictation.ts                 # new: the states, from tap to text
+├── chat/dictation/dictate-button.{ts,html}     # new: the button
 └── chat/chat-page.{ts,html}, privacy-page.html   # small changes
 web/e2e/dictation.spec.ts             # new
 ```

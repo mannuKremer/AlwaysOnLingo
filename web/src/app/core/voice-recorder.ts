@@ -27,10 +27,10 @@ export class RecorderError extends Error {
 }
 
 /** The service takes all of these. The first one the browser supports is used. */
-const audioTypes = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
+const AUDIO_TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
 
 /** Enough for speech: 2 minutes are about half a megabyte. */
-const audioBitsPerSecond = 32_000;
+const AUDIO_BITS_PER_SECOND = 32_000;
 
 /**
  * Records from the microphone. Whatever happens (a stop, a failure, a page left while the browser still
@@ -64,7 +64,7 @@ function supportedAudioType(): string | undefined {
   if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices) {
     return undefined;
   }
-  return audioTypes.find((type) => MediaRecorder.isTypeSupported(type));
+  return AUDIO_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
 }
 
 async function askForMicrophone(): Promise<MediaStream> {
@@ -82,7 +82,10 @@ function record(
   mimeType: string | undefined,
   signal: AbortSignal,
 ): LiveRecording {
-  const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond });
+  const recorder = new MediaRecorder(stream, {
+    mimeType,
+    audioBitsPerSecond: AUDIO_BITS_PER_SECOND,
+  });
   const chunks: Blob[] = [];
   const stop = () => {
     if (recorder.state !== 'inactive') {

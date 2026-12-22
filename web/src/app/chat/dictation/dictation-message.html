@@ -1,0 +1,56 @@
+<!-- Always in the page, so a screen reader notices when its text changes. -->
+<div role="status" class="px-5 text-sm text-muted" data-testid="dictation-message">
+  @let current = state();
+  @switch (current.name) {
+    @case ('asking') {
+      <p class="pt-2" i18n="@@dictation.asking">Allow the microphone in your browser.</p>
+    }
+    @case ('listening') {
+      <p class="pt-2">
+        @if (endsSoon()) {
+          <ng-container i18n="@@dictation.ends_soon">The recording ends in a moment.</ng-container>
+        } @else {
+          <ng-container i18n="@@dictation.listening"
+            >Listening. Tap again when you are done.</ng-container
+          >
+        }
+      </p>
+    }
+    @case ('writing') {
+      <p class="pt-2" i18n="@@dictation.writing">Writing what you said…</p>
+    }
+    @case ('problem') {
+      <p class="pt-2 text-ink">
+        @switch (current.problem) {
+          @case ('blocked') {
+            <ng-container i18n="@@dictation.blocked"
+              >The microphone is blocked. You can allow it in the browser's settings for this
+              site.</ng-container
+            >
+          }
+          @case ('nothing_heard') {
+            <ng-container i18n="@@dictation.nothing_heard"
+              >Nothing was heard. Tap the microphone and try again.</ng-container
+            >
+          }
+          @case ('quota') {
+            @if (renewsAt(); as time) {
+              <ng-container i18n="@@reply.quota_until"
+                >You have used today's requests. More at {{ time }}.</ng-container
+              >
+            } @else {
+              <ng-container i18n="@@reply.quota"
+                >You have used today's requests. More tomorrow.</ng-container
+              >
+            }
+          }
+          @default {
+            <ng-container i18n="@@dictation.failed"
+              >The dictation did not work. Tap the microphone to try again.</ng-container
+            >
+          }
+        }
+      </p>
+    }
+  }
+</div>

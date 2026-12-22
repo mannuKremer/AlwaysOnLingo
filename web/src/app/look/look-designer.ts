@@ -7,7 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { currentLocale } from '../../i18n';
+import { clockTime } from '../../i18n';
 import { pickLookExamples } from './examples';
 import { LookMessage, LookSession, MIN_LOOK_LENGTH } from './look-session';
 
@@ -51,10 +51,6 @@ export class LookDesigner {
 
   /** The renewal time of the quota, like 02:00, in the user's clock and language. */
   protected renewsAt(message: LookMessage): string | null {
-    return message.resetsAt
-      ? new Intl.DateTimeFormat(currentLocale(), { hour: '2-digit', minute: '2-digit' }).format(
-          message.resetsAt,
-        )
-      : null;
+    return message.resetsAt ? clockTime(message.resetsAt) : null;
   }
 }

@@ -319,6 +319,7 @@
               (keydown)="onKeydown($event)"
               data-testid="chat-input"
             ></textarea>
+            <app-dictate-button [track]="dictationTrack()" (dictated)="addDictated($event)" />
             @if (session.busy()) {
               <button
                 type="button"
@@ -354,6 +355,7 @@
               </button>
             }
           </form>
+          <app-dictation-message />
         </div>
       </div>
     </section>

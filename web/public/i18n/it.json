@@ -234,6 +234,15 @@
     "lists.action_failed": " Non ha funzionato. Riprova tra un momento. ",
     "lists.delete_confirm": " Elimina per sempre ",
     "lists.delete_cancel": " Tienila ",
-    "lists.delete": " Elimina "
+    "lists.delete": " Elimina ",
+    "dictation.start": "Detta",
+    "dictation.stop": "Termina la dettatura",
+    "dictation.asking": "Consenti il microfono nel browser.",
+    "dictation.listening": "In ascolto. Tocca di nuovo quando hai finito.",
+    "dictation.ends_soon": "La registrazione sta per finire.",
+    "dictation.writing": "Scrivo quello che hai detto…",
+    "dictation.blocked": "Il microfono è bloccato. Puoi consentirlo nelle impostazioni del browser per questo sito.",
+    "dictation.nothing_heard": "Non si è sentito nulla. Tocca il microfono e riprova.",
+    "dictation.failed": "La dettatura non è riuscita. Tocca il microfono per riprovare."
   }
 }

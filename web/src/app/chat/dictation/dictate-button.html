@@ -1,0 +1,51 @@
+@if (dictation.supported) {
+  <!-- One button in every state, and aria-disabled instead of disabled: the keyboard's focus stays. -->
+  <button
+    type="button"
+    class="relative grid size-11 shrink-0 place-items-center rounded-[0.8rem] aria-disabled:cursor-default"
+    [class]="
+      listening()
+        ? 'bg-ember/15 text-ink'
+        : 'text-muted not-aria-disabled:hover:bg-line hover:text-ink'
+    "
+    [attr.aria-disabled]="waiting() || null"
+    [attr.aria-label]="label()"
+    [title]="label()"
+    (click)="tap()"
+    [attr.data-testid]="listening() ? 'dictate-stop' : 'dictate-button'"
+  >
+    @if (listening()) {
+      <!-- A calm pulse around the button; still for users who ask for reduced motion. -->
+      <span
+        aria-hidden="true"
+        class="absolute inset-0 rounded-[0.8rem] border-2 border-ember motion-safe:animate-pulse"
+      ></span>
+      @if (countdown() !== null) {
+        <span aria-hidden="true" class="font-bold tabular-nums" data-testid="dictate-countdown">{{
+          countdown()
+        }}</span>
+      } @else {
+        <span aria-hidden="true" class="size-3 rounded-sm bg-current"></span>
+      }
+    } @else if (waiting()) {
+      <span
+        aria-hidden="true"
+        class="size-5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
+      ></span>
+    } @else {
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        class="size-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="9" y="3" width="6" height="11" rx="3" />
+        <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+      </svg>
+    }
+  </button>
+}

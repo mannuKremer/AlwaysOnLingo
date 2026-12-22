@@ -77,22 +77,22 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
 
 **Goal**: dictation works in Create.
 
-- [ ] T019 Teach: a state machine with signals, and why not four booleans, on the states in
+- [x] T019 Teach: a state machine with signals, and why not four booleans, on the states in
   `data-model.md`
-- [ ] T020 Generate the API types (`npm run api:types`) and add `transcribe` to
+- [x] T020 Generate the API types (`npm run api:types`) and add `transcribe` to
   `web/src/app/core/packs-api.ts`
-- [ ] T021 [US1] Write `Dictation` in `web/src/app/chat/dictation.ts`: the states of `data-model.md`, the
+- [x] T021 [US1] Write `Dictation` in `web/src/app/chat/dictation/dictation.ts`: the states of `data-model.md`, the
   2 minutes with a countdown, and Recording.`seconds` too short is never sent
-- [ ] T022 [US1] Test every arrow between the states with a fake clock,
-  `web/src/app/chat/dictation.spec.ts`
-- [ ] T023 [US1] Write the button, `web/src/app/chat/dictate-button.{ts,html}`: keyboard, screen reader,
+- [x] T022 [US1] Test every arrow between the states with a fake clock,
+  `web/src/app/chat/dictation/dictation.spec.ts`
+- [x] T023 [US1] Write the button, `web/src/app/chat/dictation/dictate-button.{ts,html}`: keyboard, screen reader,
   a still sign with reduced motion, hidden where the browser cannot record
-- [ ] T024 [US1] Put it next to Send in `chat-page.{ts,html}`: the text is added after what is there, also
+- [x] T024 [US1] Put it next to Send in `chat-page.{ts,html}`: the text is added after what is there, also
   after what was typed meanwhile, and leaving the conversation drops the recording
-- [ ] T025 [US2] Send the interface language and the learning settings, and in an open conversation its
+- [x] T025 [US2] Send the interface language and the learning settings, and in an open conversation its
   own languages
-- [ ] T026 [US3] Show the four problems below the message box, with the time the quota renews
-- [ ] T027 [US3] Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
+- [x] T026 [US3] Show the four problems below the message box, with the time the quota renews
+- [x] T027 [US3] Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
 
 **Check**: Mannu dictates a real message and sends it.
 

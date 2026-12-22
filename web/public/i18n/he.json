@@ -234,6 +234,15 @@
     "lists.action_failed": " זה לא הצליח. נסו שוב בעוד רגע. ",
     "lists.delete_confirm": " למחוק לצמיתות ",
     "lists.delete_cancel": " להשאיר ",
-    "lists.delete": " מחיקה "
+    "lists.delete": " מחיקה ",
+    "dictation.start": "הכתבה",
+    "dictation.stop": "סיום ההכתבה",
+    "dictation.asking": "אשרו את המיקרופון בדפדפן.",
+    "dictation.listening": "מקשיבים. לחצו שוב כשתסיימו.",
+    "dictation.ends_soon": "ההקלטה תסתיים עוד רגע.",
+    "dictation.writing": "כותבים את מה שאמרתם…",
+    "dictation.blocked": "המיקרופון חסום. אפשר לאשר אותו בהגדרות הדפדפן לאתר הזה.",
+    "dictation.nothing_heard": "לא נשמע כלום. לחצו על המיקרופון ונסו שוב.",
+    "dictation.failed": "ההכתבה לא הצליחה. לחצו על המיקרופון כדי לנסות שוב."
   }
 }

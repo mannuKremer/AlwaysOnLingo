@@ -13,9 +13,13 @@ import {
 import { Router } from '@angular/router';
 import { Badger } from '../badger/badger';
 import { ResizeHandle } from '../resize-handle/resize-handle';
+import { SettingsStore } from '../core/settings';
 import { ChatSession, MIN_MESSAGE_LENGTH } from './chat-session';
 import { AssistantReply } from './assistant-reply';
 import { ConversationList } from './conversation-list';
+import { DictateButton } from './dictation/dictate-button';
+import { Dictation } from './dictation/dictation';
+import { DictationMessage } from './dictation/dictation-message';
 import { pickExamples } from './examples';
 import { HistoryStore, conversationTitle } from './history-store';
 import { SettingsBar } from './settings-bar';
@@ -31,7 +35,18 @@ const WIDE = '(min-width: 64rem)';
  */
 @Component({
   selector: 'app-chat-page',
-  imports: [AssistantReply, Badger, ConversationList, ResizeHandle, SettingsBar, WordList],
+  imports: [
+    AssistantReply,
+    Badger,
+    ConversationList,
+    DictateButton,
+    DictationMessage,
+    ResizeHandle,
+    SettingsBar,
+    WordList,
+  ],
+  // One for this page: leaving the page ends it, and turns the microphone off.
+  providers: [Dictation],
   host: {
     class: 'flex min-h-0 flex-1',
     '(document:keydown.escape)': 'history.drawerOpen.set(false)',
@@ -42,11 +57,17 @@ export class ChatPage {
   protected readonly session = inject(ChatSession);
   protected readonly history = inject(HistoryStore);
   private readonly router = inject(Router);
+  private readonly dictation = inject(Dictation);
+  private readonly settingsStore = inject(SettingsStore);
   /** The conversation in the address, /conversations/:id (bound by the router); none on / for a new chat. */
   readonly id = input<string>();
   protected readonly draft = signal('');
   protected readonly canSend = computed(
     () => this.draft().trim().length >= MIN_MESSAGE_LENGTH && !this.session.busy(),
+  );
+  /** The languages of the open conversation, or those a new one will take from the settings. */
+  protected readonly dictationTrack = computed(
+    () => this.session.track() ?? this.settingsStore.settings(),
   );
   /** The list shows once it has words, or while the first reply is on its way (its placeholders). */
   protected readonly hasList = computed(
@@ -84,11 +105,25 @@ export class ChatPage {
       untracked(() => {
         this.tab.set('chat');
         if (id) {
+          if (id !== this.session.conversationId()) {
+            this.dictation.drop();
+          }
           this.session.load(id);
         } else if (this.session.conversationId()) {
           this.session.reset();
         }
       });
+    });
+
+    // Another conversation, or a new chat: what was being said belonged to the one left. The first
+    // answer of a new chat only gives it an id, and leaves the dictation alone.
+    let open: string | null = null;
+    effect(() => {
+      const id = this.session.conversationId();
+      if (open && open !== id) {
+        this.dictation.drop();
+      }
+      open = id;
     });
 
     // Keep the newest message of the open conversation in view.
@@ -132,8 +167,14 @@ export class ChatPage {
   }
 
   protected newChat(): void {
+    this.dictation.drop();
     this.session.reset();
     this.router.navigateByUrl('/chat');
+  }
+
+  /** After what is there, also what was typed while the text was on its way. Send stays the user's. */
+  protected addDictated(text: string): void {
+    this.draft.update((draft) => (!draft || /\s$/.test(draft) ? draft + text : `${draft} ${text}`));
   }
 
   protected useExample(text: string): void {

@@ -80,3 +80,10 @@ function readStoredLocale(): InterfaceLocale {
 function isInterfaceLocale(value: string | null): value is InterfaceLocale {
   return (INTERFACE_LOCALES as readonly (string | null)[]).includes(value);
 }
+
+/** A time of day in the user's clock and interface language, like 02:00. */
+export function clockTime(date: Date): string {
+  return new Intl.DateTimeFormat(currentLocale(), { hour: '2-digit', minute: '2-digit' }).format(
+    date,
+  );
+}

@@ -25,3 +25,9 @@ export type SavedListStatus = components['schemas']['SavedListStatus'];
 export type ListSummary = components['schemas']['ListSummary'];
 export type ListResponse = components['schemas']['ListResponse'];
 export type UpdateListRequest = components['schemas']['UpdateListRequest'];
+export type TranscriptionResponse = components['schemas']['TranscriptionResponse'];
+/** The languages to expect in a recording; the recording itself goes beside them, as a file. */
+export type TranscriptionLanguages = Omit<
+  components['schemas']['Body_transcribe_transcriptions_post'],
+  'audio'
+>;
