@@ -93,3 +93,12 @@ The chat stopped waiting for a whole answer. A turn took about 10 seconds of sil
 - A component the model chooses is an AG-UI tool call: the tool's name names the component (`show_comparison`), its arguments are the component's inputs. The service keeps a comparison only when its words are in the list, with the list's translations. The site draws the components it knows (`replyComponent`) and skips others, so a newer service does not break an older page. Comparisons are saved with the reply, so a reload shows them.
 - Tests: the e2e fakes stream AG-UI runs (`streamed()` in `e2e/fixtures.ts`). They had been broken since the first step without the old routes, because e2e was not run then.
 - Not checked yet: that Firebase Hosting's rewrite to Cloud Run streams rather than buffers. Locally it streams.
+
+## Faster turns: research only when it may help (2026-12-20, issue #48)
+
+Every turn asked the research model first, even for "I know X" or "more spoken", only to hear "done": one to two seconds for nothing.
+
+- A rule in code decides whether a turn may need the web (`needs_research` in `research.py`), so most turns make no research call. It looks only at the shape of the message, never at a language: the first message of a conversation, a follow-up to a reply that used research notes (the reply is saved with `researched`), quote marks, more than 5 words, or a capitalized word after the first (a name or a title, in scripts with capitals). Otherwise the message is a short edit and the chat answers without research. When the rule says yes, the research model still decides whether to search, as before.
+- Guesses, to check against real turns: the 5 word limit, and that capitals and quotes catch most named works. A Hebrew or Thai follow-up that names a new song in 5 words or fewer, without quotes, skips research; the first message and long messages are not affected.
+- Each step (`research`, `choose`, `check`) is timed: a LangSmith span named `chat_<step>` and a log line. A skipped research step is not reported to the page.
+- Numbers, p50 and p95 per step before and after: still to measure in LangSmith with the real model.

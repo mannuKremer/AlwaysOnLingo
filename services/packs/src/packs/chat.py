@@ -8,6 +8,7 @@ No HTTP here: the route validates, checks the owner, counts the quota and answer
 """
 
 import logging
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
+from langsmith import trace
 from pydantic import ValidationError
 
 from .catalog import Catalog
@@ -26,7 +28,7 @@ from .config import Settings
 from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
 from .models import TITLE_MAX, ComparedWord, Comparison, ModelChatAnswer, ModelChatWord, SuggestedWord
-from .research import AllowSearch, Researcher
+from .research import AllowSearch, Researcher, needs_research
 from .scripts import written_in
 from .suggest import match_catalog
 from .suggester import LEVELS
@@ -100,9 +102,16 @@ type OnProgress = Callable[[TurnProgress], None]
 
 @contextmanager
 def _step(runtime: Runtime["ChatContext"], step: ChatStep) -> Iterator[None]:
-    """Reports the work inside the `with` block as one step. Only a streamed run reads the reports."""
+    """Reports the work inside the `with` block as one step, and measures it.
+
+    Only a streamed run reads the reports. The time goes to the log and, when tracing is on, to a
+    LangSmith span named chat_<step>, so p50 and p95 of each step can be read there.
+    """
     runtime.stream_writer(StepProgress(step, finished=False))
-    yield
+    started = time.perf_counter()
+    with trace(f"chat_{step}", run_type="chain"):
+        yield
+    logger.info("Chat step %s took %.0f ms", step, (time.perf_counter() - started) * 1000)
     runtime.stream_writer(StepProgress(step, finished=True))
 
 
@@ -115,6 +124,12 @@ def _history(state: ChatState) -> str:
         f"{'User' if isinstance(m, HumanMessage) else 'You'}: {m.content}"
         for m in state["messages"][-HISTORY_MESSAGES:]
     )
+
+
+def _researched_before(state: ChatState) -> bool:
+    """Whether the last reply of the conversation was written with research notes."""
+    replies = [m for m in state["messages"] if isinstance(m, AIMessage)]
+    return bool(replies and replies[-1].additional_kwargs.get("researched"))
 
 
 def _research_section(notes: str | None) -> str:
@@ -353,7 +368,9 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     """The graph's only node: ask the model what changes, then apply it to the list in code."""
     context = runtime.context
     notes = None
-    if context.researcher:
+    if context.researcher and needs_research(
+        state["pending"], first_message=not state["messages"], researched_before=_researched_before(state)
+    ):
         with _step(runtime, "research"):
             # Never fails the turn: without notes the chat answers from what the model knows.
             notes = await context.researcher.research(
@@ -396,6 +413,9 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     # chat.conversations, the one place a title lives.
     if title := _clean_title(answer, context):
         changes["title"] = title
+    # So the next turn knows this one used the web: a follow-up ("more from that song") needs it again.
+    if notes:
+        changes["researched"] = True
     return {
         "messages": [
             HumanMessage(state["pending"]),
