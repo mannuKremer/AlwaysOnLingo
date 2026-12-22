@@ -14,11 +14,13 @@ from .conversations import ChatStorage
 from .look import LookDesigner, build_designer
 from .research import Researcher, build_researcher
 from .suggester import Suggester, build_suggester
+from .translation_check import TranslationJudge, build_translation_judge
 
 _catalog_source: CatalogSource | None = None
 _suggester: Suggester | None = None
 _designer: LookDesigner | None = None
 _chat_model: ChatModel | None = None
+_judge: TranslationJudge | None = None
 # None is a valid answer (no research), so a separate flag says whether it was built.
 _researcher: Researcher | None = None
 _researcher_built = False
@@ -63,6 +65,16 @@ def get_chat_model(settings: Annotated[Settings, Depends(get_settings)]) -> Chat
         except ValueError as error:
             raise HTTPException(503, str(error)) from error
     return _chat_model
+
+
+def get_translation_judge(settings: Annotated[Settings, Depends(get_settings)]) -> TranslationJudge:
+    global _judge
+    if _judge is None:
+        try:
+            _judge = build_translation_judge(settings)
+        except ValueError as error:
+            raise HTTPException(503, str(error)) from error
+    return _judge
 
 
 def get_researcher(settings: Annotated[Settings, Depends(get_settings)]) -> Researcher | None:

@@ -121,6 +121,18 @@ class ModelChatAnswer(BaseModel):
     )
 
 
+class ModelTranslationVerdict(BaseModel):
+    """The judge's verdict on one generated word (translation_check.py)."""
+
+    number: int = Field(description="The number of the line, as given.")
+    correct: bool = Field(description="True only when the word and its translation are both right.")
+    problem: str = Field(description="When not correct, a few words in English on what is wrong; else empty.")
+
+
+class ModelTranslationCheck(BaseModel):
+    verdicts: list[ModelTranslationVerdict]
+
+
 class ResearchNotes(BaseModel):
     """What the chat's web research found, as the language model returns it (research.py). A list of
     single words, so nothing longer than a short expression can be copied from a page."""
