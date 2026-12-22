@@ -1,5 +1,7 @@
 """Which model answers: OpenRouter when its key is set, else Gemini, else a clear error."""
 
+import asyncio
+
 import pytest
 
 from packs.chat import build_chat_model
@@ -41,3 +43,22 @@ def test_gemini_is_the_fallback(build, schema):
 def test_no_model_is_a_clear_error(build, schema):
     with pytest.raises(ValueError, match="OPENROUTER_API_KEY"):
         build(settings())
+
+
+class HangingChain:
+    async def ainvoke(self, prompt):
+        await asyncio.sleep(5)
+
+
+@pytest.mark.anyio
+async def test_an_answer_past_its_time_limit_raises_timeout():
+    model = build_chat_model(settings(openrouter_api_key="or-key", llm_timeout_seconds=0.05))
+    model._chain = HangingChain()
+    with pytest.raises(TimeoutError):
+        await model.answer("a new job")
+
+
+def test_the_http_client_has_the_time_limit_and_one_retry():
+    model = build_chat_model(settings(openrouter_api_key="or-key", llm_timeout_seconds=12))
+    chat = model._streaming.bound
+    assert (chat.request_timeout, chat.max_retries) == (12, 1)

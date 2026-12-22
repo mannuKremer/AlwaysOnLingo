@@ -5,8 +5,14 @@ Every feature asks the same question: "answer this prompt in the shape of this P
 provider classes live here once, generic over that shape, and each feature only names its own:
 Suggester, LookDesigner and ChatModel are all a StructuredModel of a different answer. Tests replace them
 with fakes that have the same `answer` method, without any network.
+
+Every answer has a time limit (LLM_TIMEOUT_SECONDS). The HTTP clients get it too, but theirs counts
+each wait on its own (connecting, each piece of a stream), so a slow stream could go on for ever; the
+answer as a whole is cut with asyncio.timeout, and a model that runs out of time raises TimeoutError,
+which every feature already turns into ModelUnavailable.
 """
 
+import asyncio
 from collections.abc import Callable
 from typing import Protocol
 
@@ -37,6 +43,10 @@ def openrouter_chat(settings: Settings, temperature: float):
         api_key=settings.openrouter_api_key,
         base_url=OPENROUTER_BASE_URL,
         temperature=temperature,
+        # Each HTTP request. The research loop's tool calls have this limit and the research budget.
+        timeout=settings.llm_timeout_seconds,
+        # The SDK retries twice by default, each with the full timeout: once is enough.
+        max_retries=1,
         default_headers={
             "HTTP-Referer": settings.openrouter_app_url,
             "X-OpenRouter-Title": settings.openrouter_app_title,
@@ -77,11 +87,13 @@ class OpenRouterModel[T: BaseModel]:
         )
         self.schema = schema
         self.model_name = settings.llm_model
+        self.timeout = settings.llm_timeout_seconds
 
     async def answer(self, prompt: str, on_partial: OnPartial | None = None) -> T:
-        if on_partial:
-            return await self._streamed(prompt, on_partial)
-        answer = await self._chain.ainvoke(prompt)
+        async with asyncio.timeout(self.timeout):
+            if on_partial:
+                return await self._streamed(prompt, on_partial)
+            answer = await self._chain.ainvoke(prompt)
         if not isinstance(answer, self.schema):
             raise ValueError("The model did not answer in the expected shape")
         return answer
@@ -101,30 +113,38 @@ class OpenRouterModel[T: BaseModel]:
 
 
 class GeminiModel[T: BaseModel]:
-    def __init__(self, api_key: str, model_name: str, schema: type[T], temperature: float):
+    def __init__(
+        self, api_key: str, model_name: str, schema: type[T], temperature: float, timeout_seconds: float
+    ):
         from google import genai  # imported here so tests never need the SDK configured
+        from google.genai import types
         from langsmith.wrappers import wrap_gemini
 
         # The wrapper records each model call (prompt, answer, tokens, latency) when tracing is on,
-        # and does nothing otherwise.
-        self._client = wrap_gemini(genai.Client(api_key=api_key), chat_name="gemini")
+        # and does nothing otherwise. The SDK's timeout is in milliseconds.
+        client = genai.Client(
+            api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000))
+        )
+        self._client = wrap_gemini(client, chat_name="gemini")
         self.schema = schema
         self.temperature = temperature
         self.model_name = model_name
+        self.timeout = timeout_seconds
 
     async def answer(self, prompt: str, on_partial: OnPartial | None = None) -> T:
         """The whole answer at once: on_partial is never called."""
         from google.genai import types
 
-        response = await self._client.aio.models.generate_content(
-            model=self.model_name,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=self.schema,
-                temperature=self.temperature,
-            ),
-        )
+        async with asyncio.timeout(self.timeout):
+            response = await self._client.aio.models.generate_content(
+                model=self.model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=self.schema,
+                    temperature=self.temperature,
+                ),
+            )
         answer = response.parsed
         if not isinstance(answer, self.schema):
             answer = self.schema.model_validate_json(response.text or "{}")
@@ -136,5 +156,7 @@ def build_model[T: BaseModel](settings: Settings, schema: type[T], temperature: 
     if uses_openrouter(settings):
         return OpenRouterModel(settings, schema, temperature)
     if settings.gemini_api_key:
-        return GeminiModel(settings.gemini_api_key, settings.gemini_model, schema, temperature)
+        return GeminiModel(
+            settings.gemini_api_key, settings.gemini_model, schema, temperature, settings.llm_timeout_seconds
+        )
     raise ValueError("No model configured: set OPENROUTER_API_KEY or GEMINI_API_KEY")

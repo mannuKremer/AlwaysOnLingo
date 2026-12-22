@@ -12,6 +12,9 @@ type ListRow = { kind: 'group'; name: string } | { kind: 'word'; word: Suggested
 /** The pause between two words landing, shortened for a long reply so the whole cascade stays short. */
 const LANDING_STEP_MS = 90;
 const LANDING_TOTAL_MS = 1200;
+/** Placeholder rows while a reply is on its way: a fuller list on the first turn, a hint below the words after. */
+const SKELETONS_FIRST_TURN = 5;
+const SKELETONS_LATER_TURN = 3;
 
 /** The conversation's current list, in its own panel: one compact row per word, the latest changes marked. */
 @Component({
@@ -37,9 +40,19 @@ export class WordList {
   readonly saveFailed = input(false);
   /** False while a reply is on its way: its words would come too late for the save. */
   readonly canSave = input(true);
+  /** True while a reply is on its way: placeholder rows show where its words will land. */
+  readonly pending = input(false);
   readonly save = output<void>();
 
   protected readonly steps = [1, 2, 3];
+  protected readonly skeletons = computed(() =>
+    this.pending()
+      ? Array.from(
+          { length: this.words().length ? SKELETONS_LATER_TURN : SKELETONS_FIRST_TURN },
+          (_, index) => index,
+        )
+      : [],
+  );
   /**
    * The list by situation: each group under its heading, the groups in the order they first came,
    * the words of a group in list order. Words with no situation (from before groups) come last,

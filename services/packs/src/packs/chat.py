@@ -7,6 +7,7 @@ ended. Tests use InMemorySaver; the service uses Postgres. The graph does not kn
 No HTTP here: the route validates, checks the owner, counts the quota and answers.
 """
 
+import asyncio
 import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -70,6 +71,9 @@ class ChatContext:
     allow_search: AllowSearch | None = None
     # True while the conversation has no title: the model is asked to name it in the same answer.
     needs_title: bool = False
+    # The turn's budget in seconds: past it the turn stops and raises TimeoutError, and nothing of it is
+    # saved. None: no limit (tests, evals).
+    time_limit: float | None = None
     # Checks the translation of each word the catalog does not have (translation_check.py). None: the
     # words are kept unchecked, as in tests that are about something else.
     judge: TranslationJudge | None = None
@@ -461,13 +465,16 @@ async def run_turn(
     # A new conversation has no state yet: start its lists empty.
     update = {"pending": text} if snapshot.values else {**initial, "pending": text}
     state: dict = {}
-    async for mode, chunk in graph.astream(
-        update, _config(conversation_id), context=context, stream_mode=["custom", "values"]
-    ):
-        if mode == "custom" and on_progress:
-            on_progress(chunk)
-        elif mode == "values":
-            state = chunk
+    # The state is saved only when the node returns, so a turn cut by the budget leaves the conversation
+    # as it was: a retry does not find the message twice.
+    async with asyncio.timeout(context.time_limit):
+        async for mode, chunk in graph.astream(
+            update, _config(conversation_id), context=context, stream_mode=["custom", "values"]
+        ):
+            if mode == "custom" and on_progress:
+                on_progress(chunk)
+            elif mode == "values":
+                state = chunk
     reply = state["messages"][-1]
     return TurnResult(
         message=reply.content,

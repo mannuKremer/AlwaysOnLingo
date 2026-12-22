@@ -1,6 +1,7 @@
 """The research loop with a scripted tool calling model, a fake notes model and a fake search: no network,
 no credits."""
 
+import asyncio
 from typing import TypedDict
 
 import pytest
@@ -154,6 +155,18 @@ async def test_a_failed_search_ends_the_searching():
 async def test_a_failed_notes_call_gives_no_notes():
     model = FakeToolModel(search_call("song lyrics"), DONE)
     researcher = Researcher(model, FakeNotesModel(RuntimeError("busy")), FakeSearch())
+    assert await researcher.research("a song", "", "Ru") is None
+
+
+class HangingSearch(FakeSearch):
+    async def search(self, query: str) -> list[SearchResult]:
+        await asyncio.sleep(5)
+        return await super().search(query)
+
+
+async def test_research_past_its_budget_gives_no_notes():
+    model = FakeToolModel(search_call("song lyrics"), DONE)
+    researcher = Researcher(model, FakeNotesModel(notes("rain")), HangingSearch(), timeout_seconds=0.05)
     assert await researcher.research("a song", "", "Ru") is None
 
 

@@ -62,8 +62,9 @@ function parsed(text: string): unknown {
 /** The name of the CUSTOM event that carries a word found while the model writes. */
 export const WORD_FOUND = 'word_found';
 
-/** The codes a RUN_ERROR may carry; anything else is a plain failure. */
-const RUN_PROBLEMS: readonly ReplyProblem[] = ['busy', 'failed'];
+/** The codes a RUN_ERROR may carry; anything else is a plain failure. 'timeout': the turn ran out of
+ * the service's time budget, and nothing of it was saved. */
+const RUN_PROBLEMS: readonly ReplyProblem[] = ['busy', 'timeout', 'failed'];
 
 /**
  * The reducer: the turn so far plus one event gives the next turn. Pure, so `scan` can run it and a
@@ -79,6 +80,7 @@ export function applyTurnEvent(turn: StreamedTurn, baseEvent: BaseEvent): Stream
     case EventType.TEXT_MESSAGE_CONTENT:
       return { ...turn, text: turn.text + event.delta };
     case EventType.CUSTOM: {
+      // Others, like the service's heartbeat while a step is quiet, only show the turn is still on.
       if (event.name !== WORD_FOUND) return turn;
       const word = event.value as SuggestedWord;
       // A retry may find the same word again: once is enough.
