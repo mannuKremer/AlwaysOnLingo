@@ -8,7 +8,15 @@ from langgraph.checkpoint.memory import InMemorySaver
 from test_suggest import CATALOG
 from test_suggest import word as suggested
 
-from packs.chat import MAX_WORDS, ChatContext, WordFound, build_chat_graph, load_conversation, run_turn
+from packs.chat import (
+    MAX_WORDS,
+    ChatContext,
+    StepProgress,
+    WordFound,
+    build_chat_graph,
+    load_conversation,
+    run_turn,
+)
 from packs.errors import ModelUnavailable
 from packs.models import ModelChatAnswer, ModelChatWord, ModelComparison
 
@@ -132,6 +140,35 @@ async def test_research_notes_reach_the_prompt_of_their_turn_only():
     assert "User: words from the rain song" in researcher.requests[1][1]
     # Notes live only in a prompt: nothing of them is saved with the conversation.
     assert NOTES not in repr(saver.storage) + repr(saver.writes) + repr(saver.blobs)
+
+
+async def test_a_short_edit_skips_research_unless_the_last_reply_used_it():
+    researcher = FakeResearcher(None)
+    graph, context, model = setup(
+        answer(add=[OFFICE]),
+        answer(known=["офис"]),
+        answer(add=[BOSS]),
+        answer(add=[MEETING]),
+        researcher=researcher,
+    )
+    await run_turn(graph, "c1", "a new job in Moscow", context)
+    await run_turn(graph, "c1", "I know офис", context)
+    # The first message always asks; a short edit of a list built without notes does not.
+    assert [request for request, _, _ in researcher.requests] == ["a new job in Moscow"]
+
+    researcher.notes = NOTES
+    await run_turn(graph, "c1", "words from the song Rain", context)  # a capital: maybe a title
+    researcher.notes = None
+    await run_turn(graph, "c1", "more", context)  # the last reply used notes: research again
+    assert [request for request, _, _ in researcher.requests][1:] == ["words from the song Rain", "more"]
+
+
+async def test_a_skipped_research_reports_no_research_step():
+    graph, context, _ = setup(answer(add=[OFFICE]), answer(add=[BOSS]), researcher=FakeResearcher(None))
+    await run_turn(graph, "c1", "a new job", context)
+    steps: list = []
+    await run_turn(graph, "c1", "more", context, on_progress=steps.append)
+    assert [s.step for s in steps if isinstance(s, StepProgress) and not s.finished] == ["choose", "check"]
 
 
 async def test_without_a_researcher_there_are_no_notes():
