@@ -97,10 +97,12 @@ describe('applyTurnEvent', () => {
 
   it('turns a run error into a reply problem', () => {
     const busy = replay({ type: EventType.RUN_ERROR, message: 'Busy', code: 'busy' });
+    const broken = replay({ type: EventType.RUN_ERROR, message: 'B', code: 'unusable_answer' });
     const late = replay({ type: EventType.RUN_ERROR, message: 'Late', code: 'timeout' });
     const unknown = replay({ type: EventType.RUN_ERROR, message: 'Odd', code: 'something-new' });
 
     expect([busy.status, busy.problem]).toEqual(['error', 'busy']);
+    expect(broken.problem).toBe('unusable_answer');
     expect(late.problem).toBe('timeout');
     expect(unknown.problem).toBe('failed');
   });

@@ -62,9 +62,9 @@ function parsed(text: string): unknown {
 /** The name of the CUSTOM event that carries a word found while the model writes. */
 export const WORD_FOUND = 'word_found';
 
-/** The codes a RUN_ERROR may carry; anything else is a plain failure. 'timeout': the turn ran out of
- * the service's time budget, and nothing of it was saved. */
-const RUN_PROBLEMS: readonly ReplyProblem[] = ['busy', 'timeout', 'failed'];
+/** The codes a RUN_ERROR may carry; anything else is a plain failure. 'timeout': the turn or the model
+ * ran out of time, and nothing of it was saved. */
+const RUN_PROBLEMS: readonly ReplyProblem[] = ['busy', 'unusable_answer', 'timeout', 'failed'];
 
 /**
  * The reducer: the turn so far plus one event gives the next turn. Pure, so `scan` can run it and a

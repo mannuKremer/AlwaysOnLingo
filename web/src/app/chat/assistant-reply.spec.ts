@@ -24,7 +24,14 @@ describe('replyMood', () => {
   });
 
   it('naps when the service is down, busy or out of quota', () => {
-    const problems: ReplyProblem[] = ['unreachable', 'busy', 'timeout', 'quota', 'failed'];
+    const problems: ReplyProblem[] = [
+      'unreachable',
+      'busy',
+      'unusable_answer',
+      'timeout',
+      'quota',
+      'failed',
+    ];
     for (const problem of problems) {
       expect(replyMood(reply({ status: 'error', problem }))).toBe('sleepy');
     }

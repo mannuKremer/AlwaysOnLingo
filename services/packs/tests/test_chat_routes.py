@@ -378,7 +378,8 @@ def test_a_failed_streamed_turn_ends_with_run_error_and_no_count(chat):
     assert started["type"] == "RUN_STARTED"
     # The step that failed started and never finished.
     assert (choosing["type"], choosing["stepName"]) == ("STEP_STARTED", "choose")
-    assert (error["type"], error["code"]) == ("RUN_ERROR", "busy")
+    # A provider that is down is not "busy": waiting a moment may not help.
+    assert (error["type"], error["code"]) == ("RUN_ERROR", "failed")
     assert "provider down" not in error["message"]
     assert store.used == 0
     assert storage.conversations._rows == {}

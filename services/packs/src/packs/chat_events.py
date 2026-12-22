@@ -124,12 +124,24 @@ def run_stopped() -> RunErrorEvent:
     return RunErrorEvent(code="stopped", message="Stopped.")
 
 
+# What a failed run tells the user, by its code. The web app has its own words for each code (in the
+# user's language); the message is for other AG-UI clients.
+RUN_FAILURES: dict[str, str] = {
+    "busy": "The word service is busy. Try again in a moment.",
+    "unusable_answer": "The model could not answer this. Try again, or say it another way.",
+    "timeout": "The answer took too long. Try again.",
+    "failed": "Something went wrong. Try again.",
+}
+
+
 def run_failed(error: Exception) -> RunErrorEvent:
     """The end of a run that broke after it started. The code is the web app's problem name; the
     message never carries the error itself, which may hold provider details."""
     if isinstance(error, TimeoutError):
         # The turn ran out of its budget; nothing of it was saved, so a retry is safe.
-        return RunErrorEvent(code="timeout", message="The answer took too long. Try again.")
-    if isinstance(error, ModelUnavailable):
-        return RunErrorEvent(code="busy", message="The word service is busy. Try again in a moment.")
-    return RunErrorEvent(code="failed", message="Something went wrong. Try again.")
+        code = "timeout"
+    elif isinstance(error, ModelUnavailable):
+        code = error.problem
+    else:
+        code = "failed"
+    return RunErrorEvent(code=code, message=RUN_FAILURES[code])

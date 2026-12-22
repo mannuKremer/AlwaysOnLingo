@@ -150,6 +150,16 @@
               }
             }
           },
+          "503": {
+            "description": "The language model is busy, failed, or answered badly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelFailure"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -219,6 +229,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LookResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The language model is busy, failed, or answered badly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelFailure"
                 }
               }
             }
@@ -2517,6 +2537,33 @@
           "daily_limit"
         ],
         "title": "MeResponse"
+      },
+      "ModelFailure": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/ModelProblem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "problem"
+        ],
+        "title": "ModelFailure",
+        "description": "The 503 answer when the language model failed: detail for people reading logs, problem for the\nclient to word (busy, unusable_answer, timeout, failed)."
+      },
+      "ModelProblem": {
+        "type": "string",
+        "enum": [
+          "busy",
+          "unusable_answer",
+          "timeout",
+          "failed"
+        ]
       },
       "Palette": {
         "properties": {

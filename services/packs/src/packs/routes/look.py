@@ -8,12 +8,12 @@ from ..access import AccessStore, Caller, charge_quota, get_access_store, get_ca
 from ..config import Settings, get_settings
 from ..deps import get_designer
 from ..look import LookDesigner, run_look
-from ..models import LookRequest, LookResponse
+from ..models import MODEL_FAILURE, LookRequest, LookResponse
 
 router = APIRouter()
 
 
-@router.post("/look", response_model=LookResponse)
+@router.post("/look", response_model=LookResponse, responses=MODEL_FAILURE)
 async def look(
     request: LookRequest,
     caller: Annotated[Caller, Depends(get_caller)],

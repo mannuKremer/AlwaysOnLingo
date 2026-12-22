@@ -200,7 +200,11 @@
                 </p>
               </div>
             } @else {
-              <app-assistant-reply [message]="message" />
+              <app-assistant-reply
+                [message]="message"
+                [canRetry]="session.retryable()?.id === message.id"
+                (retry)="session.retry(message.id)"
+              />
             }
           }
           @if (canAskMore()) {

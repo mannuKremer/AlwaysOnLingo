@@ -99,15 +99,27 @@ def test_the_snapshot_is_json_on_the_wire():
     assert frame.endswith("\n\n")
 
 
-def test_a_failure_says_busy_or_failed_without_its_details():
-    busy = run_failed(ModelUnavailable("model-x", RuntimeError("secret provider detail")))
+def test_a_failure_is_named_by_its_problem_without_its_details():
+    class RateLimited(Exception):
+        status_code = 429
+
+    busy = run_failed(ModelUnavailable("model-x", RateLimited("secret provider detail")))
+    unusable = run_failed(ModelUnavailable("model-x", ValueError("secret broken JSON")))
+    down = run_failed(ModelUnavailable("model-x", RuntimeError("secret provider detail")))
     failed = run_failed(RuntimeError("secret detail"))
     late = run_failed(TimeoutError())
 
-    assert busy.code == "busy"
-    assert failed.code == "failed"
-    assert late.code == "timeout"
-    assert "secret" not in busy.message + failed.message
+    slow = run_failed(ModelUnavailable("model-x", TimeoutError()))
+
+    assert [e.code for e in (busy, unusable, down, failed, late, slow)] == [
+        "busy",
+        "unusable_answer",
+        "failed",
+        "failed",
+        "timeout",
+        "timeout",
+    ]
+    assert "secret" not in busy.message + unusable.message + down.message + failed.message
 
 
 def test_a_step_is_started_then_finished_by_its_name():

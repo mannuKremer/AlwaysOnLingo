@@ -104,4 +104,33 @@ describe('LookSession', () => {
     expect(store.look()).toBeNull();
     expect(session.messages().at(-1)).toMatchObject({ status: 'error', problem: 'busy' });
   });
+
+  it('asks again with the same text on Retry', () => {
+    const look = vi
+      .fn()
+      .mockReturnValueOnce(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 503,
+              error: { detail: 'x', problem: 'unusable_answer' },
+            }),
+        ),
+      )
+      .mockReturnValueOnce(of(reply(falafel, 'Golden brown.')));
+    const { session, store } = setup(look);
+
+    session.send('falafel');
+    const failed = session.messages().at(-1)!;
+    expect(failed).toMatchObject({ status: 'error', problem: 'unusable_answer' });
+
+    expect(session.retry(failed.id)).toBe(true);
+
+    expect(look).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: 'falafel', history: [] }),
+    );
+    expect(session.messages().map((message) => message.status)).toEqual(['done', 'done']);
+    expect(store.look()).toEqual(falafel);
+    expect(session.retryable()).toBeNull();
+  });
 });

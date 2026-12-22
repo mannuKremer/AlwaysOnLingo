@@ -86,6 +86,28 @@ test('explains a busy designer and keeps the look', async ({ page }) => {
   expect(await paper(page)).toBe(original);
 });
 
+test('Retry asks the designer again with the same text', async ({ page }) => {
+  const texts: string[] = [];
+  await page.route('**/api/look', (route) => {
+    texts.push(route.request().postDataJSON().text);
+    return texts.length === 1
+      ? route.fulfill({ status: 503, json: { detail: 'x', problem: 'unusable_answer' } })
+      : route.fulfill({ json: falafel });
+  });
+
+  await page.goto('/chat');
+  await page.getByTestId('site-settings-button').click();
+  await page.getByTestId('look-example').first().click();
+
+  await expect(page.getByTestId('look-error')).toContainText('describe it another way');
+  await page.getByTestId('look-retry').click();
+
+  await expect(page.getByTestId('look-reply')).toHaveText(falafel.message);
+  await expect(page.getByTestId('look-error')).toHaveCount(0);
+  expect(texts).toHaveLength(2);
+  expect(texts[1]).toBe(texts[0]);
+});
+
 test('keeps designing while the settings are closed, and stays open while the page is used', async ({
   page,
 }) => {
