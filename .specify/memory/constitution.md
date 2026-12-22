@@ -1,50 +1,77 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# AlwaysOnLingo Constitution
+
+The rules of this project live in `AGENTS.md`. This file does not repeat them: it names the few
+that every spec and every plan MUST be checked against, each with the question to ask.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Correct Before Many
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+A wrong word shown fifty times a day is worse than no word. Content that was not verified MUST be
+marked, and a feature MUST say what happens when the AI is wrong.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**Check**: what does the user see when the model makes a mistake, and how do they fix it?
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Always On, Never Demanding
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+The product is present and asks for nothing: no streaks, no obligation. A feature MUST NOT act for
+the user without their say, and anything on the Lock Screen MUST be understood in one glance.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Check**: does this ask for attention, or do something the user did not ask for?
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. The Service Decides, and It Is Guarded
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Whatever decides is written once, in the service. Clients hold no secrets and only display. Every AI
+endpoint MUST require a signed in user and count against a per user quota.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**Check**: is there a secret or a business rule in a client? Is there an AI call without a quota?
+
+### IV. No Language Is Special
+
+No code may know about a specific language or assume a fixed pair. Languages, their locales and their
+names come from the catalog and from the user's settings.
+
+**Check**: would this work, unchanged, for a language that is added tomorrow?
+
+### V. The Smallest Thing That Answers the Question
+
+Build the smallest thing that answers the next question, and keep the data model ready to grow. What
+real usage has not answered yet stays open and is written down in `docs/product.md`.
+
+**Check**: which question does this answer, and what can be left out and still answer it?
+
+### VI. Learning Before Speed
+
+The product is also how Mannu learns AI engineering. A technique that appears for the first time MUST
+be taught before its product code, in small steps with a stop after each.
+
+**Check**: what is new here, and which step of the plan teaches it?
+
+## Sources of the Rules
+
+| Question | Where the answer is |
+|---|---|
+| Rules, commands, how we work | `AGENTS.md` |
+| What the product is and what exists | `docs/product.md` |
+| What a thing is called | `docs/naming.md` |
+| Services, data model, stack | `docs/architecture.md` |
+| Why something is the way it is | `docs/decisions/` |
+
+## Workflow
+
+- A feature goes through specify, plan, tasks and implement. Mannu reads and approves each result
+  before the next step starts. A small fix does not need a spec.
+- The spec says what and why, without technology. The plan says how.
+- A plan MUST answer the six checks above. A principle it cannot meet is written in the plan with the
+  reason, and Mannu decides.
+- When a feature ends, its decisions move to `docs/decisions/`, as `AGENTS.md` asks. The spec records
+  what was agreed, the docs describe what is true now.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- When this file and `AGENTS.md` disagree, `AGENTS.md` wins and this file is corrected.
+- A change to this file is made in a pull request that Mannu merges.
+- Versions: MAJOR when a principle is removed or changes its meaning, MINOR when one is added, PATCH
+  for wording.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22

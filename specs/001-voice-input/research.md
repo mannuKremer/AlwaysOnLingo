@@ -1,0 +1,59 @@
+# Research: Voice Input in the Chat
+
+Measured on 2026-12-22 with 11 sentences Mannu recorded (Hebrew, English, Italian, Russian, mostly mixed).
+One speaker, compared by eye with the sentences that were suggested to him: a direction, not a benchmark.
+
+## Which model
+
+- **Decision**: `openai/gpt-transcribe` through OpenRouter, named in the setting `TRANSCRIPTION_MODEL`.
+- **Rationale**: about 0.7 seconds, good Hebrew, and part of the foreign words in their own alphabet. About
+  0.04 cents for a sentence and about 1 cent for 2 minutes.
+- **Alternatives considered**:
+  - ElevenLabs Scribe v3: as fast and a little cheaper, foreign words mostly in Hebrew letters. The second
+    choice.
+  - Gemini 3.8 Flash as a chat model with instructions: the best at foreign words, but 5 seconds (up to
+    13), and it added words nobody said.
+  - Whisper Large V3 Turbo: the cheapest, and wrong on most mixed sentences.
+  - GPT-4o Transcribe, GPT-4o Mini Transcribe, Gemini 3.5 Transcribe, Chirp 3: whole sentences in a wrong
+    language or with parts missing.
+  - The browser's own recognition: not in Firefox, and one language at a time.
+
+## The hint
+
+- **Decision**: send `language` (the interface language) and a `prompt` of two sentences with the names of
+  the user's languages, such as "A person who learns Italian asks for words. They speak Hebrew and mix in
+  Italian words."
+- **Rationale**: without a hint, short mixed sentences came back in the wrong language altogether. With it
+  none did, and a sentence wholly in English or Russian still came back in its own language. A hint with
+  only the user's two languages worked as well as one that named all four.
+- **Alternatives considered**: no hint (fails); a language picker (one more thing to ask the user).
+
+## Silence
+
+- **Decision**: an empty text means that nothing was heard: the request is given back to the quota.
+- **Rationale**: 4 seconds of silence and 4 seconds of faint noise both returned an empty text, with and
+  without the hint. The hint did not leak into the answer.
+
+## What the browser records
+
+- **Decision**: take the first type the browser supports of WebM with Opus, MP4, Ogg with Opus, at 32 kbit/s.
+  No conversion anywhere.
+- **Rationale**: a real WebM recording from Chromium was sent as it is and understood in 0.8 to 1.0 seconds.
+  7 seconds were 27 KB, so 2 minutes are about half a megabyte. The 4 MB limit leaves room for a browser
+  that ignores the bitrate.
+- **Still to check**: Safari (MP4) and Firefox, on real devices, in step 5.
+
+## How the recording travels
+
+- **Decision**: `multipart/form-data`, a file and a few fields, from the site to the service. From the
+  service to OpenRouter also as a file.
+- **Rationale**: the standard way to send a file, a third smaller than base64 in JSON, and the iPhone can
+  send the same request later.
+- **Alternatives considered**: base64 in JSON (as in the toy: simple but larger); the bytes as the whole
+  body (no place for the settings).
+
+## What is kept
+
+- **Decision**: no trace of the recording or its text at this step. The log has the model, the size, how
+  long it took and how it ended.
+- **Rationale**: FR-008. A dictated message that is sent is traced by the chat like any other (issue 65).
