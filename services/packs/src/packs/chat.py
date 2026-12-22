@@ -31,6 +31,7 @@ from .research import AllowSearch, Researcher
 from .scripts import written_in
 from .suggest import match_catalog
 from .suggester import LEVELS
+from .translation_check import TranslationJudge, check_translations
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,9 @@ class ChatContext:
     # The turn's budget in seconds: past it the turn stops and raises TimeoutError, and nothing of it is
     # saved. None: no limit (tests, evals).
     time_limit: float | None = None
+    # Checks the translation of each word the catalog does not have (translation_check.py). None: the
+    # words are kept unchecked, as in tests that are about something else.
+    judge: TranslationJudge | None = None
 
 
 # The parts of a turn, in order. Research runs only when the chat has a researcher.
@@ -91,7 +95,8 @@ class StepProgress:
 class WordFound:
     """A word of the answer the model is still writing, checked like the list's words (catalog,
     alphabet, nothing twice). Only a preview: the turn's list is worked out again from the whole
-    answer, and that one is the list."""
+    answer, and that one is the list. A generated word is never previewed while there is a judge: it
+    joins the list only after its translation is checked."""
 
     word: SuggestedWord
 
@@ -315,6 +320,8 @@ class _Preview:
             return  # a word the model got wrong; the whole answer will say so
         context = self.context
         [word] = match_catalog([candidate], context.catalog, context.target, context.helper)
+        if not word.verified and context.judge is not None:
+            return  # shown after the check, never before
         if _key(word.word) in self.taken or self.room <= 0 or not _word_written_right(word, context):
             return
         self.taken.add(_key(word.word))
@@ -379,18 +386,23 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     kept = [w for w in state["words"] if _key(w.word) not in leaving]
     removed = [w.word for w in state["words"] if _key(w.word) in leaving]
 
-    # New words go through the catalog like /suggest, so the Catalog and Generated marks stay right.
+    # New words go through the catalog like /suggest, so the Catalog and Generated marks stay right;
+    # then the judge checks the translations of the generated ones, and only then is the list capped.
     taken = {_key(w.word) for w in kept} | {_key(k) for k in known}
-    added: list[SuggestedWord] = []
+    candidates: list[SuggestedWord] = []
     with _step(runtime, "check"):
         for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
-            if _key(word.word) in taken or len(kept) + len(added) >= MAX_WORDS:
+            if _key(word.word) in taken:
                 continue
             if not _word_written_right(word, context):
                 logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
                 continue
             taken.add(_key(word.word))
-            added.append(word)
+            candidates.append(word)
+        checked = await check_translations(
+            candidates, context.target, context.helper, context.catalog, context.judge
+        )
+    added = checked[: max(0, MAX_WORDS - len(kept))]
 
     added_words = [w.word for w in added]
     changes: dict = {"added": added_words, "removed": removed}

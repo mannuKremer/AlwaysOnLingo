@@ -67,6 +67,7 @@ async def run(name: str, count: int) -> None:
     from packs.models import SuggestRequest
     from packs.suggest import run_suggest
     from packs.suggester import build_suggester
+    from packs.translation_check import build_translation_judge
 
     settings = get_settings()
     client = Client()
@@ -77,10 +78,12 @@ async def run(name: str, count: int) -> None:
 
     catalog = await CatalogSource(settings.catalog_base_url, settings.catalog_ttl_seconds).get()
     suggester = build_suggester(settings)
+    # The real pipeline, with its translation check: rejected words never reach the evaluators.
+    judge = build_translation_judge(settings)
 
     async def target(inputs: dict) -> dict:
         request = SuggestRequest(**inputs, count=count)
-        response = await run_suggest(request, catalog, suggester)
+        response = await run_suggest(request, catalog, suggester, judge)
         return response.model_dump()
 
     results = await aevaluate(
