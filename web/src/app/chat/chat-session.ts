@@ -17,8 +17,8 @@ import { Track } from '../core/catalog';
 import { ChatRuns } from '../core/chat-runs';
 import { PacksApi } from '../core/packs-api';
 import { SettingsStore } from '../core/settings';
-import { HistoryStore } from './history-store';
-import { ReplyComponent, replyComponent } from './reply-components';
+import { HistoryStore } from './history/history-store';
+import { ReplyComponent, replyComponent } from './reply/reply-components';
 import { ToolCall, applyTurnEvent, startingTurn } from './streamed-turn';
 
 /**

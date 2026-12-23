@@ -1,7 +1,7 @@
 <article class="mx-auto max-w-2xl space-y-5 text-start leading-relaxed">
   <h1 class="text-4xl font-extrabold tracking-tight" i18n="@@privacy.title">Privacy</h1>
   <p class="text-muted" i18n="@@privacy.updated">
-    AlwaysOnLingo web app. Last updated November 23, 2026.
+    AlwaysOnLingo web app. Last updated December 22, 2026.
   </p>
 
   <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.keep.title">What we keep</h2>
@@ -21,12 +21,18 @@
     </li>
   </ul>
 
-  <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.write.title">What you write</h2>
+  <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.write.title">What you write or say</h2>
   <p i18n="@@privacy.write.model">
     Your message, the conversation so far and your learning settings are sent to our word service,
     which asks a language model for words and checks them against our word catalog. The model is
     reached through OpenRouter, which passes the request to a model provider such as Google or
     Anthropic. Do not write anything you would not want a language model provider to process.
+  </p>
+  <p i18n="@@privacy.write.voice">
+    When you dictate, the recording starts and ends with your tap. It is sent to our word service,
+    which passes it through OpenRouter to a speech model of OpenAI that turns it into text. We do
+    not keep the recording. The text waits in the message box until you send it, and from then on it
+    is a message like any other.
   </p>
   <p i18n="@@privacy.write.search">
     When you ask about a song, a book or a topic the model does not know, the service may search the
@@ -49,7 +55,7 @@
   <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.who.title">Who runs it</h2>
   <p i18n="@@privacy.who.text">
     The site is hosted on Google Firebase and Google Cloud, and accounts and conversations live in
-    Supabase. What you write reaches only the services named above (OpenRouter and the model
+    Supabase. What you write or say reaches only the services named above (OpenRouter and the model
     provider it chooses, Tavily for search queries, LangSmith). We do not sell your data or share it
     with anyone else.
   </p>

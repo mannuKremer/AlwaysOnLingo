@@ -1,10 +1,10 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SuggestedWord } from '../api/types';
-import { Catalog, Track } from '../core/catalog';
-import { Speech } from '../core/speech';
-import { SaveState } from './chat-session';
-import { LevelLabelPipe } from './level-label.pipe';
+import { SuggestedWord } from '../../api/types';
+import { Catalog, Track } from '../../core/catalog';
+import { Speech } from '../../core/speech';
+import { SaveState } from '../chat-session';
+import { LevelLabelPipe } from '../level-label.pipe';
 
 /** A row of the list: the heading of a situation, or a word in it. */
 type ListRow = { kind: 'group'; name: string } | { kind: 'word'; word: SuggestedWord };

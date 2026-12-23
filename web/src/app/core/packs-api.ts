@@ -11,6 +11,8 @@ import {
   MeResponse,
   SuggestRequest,
   SuggestResponse,
+  TranscriptionLanguages,
+  TranscriptionResponse,
   UpdateListRequest,
 } from '../api/types';
 import { config } from '../config';
@@ -38,6 +40,23 @@ export class PacksApi {
   /** A look for the site from what the user wrote; counted in the same daily quota. */
   look(request: LookRequest): Observable<LookResponse> {
     return this.http.post<LookResponse>(`${config.apiBaseUrl}/look`, request);
+  }
+
+  /**
+   * What was said in a recording; empty when nothing was heard. Counted in the same daily quota,
+   * unless it failed or nothing was heard. The service does not keep the recording.
+   */
+  transcribe(
+    recording: Blob,
+    languages: TranscriptionLanguages,
+  ): Observable<TranscriptionResponse> {
+    const form = new FormData();
+    form.append('audio', recording, 'recording');
+    for (const [name, value] of Object.entries(languages)) {
+      form.append(name, value);
+    }
+    // The browser writes the Content-Type itself, with the boundary between the parts.
+    return this.http.post<TranscriptionResponse>(`${config.apiBaseUrl}/transcriptions`, form);
   }
 
   /** The whole conversation, to draw it again; not counted in the quota. */

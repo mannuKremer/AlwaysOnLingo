@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { ConversationSummary } from '../api/types';
-import { Auth } from '../core/auth';
-import { PacksApi } from '../core/packs-api';
+import { ConversationSummary } from '../../api/types';
+import { Auth } from '../../core/auth';
+import { PacksApi } from '../../core/packs-api';
 import {
   HistoryStore,
   conversationTitle,

@@ -1,8 +1,8 @@
 import { Component, computed, input, output } from '@angular/core';
-import { environment } from '../../environments/environment';
-import { Badger, BadgerMood } from '../badger/badger';
-import { currentLocale } from '../../i18n';
-import { AssistantMessage } from './chat-session';
+import { environment } from '../../../environments/environment';
+import { Badger, BadgerMood } from '../../badger/badger';
+import { clockTime } from '../../../i18n';
+import { AssistantMessage } from '../chat-session';
 import { ComparisonCard } from './comparison-card';
 
 const MAX_CHIPS = 6;
@@ -47,10 +47,6 @@ export class AssistantReply {
   /** The renewal time in the user's clock and interface language, like 02:00. */
   protected readonly renewsAt = computed(() => {
     const resetsAt = this.message().resetsAt;
-    return resetsAt
-      ? new Intl.DateTimeFormat(currentLocale(), { hour: '2-digit', minute: '2-digit' }).format(
-          resetsAt,
-        )
-      : null;
+    return resetsAt ? clockTime(resetsAt) : null;
   });
 }

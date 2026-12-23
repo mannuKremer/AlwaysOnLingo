@@ -60,14 +60,14 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
 
 **Goal**: a toy page that records and plays back, then the real recorder.
 
-- [ ] T015 Teach: permission, `MediaStream`, `MediaRecorder` and chunks, on a toy page that records and
+- [x] T015 Teach: permission, `MediaStream`, `MediaRecorder` and chunks, on a toy page that records and
   plays back, `web/src/app/learn/recorder-toy-page.{ts,html}`, routed in development only, like the AG-UI
   toy page
-- [ ] T016 [US1] Write `VoiceRecorder` in `web/src/app/core/voice-recorder.ts`: start, stop, drop, the
+- [x] T016 [US1] Write `VoiceRecorder` in `web/src/app/core/voice-recorder.ts`: start, stop, drop, the
   first audio type the browser supports, and always letting go of the microphone
-- [ ] T017 [US3] In `VoiceRecorder`: say when the browser cannot record, when the user refused, and when
+- [x] T017 [US3] In `VoiceRecorder`: say when the browser cannot record, when the user refused, and when
   the microphone was lost
-- [ ] T018 [US1] Test it with a fake recorder, `web/src/app/core/voice-recorder.spec.ts`
+- [x] T018 [US1] Test it with a fake recorder, `web/src/app/core/voice-recorder.spec.ts`
 
 **Check**: the browser's microphone sign goes off after every stop, and after leaving the page.
 
@@ -77,22 +77,22 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
 
 **Goal**: dictation works in Create.
 
-- [ ] T019 Teach: a state machine with signals, and why not four booleans, on the states in
+- [x] T019 Teach: a state machine with signals, and why not four booleans, on the states in
   `data-model.md`
-- [ ] T020 Generate the API types (`npm run api:types`) and add `transcribe` to
+- [x] T020 Generate the API types (`npm run api:types`) and add `transcribe` to
   `web/src/app/core/packs-api.ts`
-- [ ] T021 [US1] Write `Dictation` in `web/src/app/chat/dictation.ts`: the states of `data-model.md`, the
+- [x] T021 [US1] Write `Dictation` in `web/src/app/chat/dictation/dictation.ts`: the states of `data-model.md`, the
   2 minutes with a countdown, and Recording.`seconds` too short is never sent
-- [ ] T022 [US1] Test every arrow between the states with a fake clock,
-  `web/src/app/chat/dictation.spec.ts`
-- [ ] T023 [US1] Write the button, `web/src/app/chat/dictate-button.{ts,html}`: keyboard, screen reader,
+- [x] T022 [US1] Test every arrow between the states with a fake clock,
+  `web/src/app/chat/dictation/dictation.spec.ts`
+- [x] T023 [US1] Write the button, `web/src/app/chat/dictation/dictate-button.{ts,html}`: keyboard, screen reader,
   a still sign with reduced motion, hidden where the browser cannot record
-- [ ] T024 [US1] Put it next to Send in `chat-page.{ts,html}`: the text is added after what is there, also
+- [x] T024 [US1] Put it next to Send in `chat-page.{ts,html}`: the text is added after what is there, also
   after what was typed meanwhile, and leaving the conversation drops the recording
-- [ ] T025 [US2] Send the interface language and the learning settings, and in an open conversation its
+- [x] T025 [US2] Send the interface language and the learning settings, and in an open conversation its
   own languages
-- [ ] T026 [US3] Show the four problems below the message box, with the time the quota renews
-- [ ] T027 [US3] Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
+- [x] T026 [US3] Show the four problems below the message box, with the time the quota renews
+- [x] T027 [US3] Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
 
 **Check**: Mannu dictates a real message and sends it.
 
@@ -100,13 +100,15 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
 
 ## Phase 5: Finish (step 5)
 
-- [ ] T028 [P] Say on the privacy page, in every language, that a recording is sent to a speech model
+- [x] T028 [P] Say on the privacy page, in every language, that a recording is sent to a speech model
   through OpenRouter and is not kept by us, `web/src/app/privacy-page.html`
-- [ ] T029 [P] End to end tests with a fake recorder, `web/e2e/dictation.spec.ts`: dictate and send, add to
+- [x] T029 [P] End to end tests with a fake recorder, `web/e2e/dictate.spec.ts`: dictate and send, add to
   existing text, refused, nothing heard, no button; nothing is sent without Send and no typed
   character is lost (SC-003)
-- [ ] T030 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
+- [x] T030 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
 - [ ] T031 Check Chrome, Safari, Edge and Firefox on the computer, and time ten recordings (SC-001)
+  Not done before the release: only Chrome was tried by hand. Safari, Edge and Firefox are unchecked, and ten
+  recordings were not timed
 
 **Stop. Pull request 2: the site.**
 

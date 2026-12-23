@@ -35,6 +35,11 @@ export const routes: Routes = [
           path: 'learn/ag-ui',
           loadComponent: () => import('./learn/ag-ui-toy-page').then((page) => page.AgUiToyPage),
         },
+        {
+          path: 'learn/recorder',
+          loadComponent: () =>
+            import('./learn/recorder-toy-page').then((page) => page.RecorderToyPage),
+        },
       ]
     : []),
   { path: '**', redirectTo: '' },

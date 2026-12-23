@@ -132,9 +132,19 @@ Every turn asked the research model first, even for "I know X" or "more spoken",
 
 ## Voice input: the service (2026-12-22, issue #59)
 
-The first feature built from a spec: what and why are in `specs/001-voice-input/`, the measurements in its `research.md`. The site does not use the route yet.
+The first feature built from a spec: what and why are in `specs/001-voice-input/`, the measurements in its `research.md`.
 
 - `POST /transcriptions` takes one recording as a file and answers with its text. The model is `openai/gpt-transcribe` on OpenRouter; there is no Gemini fallback, so without the OpenRouter key there is no dictation.
 - The model gets a hint that names the learned, the helper and the interface language, and no `language`: nobody knows which one is spoken (a site in English, a speaker of Hebrew, learning Italian).
 - One recording counts as one request; silence and failures are given back. Failures have the same names as every model's. OpenRouter's 402 for too many requests at once is `busy`.
 - Nothing of the recording or its text is logged or traced, only the model, size, time and result. For that line, and the chat's step times, to show at all, the service now logs its own modules at INFO; before, only warnings were shown.
+
+## Voice input: the site (2026-12-22, issue #59)
+
+- The text goes into the message box and never sends itself: the model gets a word wrong now and then, and one look is cheaper than a wrong turn of the chat.
+- One file at the end and not a live stream: simpler, and nothing leaves the computer before the second tap. The price is no text while speaking.
+- `VoiceRecorder` knows only the microphone, `Dictation` only the states (idle, asking, listening, writing, problem), and the button and the line below the box only draw them. The chat page provides one `Dictation` for both, so it ends with the page and the microphone goes off.
+- Opening another conversation or New chat drops the recording. The first answer of a new chat, which only gives it an id, does not.
+- A recording under half a second is a slip of the finger: it reads as nothing heard and is not sent.
+- The button stays one element in every state and is never `disabled`, so the keyboard's focus is not lost.
+- The chat's files are now grouped by topic: `history/`, `reply/`, `list/` and `dictation/`; the page and the session, which use them all, stay at the top.

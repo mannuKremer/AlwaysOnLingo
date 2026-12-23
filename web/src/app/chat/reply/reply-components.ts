@@ -1,4 +1,4 @@
-import { Comparison } from '../api/types';
+import { Comparison } from '../../api/types';
 
 /**
  * Generative UI: the components a reply may show. The model asks for one with an AG-UI tool call;

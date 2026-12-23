@@ -1,0 +1,35 @@
+<div class="mx-auto max-w-2xl space-y-6" dir="ltr">
+  <div class="flex items-center gap-4">
+    <h1 class="text-2xl font-bold">Recorder toy</h1>
+    @if (recorder()) {
+      <button
+        type="button"
+        class="rounded-full bg-ink px-4 py-2 text-sm text-surface"
+        data-testid="toy-stop"
+        (click)="stop()"
+      >
+        Stop
+      </button>
+      <span class="text-sm text-muted">Listening…</span>
+    } @else {
+      <button
+        type="button"
+        class="rounded-full bg-ink px-4 py-2 text-sm text-surface"
+        data-testid="toy-record"
+        (click)="start()"
+      >
+        Record
+      </button>
+    }
+  </div>
+
+  <ol class="space-y-1 font-mono text-xs whitespace-pre-wrap" data-testid="toy-log">
+    @for (line of log(); track $index) {
+      <li>{{ line }}</li>
+    }
+  </ol>
+
+  @if (playbackUrl(); as url) {
+    <audio controls [src]="url" data-testid="toy-playback"></audio>
+  }
+</div>

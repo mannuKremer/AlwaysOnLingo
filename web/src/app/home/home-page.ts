@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { currentLocale } from '../../i18n';
 import { Badger } from '../badger/badger';
 import { ChatSession } from '../chat/chat-session';
-import { HistoryStore, conversationTitle } from '../chat/history-store';
+import { HistoryStore, conversationTitle } from '../chat/history/history-store';
 import { ConversationSummary } from '../api/types';
 
 /** What the Lock Screen shows now and this week: made up until lists can be saved and put there. */

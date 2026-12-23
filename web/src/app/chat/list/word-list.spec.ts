@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { SuggestedWord } from '../api/types';
-import { Catalog } from '../core/catalog';
-import { Speech } from '../core/speech';
+import { SuggestedWord } from '../../api/types';
+import { Catalog } from '../../core/catalog';
+import { Speech } from '../../core/speech';
 import { WordList } from './word-list';
 
 const word = (text: string): SuggestedWord => ({

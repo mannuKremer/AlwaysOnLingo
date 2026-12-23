@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { replyMood } from './assistant-reply';
-import { AssistantMessage, ReplyProblem } from './chat-session';
+import { AssistantMessage, ReplyProblem } from '../chat-session';
 
 const reply = (fields: Partial<AssistantMessage>): AssistantMessage => ({
   id: 1,
