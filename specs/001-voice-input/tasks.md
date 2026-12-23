@@ -107,6 +107,8 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
   character is lost (SC-003)
 - [x] T030 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
 - [ ] T031 Check Chrome, Safari, Edge and Firefox on the computer, and time ten recordings (SC-001)
+  Not done before the release: only Chrome was tried by hand. Safari, Edge and Firefox are unchecked, and ten
+  recordings were not timed
 
 **Stop. Pull request 2: the site.**
 
