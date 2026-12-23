@@ -74,6 +74,25 @@ test('dictated words are added after the text, and nothing is sent', async ({ pa
   expect(await microphoneIsOff(page)).toBe(true);
 });
 
+test('a dictated message is sent like a typed one, with Send', async ({ page }) => {
+  await openCreate(page);
+  await page.route('**/api/transcriptions', (route) =>
+    route.fulfill({ json: { text: 'I need to see a doctor' } }),
+  );
+  await onStart(page, (route) => route.fulfill(streamed(firstTurn)));
+  await page.route(`**/api/conversations/${conversationId}`, (route) =>
+    route.fulfill({ json: savedConversation }),
+  );
+
+  await dictate(page);
+  await expect(page.getByTestId('chat-input')).toHaveValue('I need to see a doctor');
+  await page.getByTestId('send-button').click();
+
+  await expect(page.getByTestId('user-message')).toHaveText('I need to see a doctor');
+  await expect(page.getByTestId('word')).toHaveCount(2);
+  await expect(page.getByTestId('chat-input')).toHaveValue('');
+});
+
 test('what was typed while the text was on its way stays', async ({ page }) => {
   await openCreate(page);
   let answer = () => {};

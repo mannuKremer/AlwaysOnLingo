@@ -100,12 +100,12 @@ Tests are written with the code they check. **Stop** means: Mannu reads, asks, a
 
 ## Phase 5: Finish (step 5)
 
-- [ ] T028 [P] Say on the privacy page, in every language, that a recording is sent to a speech model
+- [x] T028 [P] Say on the privacy page, in every language, that a recording is sent to a speech model
   through OpenRouter and is not kept by us, `web/src/app/privacy-page.html`
-- [ ] T029 [P] End to end tests with a fake recorder, `web/e2e/dictation.spec.ts`: dictate and send, add to
+- [x] T029 [P] End to end tests with a fake recorder, `web/e2e/dictate.spec.ts`: dictate and send, add to
   existing text, refused, nothing heard, no button; nothing is sent without Send and no typed
   character is lost (SC-003)
-- [ ] T030 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
+- [x] T030 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
 - [ ] T031 Check Chrome, Safari, Edge and Firefox on the computer, and time ten recordings (SC-001)
 
 **Stop. Pull request 2: the site.**
