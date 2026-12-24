@@ -31,25 +31,25 @@ and says to go on.
 
 **Goal**: "I know кофе" counts in the next conversation too.
 
-- [ ] T004 Teach: why memory is run context and not state, on the toy of T001
-- [ ] T005 [US1] Write `MemoryStore` in `services/packs/src/packs/memory_store.py`, in Postgres and in memory:
+- [x] T004 Teach: why memory is run context and not state, on the toy of T001
+- [x] T005 [US1] Write `MemoryStore` in `services/packs/src/packs/memory_store.py`, in Postgres and in memory:
   read and change the switch, list, add and delete known words, delete everything. Open it with the chat's
   pool in `conversations.py`
-- [ ] T006 [P] [US1] Test both stores alike, two owners included, in
-  `services/packs/tests/test_memory_postgres.py` and `tests/test_memory.py`
-- [ ] T007 [US1] Add `MEMORY_ENABLED`, off by default, to `services/packs/src/packs/config.py`,
+- [x] T006 [P] [US1] Test both stores alike, two owners included, in
+  `services/packs/tests/test_memory.py`
+- [x] T007 [US1] Add `MEMORY_ENABLED`, off by default, to `services/packs/src/packs/config.py`,
   `.env.example` and `README.md`
-- [ ] T008 [US1] Read memory before a turn in `services/packs/src/packs/memory.py`, and pass it as
+- [x] T008 [US1] Read memory before a turn in `services/packs/src/packs/memory.py`, and pass it as
   `remembered_words` in `ChatContext`. Off, or failing to read: empty, and nothing is saved later
-- [ ] T009 [US1] In `chat.py`: remembered words never join the list, in the streamed preview too, and do not
+- [x] T009 [US1] In `chat.py`: remembered words never join the list, in the streamed preview too, and do not
   remove words an old list already has. The prompt names the 200 newest
-- [ ] T010 [US1] Add `not_known` to `ModelChatAnswer` in `models.py`, before `add`, with its rule in the
+- [x] T010 [US1] Add `not_known` to `ModelChatAnswer` in `models.py`, before `add`, with its rule in the
   prompt. Code accepts only words that are known, lets them back into the conversation and logs them
-- [ ] T011 [US1] Save after a turn that succeeded, in `_after_turn` of `conversations.py`: add what the
+- [x] T011 [US1] Save after a turn that succeeded, in `_after_turn` of `conversations.py`: add what the
   newest message said is known, delete `not_known`. A failure is logged and the reply is unchanged
-- [ ] T012 [US1] Add `remembered` to `ChatRunState` (contract, What a chat turn adds), filled only with what
+- [x] T012 [US1] Add `remembered` to `ChatRunState` (contract, What a chat turn adds), filled only with what
   was saved. Tell the model in the prompt never to say that it remembers
-- [ ] T013 [US1] Tests in `tests/test_chat.py`, `test_chat_routes.py` and `test_memory.py`: a new
+- [x] T013 [US1] Tests in `tests/test_chat.py`, `test_chat_routes.py` and `test_memory.py`: a new
   conversation, another target language, another user, memory off, a failed and a stopped turn, a retry, a
   store that fails, a deleted word that does not return with the next message
 

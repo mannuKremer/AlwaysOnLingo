@@ -26,7 +26,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_tracing(settings)
     # Opened once for the whole service: the database connections and the chat graph (deps.get_chat).
-    app.state.chat = await open_chat_storage(settings.chat_database_url)
+    app.state.chat = await open_chat_storage(
+        settings.chat_database_url, memory_enabled=settings.memory_enabled
+    )
     yield
     await app.state.chat.close()
 

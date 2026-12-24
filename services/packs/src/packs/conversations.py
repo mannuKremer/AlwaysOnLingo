@@ -25,6 +25,8 @@ from psycopg_pool import AsyncConnectionPool
 from .chat import ChatContext, OnProgress, TurnResult, build_chat_graph, load_conversation, run_turn
 from .errors import ConversationNotFound
 from .list_store import InMemoryListStore, ListStore, PostgresListStore
+from .memory import Recalled, recall, remember
+from .memory_store import InMemoryMemoryStore, MemoryStore, PostgresMemoryStore
 from .models import (
     ConversationMessage,
     ConversationResponse,
@@ -176,16 +178,23 @@ class ChatStorage:
     close: Callable[[], Awaitable[None]]
     # The lists saved from conversations, in the same database (their own schema, the same pool).
     lists: ListStore = field(default_factory=InMemoryListStore)
+    # Long term memory, in the same database too. None: off for everybody (MEMORY_ENABLED).
+    memory: MemoryStore | None = None
 
 
 async def _nothing_to_close() -> None:
     pass
 
 
-async def open_chat_storage(database_url: str) -> ChatStorage:
+async def open_chat_storage(database_url: str, *, memory_enabled: bool = False) -> ChatStorage:
     if not database_url:
         log.warning("CHAT_DATABASE_URL is not set: conversations are kept in memory only")
-        return ChatStorage(build_chat_graph(InMemorySaver()), InMemoryConversationStore(), _nothing_to_close)
+        return ChatStorage(
+            build_chat_graph(InMemorySaver()),
+            InMemoryConversationStore(),
+            _nothing_to_close,
+            memory=InMemoryMemoryStore() if memory_enabled else None,
+        )
 
     # A few connections opened once and reused (like `new Pool()` of pg in Node). Small, because the
     # free Supabase plan limits connections. The settings are what the checkpointer needs: autocommit
@@ -203,7 +212,11 @@ async def open_chat_storage(database_url: str) -> ChatStorage:
     # finds them in checkpoint_migrations and does nothing.
     await saver.setup()
     return ChatStorage(
-        build_chat_graph(saver), PostgresConversationStore(pool), pool.close, PostgresListStore(pool)
+        build_chat_graph(saver),
+        PostgresConversationStore(pool),
+        pool.close,
+        PostgresListStore(pool),
+        PostgresMemoryStore(pool) if memory_enabled else None,
     )
 
 
@@ -226,18 +239,32 @@ async def _forget(storage: ChatStorage, conversation_id: str) -> None:
     await storage.conversations.delete(conversation_id)
 
 
-async def _after_turn(storage: ChatStorage, conversation: Conversation, result: TurnResult) -> Conversation:
-    """Moves the conversation to the top of the list and keeps the model's title, if it has none yet."""
+def _with_memory(context: ChatContext, recalled: Recalled | None) -> ChatContext:
+    return replace(context, remembered_words=recalled.known_words) if recalled else context
+
+
+async def _after_turn(
+    storage: ChatStorage, conversation: Conversation, result: TurnResult, recalled: Recalled | None
+) -> tuple[Conversation, TurnResult]:
+    """Moves the conversation to the top of the list, keeps the model's title, if it has none yet, and
+    saves in long term memory what the message said the user knows. Only a turn that succeeded gets here."""
     await storage.conversations.touch(conversation.id)
     if result.title and conversation.title is None:
         await storage.conversations.set_title(conversation.id, result.title, only_if_empty=True)
-    return await storage.conversations.get(conversation.id) or conversation
+    if recalled:  # None: this turn has no memory, so nothing is saved either
+        remembered = await remember(
+            storage.memory, conversation.owner, conversation.target, result.known, result.not_known
+        )
+        result = replace(result, remembered=remembered)
+    return await storage.conversations.get(conversation.id) or conversation, result
 
 
 async def start_conversation(
     storage: ChatStorage, owner: str, text: str, context: ChatContext, on_progress: OnProgress | None = None
 ) -> tuple[Conversation, TurnResult]:
     """A new conversation with its first turn. When the turn fails, nothing of it is left behind."""
+    recalled = await recall(storage.memory, owner, context.target)
+    context = _with_memory(context, recalled)
     conversation = await storage.conversations.create(owner, context.target, context.helper)
     try:
         result = await run_turn(
@@ -246,7 +273,7 @@ async def start_conversation(
     except BaseException:  # also CancelledError: a stopped first turn leaves no conversation
         await _forget(storage, conversation.id)
         raise
-    return await _after_turn(storage, conversation, result), result
+    return await _after_turn(storage, conversation, result, recalled)
 
 
 async def continue_conversation(
@@ -257,9 +284,10 @@ async def continue_conversation(
     on_progress: OnProgress | None = None,
 ) -> tuple[Conversation, TurnResult]:
     """One more turn. The model is asked for a title only while the conversation has none."""
-    context = replace(context, needs_title=conversation.title is None)
+    recalled = await recall(storage.memory, conversation.owner, conversation.target)
+    context = replace(_with_memory(context, recalled), needs_title=conversation.title is None)
     result = await run_turn(storage.graph, conversation.id, text, context, on_progress)
-    return await _after_turn(storage, conversation, result), result
+    return await _after_turn(storage, conversation, result, recalled)
 
 
 async def list_conversations(storage: ChatStorage, owner: str) -> list[ConversationSummary]:

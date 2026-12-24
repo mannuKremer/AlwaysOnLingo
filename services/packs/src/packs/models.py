@@ -129,6 +129,10 @@ class ModelChatAnswer(BaseModel):
     known: list[str] = Field(
         description="Words the user said in this message that they already know, in the target language."
     )
+    not_known: list[str] = Field(
+        description="Usually empty. Words of the known list that the user, in this message, says they "
+        "forgot or do not know after all, or asks for by name, exactly as written there."
+    )
     add: list[ModelChatWord] = Field(description="New words for the list, each in its situation.")
     compare: list[ModelComparison] = Field(
         default=[],
@@ -203,6 +207,22 @@ class StartChatRunInput(RunAgentInput):
 TITLE_MAX = 80
 
 
+class RememberedWord(BaseModel):
+    """A word the user said they know, kept across conversations (memory_store.py)."""
+
+    id: str
+    target: str = Field(description="The language the word is in.")
+    word: str
+    created_at: datetime
+
+
+class Remembered(BaseModel):
+    """What a turn changed in the user's long term memory: only what was really saved."""
+
+    known_words: list[RememberedWord] = Field(description="Words now remembered as known.")
+    forgotten: list[str] = Field(description="Words no longer remembered as known.")
+
+
 class ChatRunState(BaseModel):
     """A conversation's state after a turn. A streamed turn sends it as the AG-UI state snapshot; the
     reply text travels apart, as text message events."""
@@ -212,6 +232,9 @@ class ChatRunState(BaseModel):
     words: list[SuggestedWord] = Field(description="The whole list after this turn.")
     added: list[str] = Field(description="Words that joined the list in this turn.")
     removed: list[str] = Field(description="Words that left the list in this turn.")
+    remembered: Remembered | None = Field(
+        default=None, description="What this turn changed in long term memory; null when nothing."
+    )
     model: str
 
 

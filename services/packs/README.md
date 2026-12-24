@@ -133,6 +133,7 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `SUPABASE_URL` | Supabase project, for signed in users and the quota. Empty: only the API key, no quota. |
 | `SUPABASE_SECRET_KEY` | Supabase secret key (`sb_secret_...`): reads the invite list and counts usage. Never commit it. |
 | `CHAT_DATABASE_URL` | Postgres connection string for the role `packs_chat` (schema `chat`): where the web chat keeps conversations. Empty: kept in memory. In the cloud, the session pooler address; never commit it. |
+| `MEMORY_ENABLED` | Long term memory: the chat remembers across conversations the words a user said they know. Default `false`, for everybody; when `true`, each user still has a switch of their own. Kept in the schema `memory` of the same database. |
 | `SIGN_IN_PROVIDERS` | Sign in methods whose email counts for the invite list, as JSON. Default `["google"]`; add `"email"` only locally. |
 | `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |

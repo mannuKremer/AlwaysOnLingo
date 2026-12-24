@@ -30,6 +30,11 @@ must be measured is marked.
   before `add`, like `remove` and `known`, so the streamed preview knows it in time.
 - **Rationale**: today a word said to be known can never return to that conversation. The request can be in
   any language ("bring back coffee"), so only the model can read it.
+- **Measured** (2026-12-24, real model, a conversation that already has a list): the word came back in 17 of
+  24 tries. The model put it in `add` and left `not_known` empty, so code kept it out while the reply said it
+  was back. After sharpening the prompt, and code that accepts a known word the message names, 45 of 48. In 16
+  requests that did not ask for it, it never came back. The 3 misses asked by meaning in another language
+  ("bring back coffee"); asking by the word itself works.
 - **Risk**: here the model could let a known word back without being asked. Code accepts only words that
   are known, and logs each one. Its tests are part of SC-001.
 

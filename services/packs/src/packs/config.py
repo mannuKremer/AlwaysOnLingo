@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # The web chat's conversations (chat.py, conversations.py): a Postgres connection string for the role
     # packs_chat. Empty: conversations are kept in memory only, and forgotten when the service stops.
     chat_database_url: str = ""
+    # Long term memory (memory.py): what the chat remembers about a user across conversations. Off for
+    # everybody until the site shows it and the privacy page describes it.
+    memory_enabled: bool = False
     # Requests a day. Every limit lives here; the database only applies them.
     user_daily_limit: int = 50
     app_daily_limit: int = 100

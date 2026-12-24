@@ -9,6 +9,7 @@ from test_suggest import CATALOG
 from test_suggest import word as suggested
 
 from packs.chat import (
+    KNOWN_IN_PROMPT,
     MAX_WORDS,
     ChatContext,
     StepProgress,
@@ -80,6 +81,7 @@ def answer(
     add: list[ModelChatWord] | None = None,
     remove: list[str] | None = None,
     known: list[str] | None = None,
+    not_known: list[str] | None = None,
     title: str | None = None,
     compare: list[ModelComparison] | None = None,
 ) -> ModelChatAnswer:
@@ -88,6 +90,7 @@ def answer(
         add=add or [],
         remove=remove or [],
         known=known or [],
+        not_known=not_known or [],
         title=title,
         compare=compare or [],
     )
@@ -292,7 +295,10 @@ async def test_a_reloaded_conversation_keeps_the_changes_of_each_turn():
     await run_turn(graph, "c1", "I know офис", context)
     state = await load_conversation(graph, "c1")
     replies = [m.additional_kwargs for m in state["messages"][1::2]]
-    assert replies == [{"added": ["офис", "начальник"], "removed": []}, {"added": [], "removed": ["офис"]}]
+    assert replies == [
+        {"added": ["офис", "начальник"], "removed": []},
+        {"added": [], "removed": ["офис"], "known": ["офис"]},
+    ]
     assert state["known"] == ["офис"]
 
 
@@ -421,3 +427,86 @@ async def test_the_title_is_tidied_and_checked(given, kept):
     graph, context, _ = setup(answer(title=given), needs_title=True)
     result = await run_turn(graph, "c1", "a new job", context)
     assert result.title == kept
+
+
+def words_of(result) -> list[str]:
+    return [w.word for w in result.words]
+
+
+async def test_a_remembered_word_never_joins_the_list_not_even_as_a_preview():
+    graph, context, model = setup(answer(add=[OFFICE, SALARY, BOSS]))
+    seen: list = []
+    result = await run_turn(
+        graph, "c1", "a new job", replace(context, remembered_words=("Офис",)), on_progress=seen.append
+    )
+    assert words_of(result) == ["зарплата", "начальник"]
+    assert "офис" not in [s.word.word for s in seen if isinstance(s, WordFound)]
+    assert "Words they already know (never add these): Офис" in model.prompts[0]
+
+
+async def test_a_remembered_word_is_not_saved_with_the_conversation():
+    # Otherwise it would stay out of this conversation after the user deleted it from memory.
+    graph, context, _ = setup(answer(), answer(add=[OFFICE]))
+    await run_turn(graph, "c1", "hello", replace(context, remembered_words=("офис",)))
+    assert (await load_conversation(graph, "c1"))["known"] == []
+    assert words_of(await run_turn(graph, "c1", "a new job", context)) == ["офис"]
+
+
+async def test_an_old_list_keeps_a_word_that_was_remembered_since():
+    graph, context, _ = setup(answer(add=[OFFICE]), answer(add=[SALARY]))
+    await run_turn(graph, "c1", "a new job", context)
+    result = await run_turn(graph, "c1", "more", replace(context, remembered_words=("офис",)))
+    assert words_of(result) == ["офис", "зарплата"]
+
+
+async def test_a_known_word_comes_back_when_the_user_asks_for_it():
+    graph, context, _ = setup(
+        answer(add=[OFFICE, BOSS]), answer(known=["офис"]), answer(not_known=["офис"], add=[OFFICE])
+    )
+    await run_turn(graph, "c1", "a new job", context)
+    await run_turn(graph, "c1", "I know офис", context)
+    seen: list = []
+    result = await run_turn(graph, "c1", "add офис after all", context, on_progress=seen.append)
+    assert words_of(result) == ["начальник", "офис"]
+    assert result.not_known == ["офис"]
+    assert (await load_conversation(graph, "c1"))["known"] == []
+
+
+async def test_a_word_remembered_elsewhere_comes_back_too():
+    graph, context, _ = setup(answer(not_known=["офис"], add=[OFFICE]))
+    result = await run_turn(graph, "c1", "I forgot офис", replace(context, remembered_words=("офис",)))
+    assert (words_of(result), result.not_known) == (["офис"], ["офис"])
+
+
+async def test_a_known_word_named_in_the_message_comes_back_when_only_added():
+    graph, context, _ = setup(answer(add=[OFFICE]), answer(add=[OFFICE]))
+    remembering = replace(context, remembered_words=("офис",))
+    assert words_of(await run_turn(graph, "c1", "words for a new job", remembering)) == []
+    result = await run_turn(graph, "c1", "I forgot Офис", remembering)
+    assert (words_of(result), result.not_known) == (["офис"], ["офис"])
+
+
+async def test_only_a_known_word_can_be_taken_back_and_i_know_wins():
+    graph, context, _ = setup(answer(known=["офис"], not_known=["офис", "зарплата"], add=[OFFICE, SALARY]))
+    result = await run_turn(graph, "c1", "I know офис", context)
+    assert words_of(result) == ["зарплата"]
+    assert (result.known, result.not_known) == (["офис"], [])
+
+
+async def test_what_the_message_did_not_say_is_not_for_memory():
+    graph, context, _ = setup(
+        answer(known=["офис", "office", " "]),  # a word in another alphabet, and nothing at all
+        answer(known=["офис"]),  # the model repeats what an older message said
+        answer(known=["офис"]),
+    )
+    assert (await run_turn(graph, "c1", "I know офис", context)).known == ["офис"]
+    assert (await run_turn(graph, "c1", "more", context)).known == []
+    assert (await run_turn(graph, "c1", "I said, I know ОФИС", context)).known == ["офис"]
+
+
+async def test_the_prompt_names_only_the_newest_of_many_known_words():
+    graph, context, model = setup(answer())
+    many = tuple(f"слово{number}" for number in range(KNOWN_IN_PROMPT + 5))
+    await run_turn(graph, "c1", "hello", replace(context, remembered_words=many))
+    assert many[KNOWN_IN_PROMPT - 1] in model.prompts[0]
+    assert many[KNOWN_IN_PROMPT] not in model.prompts[0]

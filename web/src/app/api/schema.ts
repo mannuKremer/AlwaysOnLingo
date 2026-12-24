@@ -455,6 +455,8 @@ export interface components {
        * @description Words that left the list in this turn.
        */
       removed: string[];
+      /** @description What this turn changed in long term memory; null when nothing. */
+      remembered?: components['schemas']['Remembered'] | null;
       /** Model */
       model: string;
     };
@@ -979,6 +981,42 @@ export interface components {
       } | null;
     } & {
       [key: string]: unknown;
+    };
+    /**
+     * Remembered
+     * @description What a turn changed in the user's long term memory: only what was really saved.
+     */
+    Remembered: {
+      /**
+       * Known Words
+       * @description Words now remembered as known.
+       */
+      known_words: components['schemas']['RememberedWord'][];
+      /**
+       * Forgotten
+       * @description Words no longer remembered as known.
+       */
+      forgotten: string[];
+    };
+    /**
+     * RememberedWord
+     * @description A word the user said they know, kept across conversations (memory_store.py).
+     */
+    RememberedWord: {
+      /** Id */
+      id: string;
+      /**
+       * Target
+       * @description The language the word is in.
+       */
+      target: string;
+      /** Word */
+      word: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /** RenameConversationRequest */
     RenameConversationRequest: {

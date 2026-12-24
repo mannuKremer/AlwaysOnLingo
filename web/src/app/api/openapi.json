@@ -1735,6 +1735,17 @@
             "title": "Removed",
             "description": "Words that left the list in this turn."
           },
+          "remembered": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Remembered"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What this turn changed in long term memory; null when nothing."
+          },
           "model": {
             "type": "string",
             "title": "Model"
@@ -2834,6 +2845,64 @@
         ],
         "title": "ReasoningMessage",
         "description": "A span of the agent's reasoning, materialised as a message. Stands alone\nrather than composing BaseMessage, because it carries no name."
+      },
+      "Remembered": {
+        "properties": {
+          "known_words": {
+            "items": {
+              "$ref": "#/components/schemas/RememberedWord"
+            },
+            "type": "array",
+            "title": "Known Words",
+            "description": "Words now remembered as known."
+          },
+          "forgotten": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Forgotten",
+            "description": "Words no longer remembered as known."
+          }
+        },
+        "type": "object",
+        "required": [
+          "known_words",
+          "forgotten"
+        ],
+        "title": "Remembered",
+        "description": "What a turn changed in the user's long term memory: only what was really saved."
+      },
+      "RememberedWord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "description": "The language the word is in."
+          },
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "target",
+          "word",
+          "created_at"
+        ],
+        "title": "RememberedWord",
+        "description": "A word the user said they know, kept across conversations (memory_store.py)."
       },
       "RenameConversationRequest": {
         "properties": {
