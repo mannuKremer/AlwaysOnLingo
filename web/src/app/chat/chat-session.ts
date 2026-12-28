@@ -126,6 +126,8 @@ export class ChatSession {
     return !saved ? 'unsaved' : saved.up_to_date ? 'saved' : 'changed';
   });
   private saveRequest?: Subscription;
+  /** Goes up when a reply, or its Undo, changed long term memory, so an open Memory section asks again. */
+  readonly memoryChanges = signal(0);
 
   readonly busy = computed(() =>
     this.messages().some((message) => message.role === 'assistant' && message.status === 'pending'),
@@ -298,7 +300,10 @@ export class ChatSession {
     forkJoin(deletions)
       .pipe(timeout(config.requestTimeoutMs))
       .subscribe({
-        next: () => this.changeReply(replyId, { undoRemembered: 'done' }),
+        next: () => {
+          this.changeReply(replyId, { undoRemembered: 'done' });
+          this.memoryChanges.update((changes) => changes + 1);
+        },
         error: () => this.changeReply(replyId, { undoRemembered: 'failed' }),
       });
   }
@@ -346,6 +351,7 @@ export class ChatSession {
       remembered: result.remembered ?? undefined,
       components: calls.flatMap((call) => replyComponent(call.name, call.props) ?? []),
     });
+    if (result.remembered) this.memoryChanges.update((changes) => changes + 1);
     if (!id) {
       // The first answer names the conversation: from now on it lives at /conversations/:id.
       this.conversationId.set(result.conversation_id);

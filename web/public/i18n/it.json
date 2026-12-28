@@ -249,6 +249,20 @@
     "remembered.undo_failed": "Non ha funzionato, {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} risulta ancora tra le parole che conosci.",
     "remembered.known": "Memorizzato: conosci {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
     "remembered.undo": "Annulla",
-    "remembered.forgotten": "Non più tra le parole che conosci: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}"
+    "remembered.forgotten": "Non più tra le parole che conosci: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
+    "memory.title": "Memoria",
+    "memory.switch": "Ricorda le parole che conosco",
+    "memory.on_hint": "Scrivi in Crea che conosci una parola: le nuove conversazioni non la proporranno.",
+    "memory.off_hint": "Disattivata: le nuove conversazioni possono proporre qualsiasi parola. Quello che è qui resta finché non lo elimini.",
+    "memory.delete_word": "Elimina {$word}",
+    "memory.empty": "Ancora nessuna parola.",
+    "memory.action_failed": "Non ha funzionato. Riprova tra un momento.",
+    "memory.delete_question": "Eliminare per sempre tutte le parole che sono qui? Le nuove conversazioni potranno proporle di nuovo.",
+    "memory.delete_confirm": "Elimina",
+    "memory.delete_cancel": "Annulla",
+    "memory.delete_all": "Elimina tutto",
+    "memory.failed": "Non è stato possibile caricare la memoria.",
+    "memory.retry": "Riprova",
+    "memory.loading": "Caricamento…"
   }
 }

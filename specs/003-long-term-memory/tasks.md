@@ -77,11 +77,11 @@ right away. Memory stays off.
 
 **Goal**: the user sees what is remembered, and memory goes live.
 
-- [ ] T017 [US2] Generate the API types (`npm run api:types`) and add the memory routes to
+- [x] T017 [US2] Generate the API types (`npm run api:types`) and add the memory routes to
   `web/src/app/core/packs-api.ts`
-- [ ] T018 [US2] Write `MemoryStore` in `web/src/app/memory/memory-store.ts`, with tests: load when the panel
+- [x] T018 [US2] Write `MemoryStore` in `web/src/app/memory/memory-store.ts`, with tests: load when the panel
   opens, delete, delete everything, the switch, and going back when the service refuses
-- [ ] T019 [US2] Write the Memory section, `web/src/app/memory/memory-panel.{ts,html}`, in Site settings for
+- [x] T019 [US2] Write the Memory section, `web/src/app/memory/memory-panel.{ts,html}`, in Site settings for
   signed in users: the switch, the words grouped by language, Delete, Delete everything with a question,
   an empty text, a failure text
 - [x] T020 [US1] Write the line under a reply, `web/src/app/chat/reply/remembered-line.{ts,html}`:

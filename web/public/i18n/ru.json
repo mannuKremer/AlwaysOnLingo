@@ -249,6 +249,20 @@
     "remembered.undo_failed": "Не получилось, {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} пока остаётся среди слов, которые вы знаете.",
     "remembered.known": "Запомнили: вы знаете {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
     "remembered.undo": "Отменить",
-    "remembered.forgotten": "Больше не среди слов, которые вы знаете: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}"
+    "remembered.forgotten": "Больше не среди слов, которые вы знаете: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
+    "memory.title": "Память",
+    "memory.switch": "Запоминать слова, которые я знаю",
+    "memory.on_hint": "Напишите в «Создать», что знаете слово, и новые разговоры не будут его предлагать.",
+    "memory.off_hint": "Выключено: новые разговоры могут предлагать любые слова. То, что здесь есть, останется, пока вы это не удалите.",
+    "memory.delete_word": "Удалить {$word}",
+    "memory.empty": "Слов пока нет.",
+    "memory.action_failed": "Не получилось. Попробуйте ещё раз чуть позже.",
+    "memory.delete_question": "Удалить все слова отсюда навсегда? Новые разговоры смогут предлагать их снова.",
+    "memory.delete_confirm": "Удалить",
+    "memory.delete_cancel": "Отмена",
+    "memory.delete_all": "Удалить всё",
+    "memory.failed": "Не удалось загрузить память.",
+    "memory.retry": "Попробовать ещё раз",
+    "memory.loading": "Загрузка…"
   }
 }

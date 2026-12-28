@@ -225,6 +225,10 @@ export async function signIn(
   await page.route('**/auth/v1/**', (route) => route.fulfill({ status: 204 }));
   // No past conversations unless a test says otherwise.
   await fakeHistory(page);
+  // Nothing remembered, for the tests that open the settings.
+  await page.route('**/api/memory', (route) =>
+    route.fulfill({ json: { available: true, enabled: true, known_words: [] } }),
+  );
   await page.route('**/api/me', (route) =>
     meStatus === 200
       ? route.fulfill({ json: { caller: 'user:user-1', daily_limit: 50 } })

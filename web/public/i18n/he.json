@@ -249,6 +249,20 @@
     "remembered.undo_failed": "זה לא הצליח, {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} עדיין רשום אצלנו כמוכר.",
     "remembered.known": "נרשם: אתם מכירים {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
     "remembered.undo": "בטל",
-    "remembered.forgotten": "כבר לא רשום כמוכר: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}"
+    "remembered.forgotten": "כבר לא רשום כמוכר: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
+    "memory.title": "זיכרון",
+    "memory.switch": "לזכור את המילים שאני מכיר",
+    "memory.on_hint": "כתבו ביצירה שאתם מכירים מילה, ושיחות חדשות לא יציעו אותה.",
+    "memory.off_hint": "כבוי: שיחות חדשות יכולות להציע כל מילה. מה שרשום כאן נשאר עד שתמחקו אותו.",
+    "memory.delete_word": "מחיקת {$word}",
+    "memory.empty": "אין עדיין מילים.",
+    "memory.action_failed": "זה לא הצליח. נסו שוב בעוד רגע.",
+    "memory.delete_question": "למחוק לתמיד את כל המילים שכאן? שיחות חדשות יוכלו להציע אותן שוב.",
+    "memory.delete_confirm": "מחיקה",
+    "memory.delete_cancel": "ביטול",
+    "memory.delete_all": "מחיקת הכול",
+    "memory.failed": "לא הצלחנו לטעון את מה שרשום בזיכרון.",
+    "memory.retry": "נסו שוב",
+    "memory.loading": "טוען…"
   }
 }
