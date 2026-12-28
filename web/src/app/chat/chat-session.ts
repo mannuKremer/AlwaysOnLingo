@@ -1,13 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subscription, TimeoutError, scan, timeout } from 'rxjs';
+import {
+  Subscription,
+  TimeoutError,
+  catchError,
+  forkJoin,
+  of,
+  scan,
+  throwError,
+  timeout,
+} from 'rxjs';
 import { currentLocale } from '../../i18n';
 import {
   ChatRunState,
   ConversationResponse,
   ModelFailure,
   ModelProblem,
+  Remembered,
   SavedListStatus,
   SuggestedWord,
 } from '../api/types';
@@ -34,6 +44,8 @@ export function canRetry(problem: ReplyProblem | undefined): boolean {
 
 const MODEL_PROBLEMS: readonly ReplyProblem[] = ['busy', 'unusable_answer', 'timeout', 'failed'];
 
+export type UndoState = 'running' | 'done' | 'failed';
+
 export interface UserMessage {
   id: number;
   role: 'user';
@@ -55,6 +67,12 @@ export interface AssistantMessage {
   /** Words this reply added to the list, and words it took out. */
   added?: string[];
   removed?: string[];
+  /** Words it did not add, because the user already knows them. */
+  alreadyKnown?: string[];
+  /** What this reply changed in long term memory. Only of a reply that just came, not after a reload. */
+  remembered?: Remembered;
+  /** Undo of the words it remembered, once asked for. */
+  undoRemembered?: UndoState;
   problem?: ReplyProblem;
   /** When the daily quota renews, for a 'quota' problem. */
   resetsAt?: Date;
@@ -110,6 +128,8 @@ export class ChatSession {
     return !saved ? 'unsaved' : saved.up_to_date ? 'saved' : 'changed';
   });
   private saveRequest?: Subscription;
+  /** Goes up when a reply, or its Undo, changed long term memory, so an open Memory section asks again. */
+  readonly memoryChanges = signal(0);
 
   readonly busy = computed(() =>
     this.messages().some((message) => message.role === 'assistant' && message.status === 'pending'),
@@ -254,6 +274,42 @@ export class ChatSession {
     return true;
   }
 
+  /**
+   * Forgets the words a reply remembered. They stay out of this conversation, where the user said they
+   * know them; new ones may offer them again.
+   */
+  undoRemembered(replyId: number): void {
+    const reply = this.messages().find((message) => message.id === replyId);
+    if (
+      reply?.role !== 'assistant' ||
+      !reply.remembered?.known_words.length ||
+      reply.undoRemembered === 'running' ||
+      reply.undoRemembered === 'done'
+    ) {
+      return;
+    }
+    this.changeReply(replyId, { undoRemembered: 'running' });
+    const deletions = reply.remembered.known_words.map(({ id }) =>
+      this.api.deleteKnownWord(id).pipe(
+        // Already gone (deleted in another tab, or by an Undo that half worked): what the user wanted.
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? of(undefined)
+            : throwError(() => error),
+        ),
+      ),
+    );
+    forkJoin(deletions)
+      .pipe(timeout(config.requestTimeoutMs))
+      .subscribe({
+        next: () => {
+          this.changeReply(replyId, { undoRemembered: 'done' });
+          this.memoryChanges.update((changes) => changes + 1);
+        },
+        error: () => this.changeReply(replyId, { undoRemembered: 'failed' }),
+      });
+  }
+
   /** Words found so far join the list at once, after the words it had; the end of the turn settles it. */
   private showFound(found: SuggestedWord[], replyId: number): void {
     if (!found.length || found === this.shownFound) return;
@@ -294,8 +350,11 @@ export class ChatSession {
       text: reply,
       added: result.added,
       removed: result.removed,
+      alreadyKnown: result.already_known,
+      remembered: result.remembered ?? undefined,
       components: calls.flatMap((call) => replyComponent(call.name, call.props) ?? []),
     });
+    if (result.remembered) this.memoryChanges.update((changes) => changes + 1);
     if (!id) {
       // The first answer names the conversation: from now on it lives at /conversations/:id.
       this.conversationId.set(result.conversation_id);
@@ -405,6 +464,7 @@ export class ChatSession {
               text: message.text,
               added: message.added,
               removed: message.removed,
+              alreadyKnown: message.already_known,
               components: message.comparisons.map((props): ReplyComponent => ({
                 name: 'show_comparison',
                 props,
@@ -421,6 +481,10 @@ export class ChatSession {
     if (current?.role !== 'assistant' || current.status !== 'pending') {
       return;
     }
+    this.changeReply(id, patch);
+  }
+
+  private changeReply(id: number, patch: Partial<AssistantMessage>): void {
     this.messages.update((messages) =>
       messages.map((message) =>
         message.id === id && message.role === 'assistant' ? { ...message, ...patch } : message,

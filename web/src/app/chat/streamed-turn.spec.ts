@@ -8,6 +8,7 @@ const STATE: ChatRunState = {
   words: [],
   added: [],
   removed: [],
+  already_known: [],
   model: 'test-model',
 };
 

@@ -111,6 +111,16 @@ class ModelComparison(BaseModel):
     )
 
 
+class ModelKnownWord(BaseModel):
+    """A word the user said they know. People name it in any language ("I know the word for uniform"), so
+    the model first copies what they wrote and then gives the word they are learning."""
+
+    said: str = Field(description="The word exactly as it is written in the user's message, in any language.")
+    word: str = Field(
+        description="That word in the language being learned, as in the current list when it is there."
+    )
+
+
 class ModelChatAnswer(BaseModel):
     """One turn of the chat as the language model returns it: only what changes, never the whole list,
     so words the user did not ask about cannot change by accident.
@@ -126,8 +136,8 @@ class ModelChatAnswer(BaseModel):
     remove: list[str] = Field(
         description="Words of the current list to take out, exactly as written in the list."
     )
-    known: list[str] = Field(
-        description="Words the user said in this message that they already know, in the target language."
+    known: list[ModelKnownWord] = Field(
+        description="Words the user said in this message that they already know."
     )
     not_known: list[str] = Field(
         description="Usually empty. Words of the known list that the user, in this message, says they "
@@ -248,6 +258,9 @@ class ChatRunState(BaseModel):
     words: list[SuggestedWord] = Field(description="The whole list after this turn.")
     added: list[str] = Field(description="Words that joined the list in this turn.")
     removed: list[str] = Field(description="Words that left the list in this turn.")
+    already_known: list[str] = Field(
+        default=[], description="Words that were not added, because the user said before that they know them."
+    )
     remembered: Remembered | None = Field(
         default=None, description="What this turn changed in long term memory; null when nothing."
     )
@@ -272,6 +285,9 @@ class ConversationMessage(BaseModel):
     text: str
     added: list[str] = Field(default=[], description="For a reply: words it added.")
     removed: list[str] = Field(default=[], description="For a reply: words it removed.")
+    already_known: list[str] = Field(
+        default=[], description="For a reply: words it did not add, because the user already knows them."
+    )
     comparisons: list[Comparison] = Field(default=[], description="For a reply: its comparison cards.")
 
 

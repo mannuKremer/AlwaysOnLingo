@@ -19,6 +19,15 @@ describe('replyMood', () => {
     expect(replyMood(reply({ added: [], removed: [] }))).toBe('curious');
   });
 
+  it('stays neutral when the reply explains that the words are known', () => {
+    expect(replyMood(reply({ added: [], removed: [], alreadyKnown: ['table'] }))).toBe('neutral');
+  });
+
+  it('stays neutral when the reply only remembered something', () => {
+    const remembered = { known_words: [], forgotten: ['кофе'] };
+    expect(replyMood(reply({ added: [], removed: [], remembered }))).toBe('neutral');
+  });
+
   it('stays neutral when the reply only removed words', () => {
     expect(replyMood(reply({ removed: ['кофе'] }))).toBe('neutral');
   });

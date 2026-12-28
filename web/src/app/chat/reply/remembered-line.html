@@ -1,0 +1,43 @@
+<div class="flex flex-col gap-1 text-sm text-muted" data-testid="remembered">
+  @if (known(); as words) {
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1" tabindex="-1" #line>
+      <p role="status" data-testid="remembered-known">
+        @switch (undoState()) {
+          @case ('done') {
+            <ng-container i18n="@@remembered.undone"
+              >Undone. New conversations may suggest <bdi>{{ words }}</bdi> again.</ng-container
+            >
+          }
+          @case ('failed') {
+            <ng-container i18n="@@remembered.undo_failed"
+              >That did not work, <bdi>{{ words }}</bdi> is still remembered as known.</ng-container
+            >
+          }
+          @default {
+            <ng-container i18n="@@remembered.known"
+              >Remembered: you know
+              <bdi class="font-medium text-ink">{{ words }}</bdi></ng-container
+            >
+          }
+        }
+      </p>
+      @if (undoState() !== 'done') {
+        <button
+          type="button"
+          class="rounded-lg px-1.5 py-0.5 font-medium text-ink underline underline-offset-4 hover:bg-line aria-disabled:opacity-50"
+          [attr.aria-disabled]="undoState() === 'running' || null"
+          (click)="askUndo()"
+          i18n="@@remembered.undo"
+          data-testid="remembered-undo"
+        >
+          Undo
+        </button>
+      }
+    </div>
+  }
+  @if (forgotten(); as words) {
+    <p data-testid="remembered-forgotten" i18n="@@remembered.forgotten">
+      No longer remembered as known: <bdi class="font-medium text-ink">{{ words }}</bdi>
+    </p>
+  }
+</div>

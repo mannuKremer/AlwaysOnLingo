@@ -503,6 +503,12 @@ export interface components {
        * @description Words that left the list in this turn.
        */
       removed: string[];
+      /**
+       * Already Known
+       * @description Words that were not added, because the user said before that they know them.
+       * @default []
+       */
+      already_known: string[];
       /** @description What this turn changed in long term memory; null when nothing. */
       remembered?: components['schemas']['Remembered'] | null;
       /** Model */
@@ -581,6 +587,12 @@ export interface components {
        * @default []
        */
       removed: string[];
+      /**
+       * Already Known
+       * @description For a reply: words it did not add, because the user already knows them.
+       * @default []
+       */
+      already_known: string[];
       /**
        * Comparisons
        * @description For a reply: its comparison cards.

@@ -139,12 +139,20 @@ def test_a_reload_gets_the_whole_conversation_without_counting(chat):
         "target": "ru",
         "helper": "he",
         "messages": [
-            {"role": "user", "text": "a new job", "added": [], "removed": [], "comparisons": []},
+            {
+                "role": "user",
+                "text": "a new job",
+                "added": [],
+                "removed": [],
+                "already_known": [],
+                "comparisons": [],
+            },
             {
                 "role": "assistant",
                 "text": "Words for work",
                 "added": ["офис"],
                 "removed": [],
+                "already_known": [],
                 "comparisons": [],
             },
         ],

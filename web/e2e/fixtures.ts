@@ -161,7 +161,10 @@ export async function onStart(page: Page, handler: (route: Route) => unknown): P
  * A finished turn as the service streams it: AG-UI events, one SSE frame each. The words it adds come
  * as word_found while the model writes, all but the last, which comes with the state, as in the service.
  */
-export function streamed({ message, ...state }: typeof firstTurn) {
+export function streamed({
+  message,
+  ...state
+}: typeof firstTurn & { remembered?: unknown; already_known?: string[] }) {
   const found = state.words.filter((word) => state.added.includes(word.word)).slice(0, -1);
   const events = [
     { type: 'RUN_STARTED', threadId: 't', runId: 'r' },
@@ -225,6 +228,10 @@ export async function signIn(
   await page.route('**/auth/v1/**', (route) => route.fulfill({ status: 204 }));
   // No past conversations unless a test says otherwise.
   await fakeHistory(page);
+  // Nothing remembered, for the tests that open the settings.
+  await page.route('**/api/memory', (route) =>
+    route.fulfill({ json: { available: true, enabled: true, known_words: [] } }),
+  );
   await page.route('**/api/me', (route) =>
     meStatus === 200
       ? route.fulfill({ json: { caller: 'user:user-1', daily_limit: 50 } })

@@ -77,24 +77,24 @@ right away. Memory stays off.
 
 **Goal**: the user sees what is remembered, and memory goes live.
 
-- [ ] T017 [US2] Generate the API types (`npm run api:types`) and add the memory routes to
+- [x] T017 [US2] Generate the API types (`npm run api:types`) and add the memory routes to
   `web/src/app/core/packs-api.ts`
-- [ ] T018 [US2] Write `MemoryStore` in `web/src/app/memory/memory-store.ts`, with tests: load when the panel
+- [x] T018 [US2] Write `MemoryStore` in `web/src/app/memory/memory-store.ts`, with tests: load when the panel
   opens, delete, delete everything, the switch, and going back when the service refuses
-- [ ] T019 [US2] Write the Memory section, `web/src/app/memory/memory-panel.{ts,html}`, in Site settings for
+- [x] T019 [US2] Write the Memory section, `web/src/app/memory/memory-panel.{ts,html}`, in Site settings for
   signed in users: the switch, the words grouped by language, Delete, Delete everything with a question,
   an empty text, a failure text
-- [ ] T020 [US1] Write the line under a reply, `web/src/app/chat/reply/remembered-line.{ts,html}`:
+- [x] T020 [US1] Write the line under a reply, `web/src/app/chat/reply/remembered-line.{ts,html}`:
   "Remembered: you know кофе", with Undo; and the words that are no longer remembered as known
-- [ ] T021 [US2] Say in the delete question of `web/src/app/chat/history/conversation-list.html` that what was
+- [x] T021 [US2] Say in the delete question of `web/src/app/chat/history/conversation-list.html` that what was
   remembered stays, and where to delete it
-- [ ] T022 [US2] Privacy page, `web/src/app/privacy-page.html`: what is remembered, why, how to delete it, and
+- [x] T022 [US2] Privacy page, `web/src/app/privacy-page.html`: what is remembered, why, how to delete it, and
   that traces are not deleted with it. Add saved lists, which are missing today
-- [ ] T023 Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
-- [ ] T024 [P] End to end tests, `web/e2e/memory.spec.ts`: the line and Undo, the section, delete, delete
+- [x] T023 Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
+- [x] T024 [P] End to end tests, `web/e2e/memory.spec.ts`: the line and Undo, the section, delete, delete
   everything, off, a phone, right to left, with a keyboard
-- [ ] T025 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
-- [ ] T026 [US1] By hand, stage 1 of [quickstart.md](./quickstart.md), with the 20 conversations of SC-001;
+- [x] T025 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
+- [x] T026 [US1] By hand, stage 1 of [quickstart.md](./quickstart.md), with the 20 conversations of SC-001;
   write the result in `research.md`
 
 **Stop. Pull request 2: known words, the site.**

@@ -57,7 +57,7 @@
     </nav>
   }
   <div class="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
-    <app-site-settings [withLook]="!!auth.session() && !auth.blocked()" />
+    <app-site-settings [forUser]="!!auth.session() && !auth.blocked()" />
     @if (auth.session()) {
       <app-account-menu />
     } @else {

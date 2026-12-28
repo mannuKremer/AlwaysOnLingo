@@ -1,7 +1,7 @@
 <article class="mx-auto max-w-2xl space-y-5 text-start leading-relaxed">
   <h1 class="text-4xl font-extrabold tracking-tight" i18n="@@privacy.title">Privacy</h1>
   <p class="text-muted" i18n="@@privacy.updated">
-    AlwaysOnLingo web app. Last updated December 22, 2026.
+    AlwaysOnLingo web app. Last updated December 28, 2026.
   </p>
 
   <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.keep.title">What we keep</h2>
@@ -17,16 +17,27 @@
     <li i18n="@@privacy.keep.conversations">
       Your conversations: what you write in the chat, the bot's replies, your word list and the
       words you said you know, in our database (Supabase), so you can come back to a conversation.
-      They stay until you ask us to delete them.
+      They stay until you delete the conversation.
+    </li>
+    <li i18n="@@privacy.keep.lists">
+      The lists you save: their names and words. Deleting a conversation does not delete a list you
+      saved from it; you delete a list in My lists.
+    </li>
+    <li i18n="@@privacy.keep.memory">
+      Memory: the words you tell the chat you know, and their language, so that new conversations do
+      not suggest them. They are kept apart from your conversations, so they stay when you delete a
+      conversation. In Settings, under Memory, you can see them, delete one or all of them, and turn
+      Memory off.
     </li>
   </ul>
 
   <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.write.title">What you write or say</h2>
   <p i18n="@@privacy.write.model">
-    Your message, the conversation so far and your learning settings are sent to our word service,
-    which asks a language model for words and checks them against our word catalog. The model is
-    reached through OpenRouter, which passes the request to a model provider such as Google or
-    Anthropic. Do not write anything you would not want a language model provider to process.
+    Your message, the conversation so far, the words in Memory and your learning settings are sent
+    to our word service, which asks a language model for words and checks them against our word
+    catalog. The model is reached through OpenRouter, which passes the request to a model provider
+    such as Google or Anthropic. Do not write anything you would not want a language model provider
+    to process.
   </p>
   <p i18n="@@privacy.write.voice">
     When you dictate, the recording starts and ends with your tap. It is sent to our word service,
@@ -42,7 +53,7 @@
   <p i18n="@@privacy.write.tracing">
     To find and fix mistakes, each request is recorded in LangSmith, a tool for inspecting language
     model applications: your message, the model's answer and how long it took. Only we can see these
-    records.
+    records. They are not deleted when you delete a conversation, a list or the words in Memory.
   </p>
 
   <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.browser.title">In your browser</h2>
@@ -54,16 +65,17 @@
 
   <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.who.title">Who runs it</h2>
   <p i18n="@@privacy.who.text">
-    The site is hosted on Google Firebase and Google Cloud, and accounts and conversations live in
-    Supabase. What you write or say reaches only the services named above (OpenRouter and the model
-    provider it chooses, Tavily for search queries, LangSmith). We do not sell your data or share it
-    with anyone else.
+    The site is hosted on Google Firebase and Google Cloud, and accounts, conversations, lists and
+    Memory live in Supabase. What you write or say reaches only the services named above (OpenRouter
+    and the model provider it chooses, Tavily for search queries, LangSmith). We do not sell your
+    data or share it with anyone else.
   </p>
 
   <h2 class="pt-2 text-xl font-bold" i18n="@@privacy.delete.title">Deleting your data</h2>
   <p>
     <span i18n="@@privacy.delete.text"
-      >To delete your account, invite, request counts and conversations, write to</span
+      >You can delete conversations, lists and the words in Memory yourself, on the site. To delete
+      them together with your account, invite and request counts, write to</span
     >
     <a class="text-accent underline" href="mailto:mannukremer@gmail.com" dir="ltr"
       >mannukremer&#64;gmail.com</a

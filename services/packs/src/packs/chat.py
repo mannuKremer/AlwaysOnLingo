@@ -24,7 +24,7 @@ from langgraph.runtime import Runtime
 from langsmith import trace
 from pydantic import ValidationError
 
-from .catalog import Catalog
+from .catalog import Catalog, normalize
 from .config import Settings
 from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
@@ -34,6 +34,7 @@ from .models import (
     Comparison,
     ModelChatAnswer,
     ModelChatWord,
+    ModelKnownWord,
     Remembered,
     SuggestedWord,
 )
@@ -215,11 +216,17 @@ Each turn, answer with only what changes:
   english (the English base form; verbs start with "to "), level 1 to 3, reason (a few words on
   why it fits), and group (the situation it is for, 2 to 4 words, like "At the counter").
   Words of one situation share exactly the same group; list them one situation after another.
-- known: words the user says in this message that they already know, in {target}. Take them out too.
+- known: every word the user says in this message that they already know, also one that is not in the
+  list. They may name it in any language. For each: said, the word as they wrote it, and word, the same
+  word in {target}, never in another language; when it is in the current list, exactly as written there.
+  Knowing a place, a person or a subject ("I know a nice cafe") is not knowing a word, and a word they
+  ask you to add is never here.
 - not_known: usually empty. Words of the known list above that the user, in this message, says they
   forgot or do not know after all, or asks for by name in any language ("bring back" it), written exactly
   as in that list. Put each one in add too: a word of the known list that is only in add is dropped.
-- message: one or two short sentences on what you changed.
+- message: one or two short sentences on what you changed. Say that you added a word only when it is in
+  add. When the word that answers the user is one they already know, do not add it: say that they already
+  know it, and name it in {target}. When it is in the current list already, say that it is there.
 - compare: usually empty. When two or three words of the list (after this turn) are easy to confuse
   for a learner (near synonyms, like two words for "cup"), at most one comparison: the words exactly
   as in the list, and difference, one or two short sentences on when to use each.
@@ -231,7 +238,7 @@ How to read requests:
   then names another situation you could add next. A small list to start, never a long one.
 - "More", "more about X", yes to your offer: add about 6 to 8 words, in the situations of the list
   (the same group, written the same way) or in a new one.
-- "I know X": put X in known and remove it.
+- "I know X": put X in known, whether or not it is in the list.
 - "I forgot X", "bring X back", "add X after all", when X or its meaning is a word they already know: put
   that word in both not_known and add, whatever the conversation so far says about it.
 - "More spoken", "harder", "fewer about food": replace only the words that do not fit; keep the rest.
@@ -315,6 +322,53 @@ def _word_written_right(word: SuggestedWord, context: ChatContext) -> bool:
     )
 
 
+def _in_target(known: ModelKnownWord, state: ChatState, context: ChatContext) -> str | None:
+    """The word of the target language that the user said they know; None when it cannot be told.
+
+    The model sometimes gives back the user's own word ("מדים" for "uniforme") or invents one, so what the
+    user wrote is looked up in the list and in the catalog, and wins when it names a word of the list.
+    """
+    word, said = known.word.strip(), known.said.strip()
+    in_list = {word_key(w.word): w.word for w in state["words"]}
+    # The model sometimes copies the word with its translation, as the prompt shows the list.
+    in_list |= {word_key(f"{w.word} ({w.translation})"): w.word for w in state["words"]}
+    if listed := in_list.get(word_key(word)):
+        return listed
+    names = [name for name in (said, word) if name]
+    for name in names:
+        for listed in state["words"]:
+            if normalize(name) == normalize(listed.translation):
+                return listed.word
+    catalog, target = context.catalog, context.target
+    concepts = [
+        concept
+        for name in names
+        for language in dict.fromkeys((context.helper, context.locale))
+        if language != target and (concept := catalog.find(language, name, having=(target,)))
+    ]
+    forms = [concept.forms[target].text for concept in concepts]
+    for form in forms:
+        if listed := in_list.get(word_key(form)):
+            return listed
+    script = _scripts(context, target)
+    # Not the user's own word given back, unless it is a word of the target language as well.
+    translated = word_key(word) != word_key(said) or catalog.find(target, word)
+    if word and (script is None or written_in(word, script)) and (translated or not forms):
+        return word
+    return forms[0] if forms else None
+
+
+def _said_known(known: list[ModelKnownWord], state: ChatState, context: ChatContext) -> dict[str, str]:
+    """The words the message says the user knows, in the target language, each with what they wrote."""
+    said_known: dict[str, str] = {}
+    for one in known:
+        if word := _in_target(one, state, context):
+            said_known.setdefault(word, one.said)
+        else:
+            logger.warning("Known word not in the target language dropped: %r (%r)", one.word, one.said)
+    return said_known
+
+
 def _known_after(
     state: ChatState, context: ChatContext, said_known: list[str], said_not_known: list[str]
 ) -> tuple[list[str], set[str], list[str]]:
@@ -335,29 +389,47 @@ def _known_after(
     return list(conversation.values()), blocked, [w for key, w in known_before.items() if key in back]
 
 
-def _asked_back(answer: ModelChatAnswer, state: ChatState) -> list[str]:
+def _named(word: ModelChatWord, state: ChatState, context: ChatContext) -> bool:
+    """Whether the message names this word in a language the user may write in."""
+    names = [word.translation, word.english]
+    if concept := context.catalog.find(context.target, word.word, having=(context.locale,)):
+        names.append(concept.forms[context.locale].text)
+    message = normalize(state["pending"])
+    return any(name and name in message for name in map(normalize, names))
+
+
+def _asked_back(answer: ModelChatAnswer, state: ChatState, context: ChatContext) -> list[str]:
     """The words the message asks to have back: the ones the model says, and a word it adds that the
     message itself names ("I forgot кофе"). The model sometimes adds such a word and leaves not_known empty.
-    _known_after then keeps only words that were known."""
+    A word it gives back in the user's own language is looked up, like a known one. _known_after then keeps
+    only words that were known."""
     message = state["pending"].casefold()
-    return [*answer.not_known, *(w.word for w in answer.add if word_key(w.word) in message)]
+    not_known = [_in_target(ModelKnownWord(said=w, word=w), state, context) or w for w in answer.not_known]
+    named = [w.word for w in answer.add if word_key(w.word) in message]
+    # Named in another language ("I forgot how to say table"), it counts only when nothing else is added:
+    # "more words about coffee" names coffee too, and does not ask for it.
+    if answer.add and all(_named(w, state, context) for w in answer.add):
+        named = [w.word for w in answer.add]
+    return [*not_known, *named]
 
 
-def _worth_remembering(said_known: list[str], state: ChatState, context: ChatContext) -> list[str]:
-    """The words of this message to keep across conversations: real words of the target language.
+def _worth_remembering(said_known: dict[str, str], state: ChatState, context: ChatContext) -> list[str]:
+    """The words of this message to keep across conversations.
 
-    A word this conversation already knew counts only when the message itself names it. The model reads the
-    whole conversation, and an old "I know X" must not bring back what the user deleted since.
+    A word this conversation already knew counts only when the message itself names it, in any language.
+    The model reads the whole conversation, and an old "I know X" must not bring back what the user
+    deleted since.
     """
-    script = _scripts(context, context.target)
     already = {word_key(w) for w in state["known"]}
     message = state["pending"].casefold()
+
+    def named(text: str) -> bool:
+        return bool(key := word_key(text)) and key in message
+
     return [
-        word.strip()
-        for word in said_known
-        if 1 <= len(word.strip()) <= KNOWN_WORD_MAX
-        and (script is None or written_in(word, script))
-        and (word_key(word) not in already or word_key(word) in message)
+        word
+        for word, said in said_known.items()
+        if len(word) <= KNOWN_WORD_MAX and (word_key(word) not in already or named(word) or named(said))
     ]
 
 
@@ -391,10 +463,15 @@ class _Preview:
 
     def _consider(self, raw: object, partial: dict) -> None:
         if self.taken is None:
-            remove, said_known, said_not_known = (
+            remove, said_not_known = (
                 [w for w in partial.get(field) or [] if isinstance(w, str)]
-                for field in ("remove", "known", "not_known")
+                for field in ("remove", "not_known")
             )
+            try:
+                known_words = [ModelKnownWord.model_validate(w) for w in partial.get("known") or []]
+            except ValidationError:
+                known_words = []  # the whole answer will say so
+            said_known = list(_said_known(known_words, self.state, self.context))
             known, blocked, _ = _known_after(self.state, self.context, said_known, said_not_known)
             leaving = {word_key(w) for w in [*remove, *known]}
             kept = [w for w in self.state["words"] if word_key(w.word) not in leaving]
@@ -465,7 +542,15 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         preview = _Preview(state, context, runtime.stream_writer)
         answer = await _ask_model(context, build_chat_prompt(state, context, notes), preview)
 
-    known, blocked, back = _known_after(state, context, answer.known, _asked_back(answer, state))
+    said_known = _said_known(answer.known, state, context)
+    asked_back = _asked_back(answer, state, context)
+    # A word that was known already, and is now both known and added: the message asks for it back ("add
+    # кофе after all"). Whoever only says again that they know a word does not get it added.
+    known_before = {word_key(w) for w in [*context.remembered_words, *state["known"]]}
+    contradicted = known_before & {word_key(w.word) for w in answer.add}
+    asked_back += [w for w in said_known if word_key(w) in contradicted]
+    said_known = {w: said for w, said in said_known.items() if word_key(w) not in contradicted}
+    known, blocked, back = _known_after(state, context, list(said_known), asked_back)
     if back:
         logger.info("Known words allowed back into the list: %s", len(back))
     # A word remembered from another conversation is only kept from joining. It does not take a word out
@@ -479,9 +564,16 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     # then the judge checks the translations of the generated ones, and only then is the list capped.
     taken = {word_key(w.word) for w in kept} | blocked
     candidates: list[SuggestedWord] = []
+    already_known: list[str] = []
+    in_list_or_said = {word_key(w) for w in [*(w.word for w in kept), *said_known]}
+    unexpected = (known_before & blocked) - in_list_or_said
     with _step(runtime, "check"):
         for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
-            if word_key(word.word) in taken:
+            key = word_key(word.word)
+            if key in taken:
+                # Known from before, not from this message: the reply may say it was added, so say it was not.
+                if key in unexpected and word.word not in already_known:
+                    already_known.append(word.word)
                 continue
             if not _word_written_right(word, context):
                 logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
@@ -505,10 +597,12 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     if notes:
         changes["researched"] = True
     # What the message said about words the user knows. conversations.py saves it in long term memory.
-    if said_known := _worth_remembering(answer.known, state, context):
-        changes["known"] = said_known
+    if worth_remembering := _worth_remembering(said_known, state, context):
+        changes["known"] = worth_remembering
     if back:
         changes["not_known"] = back
+    if already_known:
+        changes["already_known"] = already_known
     return {
         "messages": [
             HumanMessage(state["pending"]),
@@ -542,7 +636,9 @@ class TurnResult:
     # Words the user's message said they know, and words it said they do not know after all.
     known: list[str] = field(default_factory=list)
     not_known: list[str] = field(default_factory=list)
-    # What was saved of them in long term memory, filled in after the turn (conversations.py).
+    # Words the model wanted to add and the code kept out, because the user already knew them.
+    already_known: list[str] = field(default_factory=list)
+    # What was saved of known and not_known in long term memory, filled in after the turn (conversations.py).
     remembered: Remembered | None = None
 
 
@@ -587,6 +683,7 @@ async def run_turn(
         comparisons=[Comparison.model_validate(c) for c in reply.additional_kwargs.get("comparisons", [])],
         known=reply.additional_kwargs.get("known", []),
         not_known=reply.additional_kwargs.get("not_known", []),
+        already_known=reply.additional_kwargs.get("already_known", []),
     )
 
 

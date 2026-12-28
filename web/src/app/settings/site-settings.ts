@@ -9,23 +9,24 @@ import {
   Injector,
 } from '@angular/core';
 import { LookDesigner } from '../look/look-designer';
+import { MemoryPanel } from '../memory/memory-panel';
 import { LocalePicker } from './locale-picker';
 import { ThemeToggle } from './theme-toggle';
 
 /**
- * A gear in the top bar that opens the settings at the end side of the page: the look, the theme and
- * the interface language. The panel does not cover the page and stays open while it is used, so a new
+ * A gear in the top bar that opens the settings at the end side of the page: the look, the theme, the
+ * interface language and what the chat remembers. The panel does not cover the page and stays open while it is used, so a new
  * look shows on the real page; only its close button or Escape hides it.
  */
 @Component({
   selector: 'app-site-settings',
-  imports: [LookDesigner, LocalePicker, ThemeToggle],
+  imports: [LookDesigner, LocalePicker, MemoryPanel, ThemeToggle],
   templateUrl: './site-settings.html',
   host: { '(document:keydown.escape)': 'escape()' },
 })
 export class SiteSettings {
-  /** The look designer needs a signed in, invited user; theme and language are for everyone. */
-  readonly withLook = input(false);
+  /** The look and the memory need a signed in, invited user; theme and language are for everyone. */
+  readonly forUser = input(false);
 
   protected readonly open = signal(false);
   private readonly injector = inject(Injector);

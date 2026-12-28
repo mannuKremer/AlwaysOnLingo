@@ -93,3 +93,15 @@ must be measured is marked.
 - Done by hand today, after an email. The rows of `memory` are found by `owner`. The steps are written in
   `services/packs/README.md`. The privacy page does not mention saved lists either; this is fixed in the same
   change.
+
+## Measured: known words (2026-12-28, the real model)
+
+- **SC-001**: 20 new conversations in 4 tracks (ru from he, it from en, en from he, it from he), after one message
+  that named 5 or 6 known words, usually in the user's own language. Lists with a known word: **0 of 20**. The
+  same 20 requests without memory: 17 of 20. In 4 of the 20 the model offered a known word and the code kept
+  it out. Lists had 7.6 words on average, against 8.0.
+- "I know X", with X named in Hebrew, English or Russian: 36 of 65 right before the model had to give both
+  what was written and the word, 104 of 104 after. In other wordings, 64 of 66; the misses were "I know a
+  nice cafe" read as knowing the word coffee, which the prompt now names and which still happens at times.
+- A known word asked back: 20 of 20, and 0 of 4 came back unasked.
+- A request whose answer is a known word: the reply was right in 23 of 30 before, 24 of 24 after.

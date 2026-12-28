@@ -8,6 +8,7 @@ import {
   ListSummary,
   LookRequest,
   LookResponse,
+  MemoryResponse,
   MeResponse,
   SuggestRequest,
   SuggestResponse,
@@ -110,5 +111,27 @@ export class PacksApi {
   /** Deletes the list and its words; the conversation it came from stays. */
   deleteList(id: string): Observable<void> {
     return this.http.delete<void>(`${config.apiBaseUrl}/lists/${encodeURIComponent(id)}`);
+  }
+
+  /** What the chat remembers about this user across conversations, and their switch; not counted. */
+  memory(): Observable<MemoryResponse> {
+    return this.http.get<MemoryResponse>(`${config.apiBaseUrl}/memory`);
+  }
+
+  /** Off: nothing is used and nothing is added. What is there stays. */
+  setMemoryEnabled(enabled: boolean): Observable<MemoryResponse> {
+    return this.http.patch<MemoryResponse>(`${config.apiBaseUrl}/memory`, { enabled });
+  }
+
+  /** Forgets everything; the switch and the conversations stay. */
+  deleteMemory(): Observable<void> {
+    return this.http.delete<void>(`${config.apiBaseUrl}/memory`);
+  }
+
+  /** Forgets one word the user said they know, so new conversations may offer it again. */
+  deleteKnownWord(id: string): Observable<void> {
+    return this.http.delete<void>(
+      `${config.apiBaseUrl}/memory/known-words/${encodeURIComponent(id)}`,
+    );
   }
 }

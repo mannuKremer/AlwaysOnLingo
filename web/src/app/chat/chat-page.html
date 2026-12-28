@@ -204,6 +204,7 @@
                 [message]="message"
                 [canRetry]="session.retryable()?.id === message.id"
                 (retry)="session.retry(message.id)"
+                (undoRemembered)="session.undoRemembered(message.id)"
               />
             }
           }
