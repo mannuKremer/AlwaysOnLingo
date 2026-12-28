@@ -28,9 +28,17 @@ from .catalog import Catalog
 from .config import Settings
 from .errors import ModelUnavailable
 from .llm import StructuredModel, build_model
-from .models import TITLE_MAX, ComparedWord, Comparison, ModelChatAnswer, ModelChatWord, SuggestedWord
+from .models import (
+    TITLE_MAX,
+    ComparedWord,
+    Comparison,
+    ModelChatAnswer,
+    ModelChatWord,
+    Remembered,
+    SuggestedWord,
+)
 from .research import AllowSearch, Researcher, needs_research
-from .scripts import written_in
+from .scripts import word_key, written_in
 from .suggest import match_catalog
 from .suggester import LEVELS
 from .translation_check import TranslationJudge, check_translations
@@ -41,6 +49,11 @@ logger = logging.getLogger(__name__)
 MAX_WORDS = 30
 # How many earlier messages the model sees. Everything is saved; only the prompt is cut.
 HISTORY_MESSAGES = 20
+# The longest known word that is kept across conversations, as in the table memory.known_words.
+KNOWN_WORD_MAX = 100
+# How many known words the model is told about. The code keeps all of them out of the list; the prompt
+# only saves the model from offering them.
+KNOWN_IN_PROMPT = 200
 
 
 class ChatState(TypedDict):
@@ -79,6 +92,10 @@ class ChatContext:
     # Checks the translation of each word the catalog does not have (translation_check.py). None: the
     # words are kept unchecked, as in tests that are about something else.
     judge: TranslationJudge | None = None
+    # Words of the target language the user said they know in any conversation, newest first (memory.py).
+    # Here and not in the state: the state is saved with the conversation, and a copy there would live on
+    # after the user deleted the word from their memory.
+    remembered_words: tuple[str, ...] = ()
 
 
 # The parts of a turn, in order. Research runs only when the chat has a researcher.
@@ -180,7 +197,9 @@ def build_chat_prompt(state: ChatState, context: ChatContext, notes: str | None 
         else "New words may be at any level; rate each one (1 basic, 2 intermediate, 3 advanced)."
     )
     current = "\n".join(_list_line(w) for w in state["words"]) or "(empty)"
-    known = ", ".join(state["known"]) or "(none yet)"
+    # A dict keeps the order and one spelling of each word: this conversation's own come first.
+    all_known = {word_key(w): w for w in [*state["known"], *context.remembered_words]}
+    known = ", ".join(list(all_known.values())[:KNOWN_IN_PROMPT]) or "(none yet)"
     history = _history(state)
     return f"""You help a person build a list of words to learn in {target}. They already know {helper}.
 You talk with them and refine the list together, turn after turn.
@@ -197,6 +216,9 @@ Each turn, answer with only what changes:
   why it fits), and group (the situation it is for, 2 to 4 words, like "At the counter").
   Words of one situation share exactly the same group; list them one situation after another.
 - known: words the user says in this message that they already know, in {target}. Take them out too.
+- not_known: usually empty. Words of the known list above that the user, in this message, says they
+  forgot or do not know after all, or asks for by name in any language ("bring back" it), written exactly
+  as in that list. Put each one in add too: a word of the known list that is only in add is dropped.
 - message: one or two short sentences on what you changed.
 - compare: usually empty. When two or three words of the list (after this turn) are easy to confuse
   for a learner (near synonyms, like two words for "cup"), at most one comparison: the words exactly
@@ -210,6 +232,8 @@ How to read requests:
 - "More", "more about X", yes to your offer: add about 6 to 8 words, in the situations of the list
   (the same group, written the same way) or in a new one.
 - "I know X": put X in known and remove it.
+- "I forgot X", "bring X back", "add X after all", when X or its meaning is a word they already know: put
+  that word in both not_known and add, whatever the conversation so far says about it.
 - "More spoken", "harder", "fewer about food": replace only the words that do not fit; keep the rest.
 - A new topic altogether: remove the words that no longer fit and add new ones.
 - A song, an artist, a book, a film or a show is a topic: add words that fit its world (its themes,
@@ -232,6 +256,8 @@ Rules:
 - Write message, every reason, every group and a difference in the language whose code is "{context.locale}",
   whatever the language of the user's message.
 - The list holds at most {MAX_WORDS} words.
+- In message, never say that you remember, will remember or have forgotten something about the user, in
+  this conversation or for the next ones. The site shows that by itself.
 
 The conversation so far:
 {history or "(this is the first message)"}
@@ -240,10 +266,6 @@ The user's new message:
 \"\"\"
 {state["pending"]}
 \"\"\""""
-
-
-def _key(word: str) -> str:
-    return word.strip().casefold()
 
 
 def _scripts(context: ChatContext, *codes: str) -> set[str] | None:
@@ -293,12 +315,58 @@ def _word_written_right(word: SuggestedWord, context: ChatContext) -> bool:
     )
 
 
+def _known_after(
+    state: ChatState, context: ChatContext, said_known: list[str], said_not_known: list[str]
+) -> tuple[list[str], set[str], list[str]]:
+    """What the user knows once this message is taken into account:
+
+    - the conversation's own known words, which are saved in its state;
+    - the keys of every word that may not join the list: those, and the remembered ones;
+    - the words that were known and are not any more. Only a word that was known can be one: the model
+      cannot use not_known for anything else, and "I know X" wins when it named X in both.
+    """
+    now_known = {word_key(w) for w in said_known}
+    known_before = {word_key(w): w for w in [*context.remembered_words, *state["known"]]}
+    back = {word_key(w) for w in said_not_known} & known_before.keys() - now_known
+    conversation = {word_key(w): w for w in state["known"] if word_key(w) not in back}
+    for word in said_known:
+        conversation.setdefault(word_key(word), word.strip())
+    blocked = (known_before.keys() | now_known) - back
+    return list(conversation.values()), blocked, [w for key, w in known_before.items() if key in back]
+
+
+def _asked_back(answer: ModelChatAnswer, state: ChatState) -> list[str]:
+    """The words the message asks to have back: the ones the model says, and a word it adds that the
+    message itself names ("I forgot кофе"). The model sometimes adds such a word and leaves not_known empty.
+    _known_after then keeps only words that were known."""
+    message = state["pending"].casefold()
+    return [*answer.not_known, *(w.word for w in answer.add if word_key(w.word) in message)]
+
+
+def _worth_remembering(said_known: list[str], state: ChatState, context: ChatContext) -> list[str]:
+    """The words of this message to keep across conversations: real words of the target language.
+
+    A word this conversation already knew counts only when the message itself names it. The model reads the
+    whole conversation, and an old "I know X" must not bring back what the user deleted since.
+    """
+    script = _scripts(context, context.target)
+    already = {word_key(w) for w in state["known"]}
+    message = state["pending"].casefold()
+    return [
+        word.strip()
+        for word in said_known
+        if 1 <= len(word.strip()) <= KNOWN_WORD_MAX
+        and (script is None or written_in(word, script))
+        and (word_key(word) not in already or word_key(word) in message)
+    ]
+
+
 class _Preview:
     """Reads the answer while the model writes it and reports each new word as soon as it is finished:
     a word is finished when the next one starts, so the last one is left to the whole answer.
 
-    remove and known come before add in the answer (ModelChatAnswer), so by the first finished word
-    it is known which words of the list stay, and which words may not come back.
+    remove, known and not_known come before add in the answer (ModelChatAnswer), so by the first finished
+    word it is known which words of the list stay, and which words may not come back.
     """
 
     def __init__(self, state: ChatState, context: ChatContext, report: Callable[[WordFound], None]):
@@ -323,11 +391,14 @@ class _Preview:
 
     def _consider(self, raw: object, partial: dict) -> None:
         if self.taken is None:
-            leaving = {
-                _key(w) for w in [*partial.get("remove", []), *partial.get("known", [])] if isinstance(w, str)
-            }
-            kept = [w for w in self.state["words"] if _key(w.word) not in leaving]
-            self.taken = {_key(w.word) for w in kept} | leaving
+            remove, said_known, said_not_known = (
+                [w for w in partial.get(field) or [] if isinstance(w, str)]
+                for field in ("remove", "known", "not_known")
+            )
+            known, blocked, _ = _known_after(self.state, self.context, said_known, said_not_known)
+            leaving = {word_key(w) for w in [*remove, *known]}
+            kept = [w for w in self.state["words"] if word_key(w.word) not in leaving]
+            self.taken = {word_key(w.word) for w in kept} | leaving | blocked
             self.room = MAX_WORDS - len(kept)
         try:
             candidate = ModelChatWord.model_validate(raw)
@@ -337,9 +408,9 @@ class _Preview:
         [word] = match_catalog([candidate], context.catalog, context.target, context.helper)
         if not word.verified and context.judge is not None:
             return  # shown after the check, never before
-        if _key(word.word) in self.taken or self.room <= 0 or not _word_written_right(word, context):
+        if word_key(word.word) in self.taken or self.room <= 0 or not _word_written_right(word, context):
             return
-        self.taken.add(_key(word.word))
+        self.taken.add(word_key(word.word))
         self.room -= 1
         self.report(WordFound(word))
 
@@ -347,9 +418,9 @@ class _Preview:
 def _comparisons(answer: ModelChatAnswer, words: list[SuggestedWord]) -> list[Comparison]:
     """The model's comparison, kept only when each of its words is in the list as the turn leaves it,
     with the list's translations. At most one per reply."""
-    by_key = {_key(w.word): w for w in words}
+    by_key = {word_key(w.word): w for w in words}
     for proposed in answer.compare:
-        keys = {_key(word) for word in proposed.words}
+        keys = {word_key(word) for word in proposed.words}
         if 2 <= len(keys) <= 3 and keys <= by_key.keys() and proposed.difference.strip():
             compared = [
                 ComparedWord(word=by_key[key].word, translation=by_key[key].translation) for key in keys
@@ -394,27 +465,28 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         preview = _Preview(state, context, runtime.stream_writer)
         answer = await _ask_model(context, build_chat_prompt(state, context, notes), preview)
 
-    known = list(state["known"])
-    for word in answer.known:
-        if _key(word) not in {_key(k) for k in known}:
-            known.append(word.strip())
-    leaving = {_key(w) for w in answer.remove} | {_key(k) for k in known}
+    known, blocked, back = _known_after(state, context, answer.known, _asked_back(answer, state))
+    if back:
+        logger.info("Known words allowed back into the list: %s", len(back))
+    # A word remembered from another conversation is only kept from joining. It does not take a word out
+    # of a list that already has it: opening an old conversation must not empty its list.
+    leaving = {word_key(w) for w in [*answer.remove, *known]}
 
-    kept = [w for w in state["words"] if _key(w.word) not in leaving]
-    removed = [w.word for w in state["words"] if _key(w.word) in leaving]
+    kept = [w for w in state["words"] if word_key(w.word) not in leaving]
+    removed = [w.word for w in state["words"] if word_key(w.word) in leaving]
 
     # New words go through the catalog like /suggest, so the Catalog and Generated marks stay right;
     # then the judge checks the translations of the generated ones, and only then is the list capped.
-    taken = {_key(w.word) for w in kept} | {_key(k) for k in known}
+    taken = {word_key(w.word) for w in kept} | blocked
     candidates: list[SuggestedWord] = []
     with _step(runtime, "check"):
         for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
-            if _key(word.word) in taken:
+            if word_key(word.word) in taken:
                 continue
             if not _word_written_right(word, context):
                 logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
                 continue
-            taken.add(_key(word.word))
+            taken.add(word_key(word.word))
             candidates.append(word)
         checked = await check_translations(
             candidates, context.target, context.helper, context.catalog, context.judge
@@ -432,6 +504,11 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     # So the next turn knows this one used the web: a follow-up ("more from that song") needs it again.
     if notes:
         changes["researched"] = True
+    # What the message said about words the user knows. conversations.py saves it in long term memory.
+    if said_known := _worth_remembering(answer.known, state, context):
+        changes["known"] = said_known
+    if back:
+        changes["not_known"] = back
     return {
         "messages": [
             HumanMessage(state["pending"]),
@@ -462,6 +539,11 @@ class TurnResult:
     title: str | None = None
     # Comparison cards the model chose to show with this reply.
     comparisons: list[Comparison] = field(default_factory=list)
+    # Words the user's message said they know, and words it said they do not know after all.
+    known: list[str] = field(default_factory=list)
+    not_known: list[str] = field(default_factory=list)
+    # What was saved of them in long term memory, filled in after the turn (conversations.py).
+    remembered: Remembered | None = None
 
 
 def _config(conversation_id: str) -> dict:
@@ -503,6 +585,8 @@ async def run_turn(
         removed=reply.additional_kwargs.get("removed", []),
         title=reply.additional_kwargs.get("title"),
         comparisons=[Comparison.model_validate(c) for c in reply.additional_kwargs.get("comparisons", [])],
+        known=reply.additional_kwargs.get("known", []),
+        not_known=reply.additional_kwargs.get("not_known", []),
     )
 
 

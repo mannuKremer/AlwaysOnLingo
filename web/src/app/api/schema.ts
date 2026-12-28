@@ -268,6 +268,54 @@ export interface paths {
     patch: operations['update_lists__list_id__patch'];
     trace?: never;
   };
+  '/memory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read
+     * @description Everything that is remembered about the caller, newest first, and their switch.
+     */
+    get: operations['read_memory_get'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete All
+     * @description Deletes everything that is remembered about the caller. The switch and the conversations stay.
+     */
+    delete: operations['delete_all_memory_delete'];
+    options?: never;
+    head?: never;
+    /**
+     * Update
+     * @description Turns memory on or off for the caller. Off deletes nothing.
+     */
+    patch: operations['update_memory_patch'];
+    trace?: never;
+  };
+  '/memory/known-words/{word_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Word
+     * @description Deletes one known word, so new conversations may offer it again.
+     */
+    delete: operations['delete_word_memory_known_words__word_id__delete'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/transcriptions': {
     parameters: {
       query?: never;
@@ -455,6 +503,8 @@ export interface components {
        * @description Words that left the list in this turn.
        */
       removed: string[];
+      /** @description What this turn changed in long term memory; null when nothing. */
+      remembered?: components['schemas']['Remembered'] | null;
       /** Model */
       model: string;
     };
@@ -876,6 +926,27 @@ export interface components {
       daily_limit: number | null;
     };
     /**
+     * MemoryResponse
+     * @description What is remembered about the caller across conversations, for them to see and delete.
+     */
+    MemoryResponse: {
+      /**
+       * Available
+       * @description False while long term memory is off for everybody: the chat neither uses nor adds to it.
+       */
+      available: boolean;
+      /**
+       * Enabled
+       * @description The user's own switch.
+       */
+      enabled: boolean;
+      /**
+       * Known Words
+       * @description Words the user said they know, newest first, in every target language.
+       */
+      known_words: components['schemas']['RememberedWord'][];
+    };
+    /**
      * ModelFailure
      * @description The 503 answer when the language model failed: detail for people reading logs, problem for the
      *     client to word (busy, unusable_answer, timeout, failed).
@@ -979,6 +1050,42 @@ export interface components {
       } | null;
     } & {
       [key: string]: unknown;
+    };
+    /**
+     * Remembered
+     * @description What a turn changed in the user's long term memory: only what was really saved.
+     */
+    Remembered: {
+      /**
+       * Known Words
+       * @description Words now remembered as known.
+       */
+      known_words: components['schemas']['RememberedWord'][];
+      /**
+       * Forgotten
+       * @description Words no longer remembered as known.
+       */
+      forgotten: string[];
+    };
+    /**
+     * RememberedWord
+     * @description A word the user said they know, kept across conversations (memory_store.py).
+     */
+    RememberedWord: {
+      /** Id */
+      id: string;
+      /**
+       * Target
+       * @description The language the word is in.
+       */
+      target: string;
+      /** Word */
+      word: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /** RenameConversationRequest */
     RenameConversationRequest: {
@@ -1322,6 +1429,14 @@ export interface components {
        * @description True puts it on the Lock Screen and takes any other off; false takes it off.
        */
       on_lock_screen?: boolean | null;
+    };
+    /** UpdateMemoryRequest */
+    UpdateMemoryRequest: {
+      /**
+       * Enabled
+       * @description Off: nothing is used and nothing is added; what is there stays.
+       */
+      enabled: boolean;
     };
     /**
      * UrlSource
@@ -2015,6 +2130,136 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ListResponse'];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  read_memory_get: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MemoryResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  delete_all_memory_delete: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  update_memory_patch: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateMemoryRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MemoryResponse'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  delete_word_memory_known_words__word_id__delete: {
+    parameters: {
+      query?: never;
+      header?: {
+        authorization?: string | null;
+        'x-api-key'?: string | null;
+      };
+      path: {
+        word_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

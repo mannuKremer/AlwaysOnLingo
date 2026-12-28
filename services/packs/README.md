@@ -23,6 +23,21 @@ Nothing is stored yet. Saving packs, jobs for long requests, tracing with LangSm
 
 To try it against the local Supabase (`supabase start` in the repository root), set `SUPABASE_URL=http://127.0.0.1:54321` and `SUPABASE_SECRET_KEY` from `supabase status -o env`, set `SIGN_IN_PROVIDERS=["google","email"]`, for the web chat's memory `CHAT_DATABASE_URL=postgresql://packs_chat:local-chat-password@127.0.0.1:54322/postgres`, and sign in as the local test user from `supabase/seed.sql` (created and invited by `supabase db reset`): in the web app's development form, or with a password sign in to `/auth/v1/token?grant_type=password` for a raw token.
 
+## Long term memory
+
+With `MEMORY_ENABLED=true` the chat remembers, across conversations, the words a user said they know, and keeps them out of new lists. Each word belongs to a user and a target language, in the schema `memory` of the chat's database. A turn reads it before the answer and adds to it after a turn that succeeded; when it cannot be read or saved, the turn goes on without it.
+
+The user sees and changes it, for free: `GET /memory` (everything, and their switch), `PATCH /memory` (`{"enabled": false}`), `DELETE /memory` (everything; the switch stays) and `DELETE /memory/known-words/{id}`. These work also with `MEMORY_ENABLED=false`, where `GET` says `"available": false`: what was remembered can always be seen and deleted.
+
+To delete one user's memory by hand (someone asked for their account to be deleted), in the Supabase SQL editor, with the user's id from Authentication:
+
+```sql
+delete from memory.known_words where owner = 'user:<uuid>';
+delete from memory.settings where owner = 'user:<uuid>';
+```
+
+LangSmith traces hold what the user wrote and are not deleted with it.
+
 ## Run locally
 
 ```
@@ -133,6 +148,7 @@ All settings come from the environment (or `.env`, which git ignores). See `.env
 | `SUPABASE_URL` | Supabase project, for signed in users and the quota. Empty: only the API key, no quota. |
 | `SUPABASE_SECRET_KEY` | Supabase secret key (`sb_secret_...`): reads the invite list and counts usage. Never commit it. |
 | `CHAT_DATABASE_URL` | Postgres connection string for the role `packs_chat` (schema `chat`): where the web chat keeps conversations. Empty: kept in memory. In the cloud, the session pooler address; never commit it. |
+| `MEMORY_ENABLED` | Long term memory: the chat remembers across conversations the words a user said they know. Default `false`, for everybody; when `true`, each user still has a switch of their own. Kept in the schema `memory` of the same database. |
 | `SIGN_IN_PROVIDERS` | Sign in methods whose email counts for the invite list, as JSON. Default `["google"]`; add `"email"` only locally. |
 | `USER_DAILY_LIMIT`, `APP_DAILY_LIMIT`, `SYSTEM_DAILY_LIMIT` | Requests a day per signed in user (50), for the iPhone key (100) and for the whole system (500). |
 | `CATALOG_BASE_URL` | Public CDN folder with `manifest.json`. |

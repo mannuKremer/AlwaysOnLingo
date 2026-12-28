@@ -34,3 +34,9 @@ def most_common_script(texts: Iterable[str]) -> str | None:
 def written_in(text: str, allowed: set[str]) -> bool:
     """True when every letter of the text is in one of the allowed scripts."""
     return scripts_of(text) <= allowed
+
+
+def word_key(word: str) -> str:
+    """What two spellings of a word are compared by: no spaces around it, and no difference between
+    capital and small letters. The same in a conversation and in long term memory."""
+    return word.strip().casefold()

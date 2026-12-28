@@ -3,6 +3,7 @@ The caller, the quota store, the model and the storage are fakes; the storage ke
 
 import asyncio
 import json
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -482,3 +483,13 @@ async def test_stop_stops_the_turn_and_gives_the_request_back(chat):
 def test_stopping_a_turn_that_ended_is_fine(chat):
     client, *_ = chat
     assert client.delete("/conversations/runs/no-such-run").status_code == 204
+
+
+def test_the_state_says_what_was_remembered(chat):
+    client, as_, _, storage = chat
+    with_memory = replace(storage, memory_available=True)
+    app.dependency_overrides[get_chat] = lambda: with_memory
+    as_(MANNU, answer(known=["офис"]))
+    remembered = start(client, "I know офис").json()["remembered"]
+    assert [(k["target"], k["word"]) for k in remembered["known_words"]] == [("ru", "офис")]
+    assert remembered["forgotten"] == []
