@@ -121,6 +121,61 @@ describe('ChatSession', () => {
     expect(lastReply(chat).removed).toEqual(['офис']);
   });
 
+  describe('what a reply remembered', () => {
+    const known = (id: string, word: string) => ({
+      id,
+      word,
+      target: 'ru',
+      created_at: '2026-12-28',
+    });
+    const remembered = { known_words: [known('k-1', 'кофе'), known('k-2', 'чай')], forgotten: [] };
+    const replied = (deleteKnownWord: unknown): ChatSession => {
+      const chat = setup({ deleteKnownWord }, { start: () => turnOf({ ...response, remembered }) });
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      chat.send('I know кофе and чай');
+      return chat;
+    };
+    const undo = (chat: ChatSession) => chat.undoRemembered(lastReply(chat).id);
+
+    it('comes with the reply, and Undo deletes every word once', () => {
+      const deleteKnownWord = vi.fn(() => of(undefined));
+      const chat = replied(deleteKnownWord);
+      expect(lastReply(chat).remembered).toEqual(remembered);
+
+      undo(chat);
+      undo(chat);
+      expect(deleteKnownWord.mock.calls).toEqual([['k-1'], ['k-2']]);
+      expect(lastReply(chat).undoRemembered).toBe('done');
+    });
+
+    it('is undone also when a word is already gone', () => {
+      const chat = replied(() => throwError(() => new HttpErrorResponse({ status: 404 })));
+      undo(chat);
+      expect(lastReply(chat).undoRemembered).toBe('done');
+    });
+
+    it('says when Undo failed, and lets the user try again', () => {
+      let works = false;
+      const chat = replied(() =>
+        works ? of(undefined) : throwError(() => new HttpErrorResponse({ status: 500 })),
+      );
+      undo(chat);
+      expect(lastReply(chat).undoRemembered).toBe('failed');
+      works = true;
+      undo(chat);
+      expect(lastReply(chat).undoRemembered).toBe('done');
+    });
+
+    it('waits for the service, and a second click does nothing meanwhile', () => {
+      const deleteKnownWord = vi.fn(() => NEVER);
+      const chat = replied(deleteKnownWord);
+      undo(chat);
+      undo(chat);
+      expect(lastReply(chat).undoRemembered).toBe('running');
+      expect(deleteKnownWord).toHaveBeenCalledTimes(2); // one for each word
+    });
+  });
+
   it('refreshes the list of conversations after every turn', () => {
     const conversations = vi.fn(() => of([]));
     const chat = setup(

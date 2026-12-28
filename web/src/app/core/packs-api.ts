@@ -111,4 +111,11 @@ export class PacksApi {
   deleteList(id: string): Observable<void> {
     return this.http.delete<void>(`${config.apiBaseUrl}/lists/${encodeURIComponent(id)}`);
   }
+
+  /** Forgets one word the user said they know, so new conversations may offer it again. */
+  deleteKnownWord(id: string): Observable<void> {
+    return this.http.delete<void>(
+      `${config.apiBaseUrl}/memory/known-words/${encodeURIComponent(id)}`,
+    );
+  }
 }

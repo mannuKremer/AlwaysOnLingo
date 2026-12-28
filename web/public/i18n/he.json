@@ -244,6 +244,11 @@
     "dictation.writing": "כותבים את מה שאמרתם…",
     "dictation.blocked": "המיקרופון חסום. אפשר לאשר אותו בהגדרות הדפדפן לאתר הזה.",
     "dictation.nothing_heard": "לא נשמע כלום. לחצו על המיקרופון ונסו שוב.",
-    "dictation.failed": "ההכתבה לא הצליחה. לחצו על המיקרופון כדי לנסות שוב."
+    "dictation.failed": "ההכתבה לא הצליחה. לחצו על המיקרופון כדי לנסות שוב.",
+    "remembered.undone": "בוטל. שיחות חדשות יוכלו להציע שוב את {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}.",
+    "remembered.undo_failed": "זה לא הצליח, {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} עדיין רשום אצלנו כמוכר.",
+    "remembered.known": "נרשם: אתם מכירים {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
+    "remembered.undo": "בטל",
+    "remembered.forgotten": "כבר לא רשום כמוכר: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}"
   }
 }

@@ -244,6 +244,11 @@
     "dictation.writing": "Записываю то, что вы сказали…",
     "dictation.blocked": "Микрофон заблокирован. Его можно разрешить в настройках браузера для этого сайта.",
     "dictation.nothing_heard": "Ничего не слышно. Нажмите на микрофон и попробуйте ещё раз.",
-    "dictation.failed": "Диктовка не удалась. Нажмите на микрофон, чтобы попробовать ещё раз."
+    "dictation.failed": "Диктовка не удалась. Нажмите на микрофон, чтобы попробовать ещё раз.",
+    "remembered.undone": "Отменено. В новых разговорах снова может появиться {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}.",
+    "remembered.undo_failed": "Не получилось, {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} пока остаётся среди слов, которые вы знаете.",
+    "remembered.known": "Запомнили: вы знаете {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
+    "remembered.undo": "Отменить",
+    "remembered.forgotten": "Больше не среди слов, которые вы знаете: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}"
   }
 }

@@ -4,19 +4,20 @@ import { Badger, BadgerMood } from '../../badger/badger';
 import { clockTime } from '../../../i18n';
 import { AssistantMessage } from '../chat-session';
 import { ComparisonCard } from './comparison-card';
+import { RememberedLine } from './remembered-line';
 
 const MAX_CHIPS = 6;
 
 /**
  * How the badger looks beside a reply: happy when words came, curious when the bot asks back
- * (a reply that changed nothing) or could not read the request, napping when the service is down,
+ * (a reply that changed nothing, not even what is remembered) or could not read the request, napping when the service is down,
  * busy or out of today's quota.
  */
 export function replyMood(reply: AssistantMessage): BadgerMood {
   switch (reply.status) {
     case 'done':
       if (reply.added?.length) return 'happy';
-      return reply.removed?.length ? 'neutral' : 'curious';
+      return reply.removed?.length || reply.remembered ? 'neutral' : 'curious';
     case 'error':
       return reply.problem === 'invalid' ? 'curious' : 'sleepy';
     default:
@@ -27,7 +28,7 @@ export function replyMood(reply: AssistantMessage): BadgerMood {
 /** The answer to one message: a waiting line, the bot's reply with what it changed, or what went wrong. */
 @Component({
   selector: 'app-assistant-reply',
-  imports: [Badger, ComparisonCard],
+  imports: [Badger, ComparisonCard, RememberedLine],
   templateUrl: './assistant-reply.html',
 })
 export class AssistantReply {
@@ -35,6 +36,7 @@ export class AssistantReply {
   /** Whether this failed reply shows Retry: only the latest one, while nothing else runs. */
   readonly canRetry = input(false);
   readonly retry = output();
+  readonly undoRemembered = output();
   protected readonly development = environment.development;
   protected readonly mood = computed(() => replyMood(this.message()));
 

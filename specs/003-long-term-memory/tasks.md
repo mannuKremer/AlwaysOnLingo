@@ -84,7 +84,7 @@ right away. Memory stays off.
 - [ ] T019 [US2] Write the Memory section, `web/src/app/memory/memory-panel.{ts,html}`, in Site settings for
   signed in users: the switch, the words grouped by language, Delete, Delete everything with a question,
   an empty text, a failure text
-- [ ] T020 [US1] Write the line under a reply, `web/src/app/chat/reply/remembered-line.{ts,html}`:
+- [x] T020 [US1] Write the line under a reply, `web/src/app/chat/reply/remembered-line.{ts,html}`:
   "Remembered: you know кофе", with Undo; and the words that are no longer remembered as known
 - [ ] T021 [US2] Say in the delete question of `web/src/app/chat/history/conversation-list.html` that what was
   remembered stays, and where to delete it

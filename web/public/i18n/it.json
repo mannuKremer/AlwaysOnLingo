@@ -244,6 +244,11 @@
     "dictation.writing": "Scrivo quello che hai detto…",
     "dictation.blocked": "Il microfono è bloccato. Puoi consentirlo nelle impostazioni del browser per questo sito.",
     "dictation.nothing_heard": "Non si è sentito nulla. Tocca il microfono e riprova.",
-    "dictation.failed": "La dettatura non è riuscita. Tocca il microfono per riprovare."
+    "dictation.failed": "La dettatura non è riuscita. Tocca il microfono per riprovare.",
+    "remembered.undone": "Annullato. Le nuove conversazioni potranno proporre di nuovo {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}.",
+    "remembered.undo_failed": "Non ha funzionato, {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} risulta ancora tra le parole che conosci.",
+    "remembered.known": "Memorizzato: conosci {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}",
+    "remembered.undo": "Annulla",
+    "remembered.forgotten": "Non più tra le parole che conosci: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}"
   }
 }
