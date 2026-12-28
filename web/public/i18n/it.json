@@ -265,6 +265,7 @@
     "memory.retry": "Riprova",
     "memory.loading": "Caricamento…",
     "privacy.keep.lists": "Le liste che salvi: i nomi e le parole. Eliminare una conversazione non elimina la lista che hai salvato da essa; una lista si elimina in Le mie liste.",
-    "privacy.keep.memory": "Memoria: le parole che dici alla chat di conoscere, e la loro lingua, così le nuove conversazioni non le propongono. Sono conservate separatamente dalle conversazioni, quindi restano quando elimini una conversazione. In Impostazioni, sotto Memoria, puoi vederle, eliminarne una o tutte e disattivare la memoria."
+    "privacy.keep.memory": "Memoria: le parole che dici alla chat di conoscere, e la loro lingua, così le nuove conversazioni non le propongono. Sono conservate separatamente dalle conversazioni, quindi restano quando elimini una conversazione. In Impostazioni, sotto Memoria, puoi vederle, eliminarne una o tutte e disattivare la memoria.",
+    "reply.already_known": "Non aggiunto, perché lo conosci già: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}. Dimenticato? Scrivilo qui."
   }
 }

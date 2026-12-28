@@ -224,7 +224,9 @@ Each turn, answer with only what changes:
 - not_known: usually empty. Words of the known list above that the user, in this message, says they
   forgot or do not know after all, or asks for by name in any language ("bring back" it), written exactly
   as in that list. Put each one in add too: a word of the known list that is only in add is dropped.
-- message: one or two short sentences on what you changed.
+- message: one or two short sentences on what you changed. Say that you added a word only when it is in
+  add. When the word that answers the user is one they already know, do not add it: say that they already
+  know it, and name it in {target}. When it is in the current list already, say that it is there.
 - compare: usually empty. When two or three words of the list (after this turn) are easy to confuse
   for a learner (near synonyms, like two words for "cup"), at most one comparison: the words exactly
   as in the list, and difference, one or two short sentences on when to use each.
@@ -387,6 +389,15 @@ def _known_after(
     return list(conversation.values()), blocked, [w for key, w in known_before.items() if key in back]
 
 
+def _named(word: ModelChatWord, state: ChatState, context: ChatContext) -> bool:
+    """Whether the message names this word in a language the user may write in."""
+    names = [word.translation, word.english]
+    if concept := context.catalog.find(context.target, word.word, having=(context.locale,)):
+        names.append(concept.forms[context.locale].text)
+    message = normalize(state["pending"])
+    return any(name and name in message for name in map(normalize, names))
+
+
 def _asked_back(answer: ModelChatAnswer, state: ChatState, context: ChatContext) -> list[str]:
     """The words the message asks to have back: the ones the model says, and a word it adds that the
     message itself names ("I forgot кофе"). The model sometimes adds such a word and leaves not_known empty.
@@ -394,7 +405,12 @@ def _asked_back(answer: ModelChatAnswer, state: ChatState, context: ChatContext)
     only words that were known."""
     message = state["pending"].casefold()
     not_known = [_in_target(ModelKnownWord(said=w, word=w), state, context) or w for w in answer.not_known]
-    return [*not_known, *(w.word for w in answer.add if word_key(w.word) in message)]
+    named = [w.word for w in answer.add if word_key(w.word) in message]
+    # Named in another language ("I forgot how to say table"), it counts only when nothing else is added:
+    # "more words about coffee" names coffee too, and does not ask for it.
+    if answer.add and all(_named(w, state, context) for w in answer.add):
+        named = [w.word for w in answer.add]
+    return [*not_known, *named]
 
 
 def _worth_remembering(said_known: dict[str, str], state: ChatState, context: ChatContext) -> list[str]:
@@ -548,9 +564,16 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     # then the judge checks the translations of the generated ones, and only then is the list capped.
     taken = {word_key(w.word) for w in kept} | blocked
     candidates: list[SuggestedWord] = []
+    already_known: list[str] = []
+    in_list_or_said = {word_key(w) for w in [*(w.word for w in kept), *said_known]}
+    unexpected = (known_before & blocked) - in_list_or_said
     with _step(runtime, "check"):
         for word in match_catalog(answer.add, context.catalog, context.target, context.helper):
-            if word_key(word.word) in taken:
+            key = word_key(word.word)
+            if key in taken:
+                # Known from before, not from this message: the reply may say it was added, so say it was not.
+                if key in unexpected and word.word not in already_known:
+                    already_known.append(word.word)
                 continue
             if not _word_written_right(word, context):
                 logger.warning("Word in an unexpected alphabet dropped: %r (%r)", word.word, word.translation)
@@ -578,6 +601,8 @@ async def respond(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         changes["known"] = worth_remembering
     if back:
         changes["not_known"] = back
+    if already_known:
+        changes["already_known"] = already_known
     return {
         "messages": [
             HumanMessage(state["pending"]),
@@ -611,7 +636,9 @@ class TurnResult:
     # Words the user's message said they know, and words it said they do not know after all.
     known: list[str] = field(default_factory=list)
     not_known: list[str] = field(default_factory=list)
-    # What was saved of them in long term memory, filled in after the turn (conversations.py).
+    # Words the model wanted to add and the code kept out, because the user already knew them.
+    already_known: list[str] = field(default_factory=list)
+    # What was saved of known and not_known in long term memory, filled in after the turn (conversations.py).
     remembered: Remembered | None = None
 
 
@@ -656,6 +683,7 @@ async def run_turn(
         comparisons=[Comparison.model_validate(c) for c in reply.additional_kwargs.get("comparisons", [])],
         known=reply.additional_kwargs.get("known", []),
         not_known=reply.additional_kwargs.get("not_known", []),
+        already_known=reply.additional_kwargs.get("already_known", []),
     )
 
 

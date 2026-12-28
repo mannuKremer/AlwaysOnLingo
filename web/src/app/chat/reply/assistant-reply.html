@@ -110,9 +110,11 @@
           class="rise flex w-fit min-w-0 flex-col gap-2.5 rounded-[1.25rem] rounded-es-md border border-line bg-surface lift px-4 py-3"
           data-testid="reply-done"
         >
-          <p class="max-w-2xl whitespace-pre-wrap" dir="auto" data-testid="reply-text">
-            {{ reply.text }}
-          </p>
+          @if (!nothingAdded()) {
+            <p class="max-w-2xl whitespace-pre-wrap" dir="auto" data-testid="reply-text">
+              {{ reply.text }}
+            </p>
+          }
           @if (reply.added?.length || reply.removed?.length) {
             <p class="flex flex-wrap items-center gap-1.5 text-sm" data-testid="reply-changes">
               <span class="sr-only" i18n="@@reply.changes">Changes to the list:</span>
@@ -135,6 +137,18 @@
               @if (hiddenAdded(); as more) {
                 <span class="px-1 text-muted" i18n="@@reply.more_added">and {{ more }} more</span>
               }
+            </p>
+          }
+          @if (alreadyKnown(); as words) {
+            <p
+              class="max-w-2xl"
+              [class]="nothingAdded() ? '' : 'text-sm text-muted'"
+              data-testid="already-known"
+              i18n="@@reply.already_known"
+            >
+              Not added, because you already know:
+              <bdi class="font-medium text-ink">{{ words }}</bdi
+              >. Forgot? Write it here.
             </p>
           }
           @if (reply.remembered; as remembered) {

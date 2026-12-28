@@ -10,14 +10,16 @@ const MAX_CHIPS = 6;
 
 /**
  * How the badger looks beside a reply: happy when words came, curious when the bot asks back
- * (a reply that changed nothing, not even what is remembered) or could not read the request, napping when the service is down,
- * busy or out of today's quota.
+ * (a reply that changed nothing and explains nothing) or could not read the request, napping when the
+ * service is down, busy or out of today's quota.
  */
 export function replyMood(reply: AssistantMessage): BadgerMood {
   switch (reply.status) {
     case 'done':
       if (reply.added?.length) return 'happy';
-      return reply.removed?.length || reply.remembered ? 'neutral' : 'curious';
+      return reply.removed?.length || reply.remembered || reply.alreadyKnown?.length
+        ? 'neutral'
+        : 'curious';
     case 'error':
       return reply.problem === 'invalid' ? 'curious' : 'sleepy';
     default:
@@ -45,6 +47,16 @@ export class AssistantReply {
   protected readonly hiddenAdded = computed(() =>
     Math.max(0, (this.message().added ?? []).length - MAX_CHIPS),
   );
+
+  protected readonly alreadyKnown = computed(() => this.message().alreadyKnown?.join(', '));
+  /**
+   * Every word of this reply was kept out, because the user knows it. The model wrote its sentence before
+   * that was checked, so it may say that it added them: then only the line that is true is shown.
+   */
+  protected readonly nothingAdded = computed(() => {
+    const { added, removed, alreadyKnown, components } = this.message();
+    return !!alreadyKnown?.length && !added?.length && !removed?.length && !components?.length;
+  });
 
   /** The renewal time in the user's clock and interface language, like 02:00. */
   protected readonly renewsAt = computed(() => {

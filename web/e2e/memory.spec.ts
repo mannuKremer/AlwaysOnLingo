@@ -170,3 +170,35 @@ test('a word remembered while the settings are open appears there', async ({ pag
   await page.getByTestId('chat-input').press('Enter');
   await expect(page.getByTestId('memory-word')).toHaveText('кофе');
 });
+
+test('a word kept out because it is known is explained, instead of a reply that says it was added', async ({
+  page,
+}) => {
+  await onStart(page, (route) =>
+    route.fulfill(
+      streamed({
+        ...firstTurn,
+        message: 'I added кофе.',
+        words: [],
+        added: [],
+        already_known: ['кофе'],
+      }),
+    ),
+  );
+  await page.goto('/chat');
+  await page.getByTestId('chat-input').fill('what do people drink in the morning?');
+  await page.getByTestId('chat-input').press('Enter');
+  await expect(page.getByTestId('already-known')).toContainText('you already know: кофе');
+  await expect(page.getByTestId('reply-text')).toHaveCount(0);
+});
+
+test('a reply that added other words keeps its text beside that explanation', async ({ page }) => {
+  await onStart(page, (route) =>
+    route.fulfill(streamed({ ...firstTurn, already_known: ['кофе'] })),
+  );
+  await page.goto('/chat');
+  await page.getByTestId('chat-input').fill('a visit to the doctor');
+  await page.getByTestId('chat-input').press('Enter');
+  await expect(page.getByTestId('already-known')).toContainText('кофе');
+  await expect(page.getByTestId('reply-text')).toBeVisible();
+});

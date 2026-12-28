@@ -32,6 +32,7 @@ const response: ChatRunState & { message: string } = {
   words: [office],
   added: ['офис'],
   removed: [],
+  already_known: [],
   model: 'fake',
 };
 
@@ -208,12 +209,20 @@ describe('ChatSession', () => {
       target: 'it',
       helper: 'en',
       messages: [
-        { role: 'user', text: 'a cafe in Rome', added: [], removed: [], comparisons: [] },
+        {
+          role: 'user',
+          text: 'a cafe in Rome',
+          added: [],
+          removed: [],
+          already_known: [],
+          comparisons: [],
+        },
         {
           role: 'assistant',
           text: 'Words for a cafe',
           added: ['caffè'],
           removed: [],
+          already_known: ['tè'],
           comparisons: [],
         },
       ],

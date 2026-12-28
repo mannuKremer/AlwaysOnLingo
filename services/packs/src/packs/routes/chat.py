@@ -119,6 +119,7 @@ def run_state(conversation: Conversation, result: TurnResult, model: ChatModel) 
         words=result.words,
         added=result.added,
         removed=result.removed,
+        already_known=result.already_known,
         remembered=result.remembered,
         model=model.model_name,
     )

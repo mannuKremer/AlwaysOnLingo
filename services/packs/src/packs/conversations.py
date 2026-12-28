@@ -334,6 +334,7 @@ async def read_conversation(storage: ChatStorage, conversation: Conversation) ->
             text=m.content,
             added=m.additional_kwargs.get("added", []),
             removed=m.additional_kwargs.get("removed", []),
+            already_known=m.additional_kwargs.get("already_known", []),
             comparisons=m.additional_kwargs.get("comparisons", []),
         )
         for m in state.get("messages", [])

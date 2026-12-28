@@ -455,6 +455,19 @@ async def test_a_remembered_word_is_not_saved_with_the_conversation():
     assert words_of(await run_turn(graph, "c1", "a new job", context)) == ["офис"]
 
 
+async def test_a_reply_says_which_words_it_did_not_add_because_they_are_known():
+    graph, context, _ = setup(
+        answer("Added офис", add=[OFFICE, BOSS]),
+        answer(known=["зарплата"], add=[SALARY]),  # said in this very message: nothing to explain
+        answer(add=[OFFICE, BOSS]),  # начальник is in the list already
+    )
+    context = replace(context, remembered_words=("офис",))
+    result = await run_turn(graph, "c1", "where do people work?", context)
+    assert (result.added, result.already_known) == (["начальник"], ["офис"])
+    assert (await run_turn(graph, "c1", "I know зарплата", context)).already_known == []
+    assert (await run_turn(graph, "c1", "more", context)).already_known == ["офис"]
+
+
 async def test_an_old_list_keeps_a_word_that_was_remembered_since():
     graph, context, _ = setup(answer(add=[OFFICE]), answer(add=[SALARY]))
     await run_turn(graph, "c1", "a new job", context)
@@ -499,6 +512,15 @@ async def test_a_known_word_that_is_both_known_and_added_was_asked_back():
     graph, context, _ = setup(answer(known=[("office", "офис")], add=[OFFICE]))
     result = await run_turn(graph, "c1", "add office after all", replace(context, remembered_words=("офис",)))
     assert (words_of(result), result.known, result.not_known) == (["офис"], [], ["офис"])
+
+
+async def test_a_known_word_named_in_another_language_comes_back_when_it_is_all_that_is_added():
+    graph, context, _ = setup(answer(add=[OFFICE, BOSS]), answer(add=[OFFICE]))
+    remembering = replace(context, remembered_words=("офис",))
+    more = await run_turn(graph, "c1", "more words about the office", remembering)
+    assert (words_of(more), more.already_known) == (["начальник"], ["офис"])
+    result = await run_turn(graph, "c1", "שכחתי איך אומרים משרד", remembering)
+    assert (words_of(result), result.not_known) == (["начальник", "офис"], ["офис"])
 
 
 async def test_only_a_known_word_can_be_taken_back_and_i_know_wins():

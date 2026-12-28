@@ -258,6 +258,9 @@ class ChatRunState(BaseModel):
     words: list[SuggestedWord] = Field(description="The whole list after this turn.")
     added: list[str] = Field(description="Words that joined the list in this turn.")
     removed: list[str] = Field(description="Words that left the list in this turn.")
+    already_known: list[str] = Field(
+        default=[], description="Words that were not added, because the user said before that they know them."
+    )
     remembered: Remembered | None = Field(
         default=None, description="What this turn changed in long term memory; null when nothing."
     )
@@ -282,6 +285,9 @@ class ConversationMessage(BaseModel):
     text: str
     added: list[str] = Field(default=[], description="For a reply: words it added.")
     removed: list[str] = Field(default=[], description="For a reply: words it removed.")
+    already_known: list[str] = Field(
+        default=[], description="For a reply: words it did not add, because the user already knows them."
+    )
     comparisons: list[Comparison] = Field(default=[], description="For a reply: its comparison cards.")
 
 

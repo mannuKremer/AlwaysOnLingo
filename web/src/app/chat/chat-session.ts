@@ -67,6 +67,8 @@ export interface AssistantMessage {
   /** Words this reply added to the list, and words it took out. */
   added?: string[];
   removed?: string[];
+  /** Words it did not add, because the user already knows them. */
+  alreadyKnown?: string[];
   /** What this reply changed in long term memory. Only of a reply that just came, not after a reload. */
   remembered?: Remembered;
   /** Undo of the words it remembered, once asked for. */
@@ -348,6 +350,7 @@ export class ChatSession {
       text: reply,
       added: result.added,
       removed: result.removed,
+      alreadyKnown: result.already_known,
       remembered: result.remembered ?? undefined,
       components: calls.flatMap((call) => replyComponent(call.name, call.props) ?? []),
     });
@@ -461,6 +464,7 @@ export class ChatSession {
               text: message.text,
               added: message.added,
               removed: message.removed,
+              alreadyKnown: message.already_known,
               components: message.comparisons.map((props): ReplyComponent => ({
                 name: 'show_comparison',
                 props,

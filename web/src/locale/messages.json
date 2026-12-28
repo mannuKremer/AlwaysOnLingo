@@ -133,6 +133,7 @@
     "reply.retry": " Retry ",
     "reply.changes": "Changes to the list:",
     "reply.more_added": "and {$INTERPOLATION} more",
+    "reply.already_known": " Not added, because you already know: {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI}. Forgot? Write it here. ",
     "comparison.title": " Easy to confuse ",
     "remembered.undone": "Undone. New conversations may suggest {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} again.",
     "remembered.undo_failed": "That did not work, {$START_TAG_BDI}{$INTERPOLATION}{$CLOSE_TAG_BDI} is still remembered as known.",

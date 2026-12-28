@@ -2000,6 +2000,15 @@
             "title": "Removed",
             "description": "Words that left the list in this turn."
           },
+          "already_known": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Already Known",
+            "description": "Words that were not added, because the user said before that they know them.",
+            "default": []
+          },
           "remembered": {
             "anyOf": [
               {
@@ -2151,6 +2160,15 @@
             "type": "array",
             "title": "Removed",
             "description": "For a reply: words it removed.",
+            "default": []
+          },
+          "already_known": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Already Known",
+            "description": "For a reply: words it did not add, because the user already knows them.",
             "default": []
           },
           "comparisons": {
