@@ -148,3 +148,17 @@ The first feature built from a spec: what and why are in `specs/001-voice-input/
 - A recording under half a second is a slip of the finger: it reads as nothing heard and is not sent.
 - The button stays one element in every state and is never `disabled`, so the keyboard's focus is not lost.
 - The chat's files are now grouped by topic: `history/`, `reply/`, `list/` and `dictation/`; the page and the session, which use them all, stay at the top.
+
+## Long term memory: known words (2026-12-28, issue #82)
+
+Built from `specs/003-long-term-memory/`; the options and measurements are in its `research.md`.
+
+- Tables the product owns (schema `memory`), not LangGraph's Store: the user sees and deletes what is there, so it needs addresses, rules and tests like any other data. A memory belongs to the user, not to a conversation, so deleting a conversation leaves it.
+- It saves by itself and says so under the reply, with Undo, instead of asking first: a question every time would be a demand. On by default with a switch per user, and `MEMORY_ENABLED` turns it on for everybody. While that is off, what is there can still be seen and deleted.
+- A turn reads the memory before the answer and writes after a turn that succeeded. Neither can fail a turn. The words go in `ChatContext`, fresh each turn, never in the saved state, so a deleted word does not live on in old conversations.
+- The model is told the known words, and the code keeps them out whatever it answers.
+- People name a word in the language they speak ("I know the word for uniform"). The model used to give that word back, and it was lost or saved in the wrong language. It now gives what the user wrote and the word they are learning (`ModelKnownWord`), and the code looks both up in the list and the catalog (`_in_target`). With the real model: 36 of 65 right before, 104 of 104 after.
+- The model writes its sentence before the code checks its words, so it could say "I added table" when table was kept out. The reply now carries `already_known`, and the site shows it; when nothing else changed, in place of the model's sentence. A claim about a word the model did not even try to add cannot be caught, only asked against in the prompt.
+- 20 new conversations that naturally ask for a known word: none of them had one. Without memory, 17 of the same 20 did.
+- Changes in the Memory section wait for each other in a queue, so a quick second click is not lost, and the switch goes back when the service refuses.
+- The privacy page says that traces in LangSmith are not deleted with a memory (deleting them is issue #80).

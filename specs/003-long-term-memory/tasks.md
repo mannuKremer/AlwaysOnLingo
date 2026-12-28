@@ -90,11 +90,11 @@ right away. Memory stays off.
   remembered stays, and where to delete it
 - [x] T022 [US2] Privacy page, `web/src/app/privacy-page.html`: what is remembered, why, how to delete it, and
   that traces are not deleted with it. Add saved lists, which are missing today
-- [ ] T023 Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
-- [ ] T024 [P] End to end tests, `web/e2e/memory.spec.ts`: the line and Undo, the section, delete, delete
+- [x] T023 Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
+- [x] T024 [P] End to end tests, `web/e2e/memory.spec.ts`: the line and Undo, the section, delete, delete
   everything, off, a phone, right to left, with a keyboard
-- [ ] T025 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
-- [ ] T026 [US1] By hand, stage 1 of [quickstart.md](./quickstart.md), with the 20 conversations of SC-001;
+- [x] T025 [P] Docs: `docs/product.md`, `docs/naming.md`, `docs/decisions/web-app.md`
+- [x] T026 [US1] By hand, stage 1 of [quickstart.md](./quickstart.md), with the 20 conversations of SC-001;
   write the result in `research.md`
 
 **Stop. Pull request 2: known words, the site.**
