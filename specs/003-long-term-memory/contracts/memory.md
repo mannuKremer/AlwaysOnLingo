@@ -8,13 +8,18 @@ service; the site's types are generated from them.
 
 ```json
 {
+  "available": true,
   "enabled": true,
   "known_words": [{ "id": "…", "target": "ru", "word": "кофе", "created_at": "…" }],
   "facts": [{ "id": "…", "text": "Works in a restaurant", "updated_at": "…" }]
 }
 ```
 
-Newest first. `facts` appears in stage 2. Answers also when memory is off.
+Newest first. `facts` appears in stage 2. `enabled` is the user's switch. `available` is false while memory
+is off for everybody (`MEMORY_ENABLED`): the chat does not use it, and the site need not show it.
+
+Every route works also when memory is off, for the user or for everybody, so what was remembered can always
+be seen and deleted.
 
 ## `PATCH /memory`
 

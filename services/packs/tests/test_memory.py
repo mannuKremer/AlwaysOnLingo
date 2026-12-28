@@ -23,7 +23,7 @@ from packs.conversations import (
     start_conversation,
 )
 from packs.errors import ModelUnavailable
-from packs.memory_store import InMemoryMemoryStore
+from packs.memory_store import InMemoryMemoryStore, PostgresMemoryStore
 
 DATABASE_URL = os.environ.get("CHAT_TEST_DATABASE_URL", "")
 
@@ -58,6 +58,9 @@ async def users(store):
     yield pair
     for owner in pair:
         await store.delete_everything(owner)
+    if isinstance(store, PostgresMemoryStore):  # the switch stays by design, so its rows are cleaned here
+        async with store._pool.connection() as conn:
+            await conn.execute("delete from memory.settings where owner = any(%s)", (list(pair),))
 
 
 def texts(known) -> list[str]:
@@ -124,9 +127,13 @@ async def test_the_switch_is_on_until_it_is_turned_off(store, users):
 class Chat:
     """A service with memory, and turns written as one line each."""
 
-    def __init__(self, store: InMemoryMemoryStore | None):
+    def __init__(self, store: InMemoryMemoryStore, available: bool = True):
         self.storage = ChatStorage(
-            build_chat_graph(InMemorySaver()), InMemoryConversationStore(), None, memory=store
+            build_chat_graph(InMemorySaver()),
+            InMemoryConversationStore(),
+            None,
+            memory=store,
+            memory_available=available,
         )
 
     async def start(self, *answers, text="words for a new job", owner="user:mannu", target="ru"):
@@ -201,12 +208,15 @@ async def test_turned_off_memory_is_not_used_and_not_added_to(chat):
     assert texts(await chat.storage.memory.known_words("user:mannu")) == ["офис"]
 
 
-async def test_without_a_store_the_chat_works_as_before():
-    chat = Chat(None)
+async def test_while_memory_is_off_for_everybody_the_chat_works_as_before():
+    store = InMemoryMemoryStore()
+    await store.add_known_words("user:mannu", "ru", ["зарплата"])  # from before it was turned off
+    chat = Chat(store, available=False)
     _, result = await chat.start(answer(known=["офис"]), text="I know офис")
     assert result.remembered is None
     _, result = await chat.start(OFFERS_OFFICE)
     assert words_of(result) == ["офис", "зарплата"]
+    assert texts(await store.known_words("user:mannu")) == ["зарплата"]
 
 
 async def test_a_failed_turn_remembers_nothing_and_a_retry_remembers_once(chat):

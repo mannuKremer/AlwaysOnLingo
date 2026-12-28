@@ -61,11 +61,11 @@ and says to go on.
 
 **Goal**: the user's control over memory, as routes.
 
-- [ ] T014 [US2] Write `services/packs/src/packs/routes/memory.py` as in the contract, included in `main.py`,
+- [x] T014 [US2] Write `services/packs/src/packs/routes/memory.py` as in the contract, included in `main.py`,
   with its models in `models.py`
-- [ ] T015 [US2] Tests in `tests/test_memory_routes.py`: 401, 403, 404 for another user's word, the switch,
+- [x] T015 [US2] Tests in `tests/test_memory_routes.py`: 401, 403, 404 for another user's word, the switch,
   delete one, delete everything, nothing counted in the quota
-- [ ] T016 Docs of the service: `services/packs/README.md` (the setting, and how to delete one user's memory
+- [x] T016 Docs of the service: `services/packs/README.md` (the setting, and how to delete one user's memory
   by hand), `docs/architecture.md`
 
 **Check**: the service part of [quickstart.md](./quickstart.md).

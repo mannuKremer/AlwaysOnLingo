@@ -178,8 +178,15 @@ class ChatStorage:
     close: Callable[[], Awaitable[None]]
     # The lists saved from conversations, in the same database (their own schema, the same pool).
     lists: ListStore = field(default_factory=InMemoryListStore)
-    # Long term memory, in the same database too. None: off for everybody (MEMORY_ENABLED).
-    memory: MemoryStore | None = None
+    # Long term memory, in the same database too. It is always here, so that a user can see and delete
+    # what is remembered; memory_available (MEMORY_ENABLED) says whether the chat uses it.
+    memory: MemoryStore = field(default_factory=InMemoryMemoryStore)
+    memory_available: bool = False
+
+    @property
+    def chat_memory(self) -> MemoryStore | None:
+        """The memory a turn reads and adds to, or None while it is off for everybody."""
+        return self.memory if self.memory_available else None
 
 
 async def _nothing_to_close() -> None:
@@ -193,7 +200,7 @@ async def open_chat_storage(database_url: str, *, memory_enabled: bool = False) 
             build_chat_graph(InMemorySaver()),
             InMemoryConversationStore(),
             _nothing_to_close,
-            memory=InMemoryMemoryStore() if memory_enabled else None,
+            memory_available=memory_enabled,
         )
 
     # A few connections opened once and reused (like `new Pool()` of pg in Node). Small, because the
@@ -216,7 +223,8 @@ async def open_chat_storage(database_url: str, *, memory_enabled: bool = False) 
         PostgresConversationStore(pool),
         pool.close,
         PostgresListStore(pool),
-        PostgresMemoryStore(pool) if memory_enabled else None,
+        PostgresMemoryStore(pool),
+        memory_available=memory_enabled,
     )
 
 
@@ -253,7 +261,7 @@ async def _after_turn(
         await storage.conversations.set_title(conversation.id, result.title, only_if_empty=True)
     if recalled:  # None: this turn has no memory, so nothing is saved either
         remembered = await remember(
-            storage.memory, conversation.owner, conversation.target, result.known, result.not_known
+            storage.chat_memory, conversation.owner, conversation.target, result.known, result.not_known
         )
         result = replace(result, remembered=remembered)
     return await storage.conversations.get(conversation.id) or conversation, result
@@ -263,7 +271,7 @@ async def start_conversation(
     storage: ChatStorage, owner: str, text: str, context: ChatContext, on_progress: OnProgress | None = None
 ) -> tuple[Conversation, TurnResult]:
     """A new conversation with its first turn. When the turn fails, nothing of it is left behind."""
-    recalled = await recall(storage.memory, owner, context.target)
+    recalled = await recall(storage.chat_memory, owner, context.target)
     context = _with_memory(context, recalled)
     conversation = await storage.conversations.create(owner, context.target, context.helper)
     try:
@@ -284,7 +292,7 @@ async def continue_conversation(
     on_progress: OnProgress | None = None,
 ) -> tuple[Conversation, TurnResult]:
     """One more turn. The model is asked for a title only while the conversation has none."""
-    recalled = await recall(storage.memory, conversation.owner, conversation.target)
+    recalled = await recall(storage.chat_memory, conversation.owner, conversation.target)
     context = replace(_with_memory(context, recalled), needs_title=conversation.title is None)
     result = await run_turn(storage.graph, conversation.id, text, context, on_progress)
     return await _after_turn(storage, conversation, result, recalled)

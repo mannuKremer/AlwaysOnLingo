@@ -1,15 +1,19 @@
 """Long term memory around a chat turn: what is read before it, and what is saved after it.
 
 Memory is a help, never a condition: when it cannot be read or saved, the turn goes on without it. So
-nothing here raises, except when the turn itself is stopped.
+recall and remember never raise, except when the turn itself is stopped.
+
+The rest is for the user, outside a turn: seeing what is remembered, deleting it, and the switch. There an
+error is an error: a user who deletes something must know when it was not deleted.
 """
 
 import asyncio
 import logging
 from dataclasses import dataclass
 
-from .memory_store import MemoryStore
-from .models import Remembered, RememberedWord
+from .errors import MemoryNotFound
+from .memory_store import KnownWord, MemoryStore
+from .models import MemoryResponse, Remembered, RememberedWord
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +26,10 @@ class Recalled:
     """What memory holds for this turn: the known words of its target language, newest first."""
 
     known_words: tuple[str, ...] = ()
+
+
+def _shown(known: KnownWord) -> RememberedWord:
+    return RememberedWord(id=known.id, target=known.target, word=known.word, created_at=known.created_at)
 
 
 async def recall(store: MemoryStore | None, owner: str, target: str) -> Recalled | None:
@@ -56,8 +64,20 @@ async def remember(
     if not (added or forgotten):
         return None
     return Remembered(
-        known_words=[
-            RememberedWord(id=k.id, target=k.target, word=k.word, created_at=k.created_at) for k in added
-        ],
+        known_words=[_shown(k) for k in added],
         forgotten=[k.word for k in forgotten],
     )
+
+
+async def read_memory(store: MemoryStore, owner: str, *, available: bool) -> MemoryResponse:
+    """Everything that is remembered, also when memory is off: what is there can always be seen."""
+    return MemoryResponse(
+        available=available,
+        enabled=await store.is_enabled(owner),
+        known_words=[_shown(k) for k in await store.known_words(owner)],
+    )
+
+
+async def delete_known_word(store: MemoryStore, owner: str, word_id: str) -> None:
+    if not await store.delete_known_word(owner, word_id):
+        raise MemoryNotFound(word_id)

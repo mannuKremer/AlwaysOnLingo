@@ -10,9 +10,9 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .conversations import open_chat_storage
-from .errors import ConversationNotFound, ListNotFound, ModelUnavailable, NothingToSave
+from .errors import ConversationNotFound, ListNotFound, MemoryNotFound, ModelUnavailable, NothingToSave
 from .models import ModelFailure
-from .routes import chat, lists, look, transcriptions, words
+from .routes import chat, lists, look, memory, transcriptions, words
 from .tracing import configure_tracing
 
 # Python shows only warnings unless told otherwise. Our own modules also say how long things took; the
@@ -71,6 +71,12 @@ async def list_not_found(_: Request, error: ListNotFound) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": str(error)})
 
 
+@app.exception_handler(MemoryNotFound)
+async def memory_not_found(_: Request, error: MemoryNotFound) -> JSONResponse:
+    # 404 also for someone else's memory, like a conversation.
+    return JSONResponse(status_code=404, content={"detail": str(error)})
+
+
 @app.exception_handler(NothingToSave)
 async def nothing_to_save(_: Request, error: NothingToSave) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(error)})
@@ -80,4 +86,5 @@ app.include_router(words.router)
 app.include_router(look.router)
 app.include_router(chat.router)
 app.include_router(lists.router)
+app.include_router(memory.router)
 app.include_router(transcriptions.router)

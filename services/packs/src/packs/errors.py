@@ -77,6 +77,14 @@ class ListNotFound(Exception):
         self.list_id = list_id
 
 
+class MemoryNotFound(Exception):
+    """The caller has no memory with this id. Whether someone else does is not said."""
+
+    def __init__(self, memory_id: str):
+        super().__init__("Memory not found")
+        self.memory_id = memory_id
+
+
 class NothingToSave(Exception):
     """The conversation's list is empty, so there is no list to make of it."""
 

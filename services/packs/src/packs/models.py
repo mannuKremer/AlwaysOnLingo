@@ -223,6 +223,22 @@ class Remembered(BaseModel):
     forgotten: list[str] = Field(description="Words no longer remembered as known.")
 
 
+class MemoryResponse(BaseModel):
+    """What is remembered about the caller across conversations, for them to see and delete."""
+
+    available: bool = Field(
+        description="False while long term memory is off for everybody: the chat neither uses nor adds to it."
+    )
+    enabled: bool = Field(description="The user's own switch.")
+    known_words: list[RememberedWord] = Field(
+        description="Words the user said they know, newest first, in every target language."
+    )
+
+
+class UpdateMemoryRequest(BaseModel):
+    enabled: bool = Field(description="Off: nothing is used and nothing is added; what is there stays.")
+
+
 class ChatRunState(BaseModel):
     """A conversation's state after a turn. A streamed turn sends it as the AG-UI state snapshot; the
     reply text travels apart, as text message events."""
