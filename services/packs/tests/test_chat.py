@@ -19,7 +19,7 @@ from packs.chat import (
     run_turn,
 )
 from packs.errors import ModelUnavailable
-from packs.models import ModelChatAnswer, ModelChatWord, ModelComparison
+from packs.models import ModelChatAnswer, ModelChatWord, ModelComparison, ModelKnownWord
 
 pytestmark = pytest.mark.anyio
 
@@ -80,7 +80,7 @@ def answer(
     message: str = "ok",
     add: list[ModelChatWord] | None = None,
     remove: list[str] | None = None,
-    known: list[str] | None = None,
+    known: list[str | tuple[str, str]] | None = None,  # a word, or what the user wrote and the word
     not_known: list[str] | None = None,
     title: str | None = None,
     compare: list[ModelComparison] | None = None,
@@ -89,7 +89,10 @@ def answer(
         message=message,
         add=add or [],
         remove=remove or [],
-        known=known or [],
+        known=[
+            ModelKnownWord(said=said, word=text)
+            for said, text in ((k, k) if isinstance(k, str) else k for k in known or [])
+        ],
         not_known=not_known or [],
         title=title,
         compare=compare or [],
@@ -486,6 +489,18 @@ async def test_a_known_word_named_in_the_message_comes_back_when_only_added():
     assert (words_of(result), result.not_known) == (["офис"], ["офис"])
 
 
+async def test_a_known_word_asked_back_in_another_language_comes_back():
+    graph, context, _ = setup(answer(not_known=["משרד"], add=[OFFICE]))
+    result = await run_turn(graph, "c1", "שכחתי משרד", replace(context, remembered_words=("офис",)))
+    assert (words_of(result), result.not_known) == (["офис"], ["офис"])
+
+
+async def test_a_known_word_that_is_both_known_and_added_was_asked_back():
+    graph, context, _ = setup(answer(known=[("office", "офис")], add=[OFFICE]))
+    result = await run_turn(graph, "c1", "add office after all", replace(context, remembered_words=("офис",)))
+    assert (words_of(result), result.known, result.not_known) == (["офис"], [], ["офис"])
+
+
 async def test_only_a_known_word_can_be_taken_back_and_i_know_wins():
     graph, context, _ = setup(answer(known=["офис"], not_known=["офис", "зарплата"], add=[OFFICE, SALARY]))
     result = await run_turn(graph, "c1", "I know офис", context)
@@ -502,6 +517,49 @@ async def test_what_the_message_did_not_say_is_not_for_memory():
     assert (await run_turn(graph, "c1", "I know офис", context)).known == ["офис"]
     assert (await run_turn(graph, "c1", "more", context)).known == []
     assert (await run_turn(graph, "c1", "I said, I know ОФИС", context)).known == ["офис"]
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        ("בוס", "בוס"),  # the user's own word given back: the list's translation tells
+        ("בוס", "босс"),  # not the word that the list has
+        ("בוס", "начальник"),
+        ("boss", "Начальник"),
+        ("boss", "начальник (בוס)"),  # copied with its translation
+    ],
+)
+async def test_a_known_word_said_in_another_language_leaves_the_list(said):
+    graph, context, _ = setup(answer(add=[OFFICE, BOSS]), answer(known=[said]))
+    await run_turn(graph, "c1", "a new job", context)
+    result = await run_turn(graph, "c1", f"I know {said[0]}", context)
+    assert (words_of(result), result.removed) == (["офис"], ["начальник"])
+    assert result.known == ["начальник"]
+    assert (await load_conversation(graph, "c1"))["known"] == ["начальник"]
+
+
+async def test_a_known_word_that_is_not_in_the_list_is_found_in_the_catalog():
+    # The list may be translated to one language while the user writes in another, here the site's.
+    graph, context, _ = setup(
+        answer(known=[("משרד", "משרד"), ("salary", "salary"), ("כלום", "כלום")], add=[OFFICE, BOSS])
+    )
+    result = await run_turn(graph, "c1", "I know משרד, salary, כלום", context)
+    assert result.known == ["офис", "зарплата"]  # the last is no word of the target language: dropped
+    assert words_of(result) == ["начальник"]
+
+
+async def test_a_word_named_again_in_another_language_is_remembered_again():
+    graph, context, _ = setup(*(answer(known=[("משרד", "офис")]) for _ in range(3)))
+    assert (await run_turn(graph, "c1", "I know משרד", context)).known == ["офис"]
+    assert (await run_turn(graph, "c1", "more", context)).known == []  # only repeated by the model
+    assert (await run_turn(graph, "c1", "I know משרד", context)).known == ["офис"]
+
+
+async def test_a_word_known_in_another_language_is_never_shown_while_it_is_written():
+    graph, context, _ = setup(answer(known=[("משרד", "משרד")], add=[OFFICE, SALARY, BOSS]))
+    seen: list = []
+    await run_turn(graph, "c1", "I know משרד", context, on_progress=seen.append)
+    assert "офис" not in [e.word.word for e in seen if isinstance(e, WordFound)]
 
 
 async def test_the_prompt_names_only_the_newest_of_many_known_words():

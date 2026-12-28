@@ -111,6 +111,16 @@ class ModelComparison(BaseModel):
     )
 
 
+class ModelKnownWord(BaseModel):
+    """A word the user said they know. People name it in any language ("I know the word for uniform"), so
+    the model first copies what they wrote and then gives the word they are learning."""
+
+    said: str = Field(description="The word exactly as it is written in the user's message, in any language.")
+    word: str = Field(
+        description="That word in the language being learned, as in the current list when it is there."
+    )
+
+
 class ModelChatAnswer(BaseModel):
     """One turn of the chat as the language model returns it: only what changes, never the whole list,
     so words the user did not ask about cannot change by accident.
@@ -126,8 +136,8 @@ class ModelChatAnswer(BaseModel):
     remove: list[str] = Field(
         description="Words of the current list to take out, exactly as written in the list."
     )
-    known: list[str] = Field(
-        description="Words the user said in this message that they already know, in the target language."
+    known: list[ModelKnownWord] = Field(
+        description="Words the user said in this message that they already know."
     )
     not_known: list[str] = Field(
         description="Usually empty. Words of the known list that the user, in this message, says they "

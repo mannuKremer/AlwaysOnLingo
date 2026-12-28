@@ -25,7 +25,7 @@ To try it against the local Supabase (`supabase start` in the repository root), 
 
 ## Long term memory
 
-With `MEMORY_ENABLED=true` the chat remembers, across conversations, the words a user said they know, and keeps them out of new lists. Each word belongs to a user and a target language, in the schema `memory` of the chat's database. A turn reads it before the answer and adds to it after a turn that succeeded; when it cannot be read or saved, the turn goes on without it.
+With `MEMORY_ENABLED=true` the chat remembers, across conversations, the words a user said they know, and keeps them out of new lists. Each word belongs to a user and a target language, in the schema `memory` of the chat's database. They may name the word in any language: the model gives what they wrote and the word they are learning, and the code checks it against the list and the catalog (`_in_target` in `chat.py`). A turn reads the memory before the answer and adds to it after a turn that succeeded; when it cannot be read or saved, the turn goes on without it.
 
 The user sees and changes it, for free: `GET /memory` (everything, and their switch), `PATCH /memory` (`{"enabled": false}`), `DELETE /memory` (everything; the switch stays) and `DELETE /memory/known-words/{id}`. These work also with `MEMORY_ENABLED=false`, where `GET` says `"available": false`: what was remembered can always be seen and deleted.
 
