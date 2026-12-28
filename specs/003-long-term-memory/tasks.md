@@ -86,9 +86,9 @@ right away. Memory stays off.
   an empty text, a failure text
 - [x] T020 [US1] Write the line under a reply, `web/src/app/chat/reply/remembered-line.{ts,html}`:
   "Remembered: you know кофе", with Undo; and the words that are no longer remembered as known
-- [ ] T021 [US2] Say in the delete question of `web/src/app/chat/history/conversation-list.html` that what was
+- [x] T021 [US2] Say in the delete question of `web/src/app/chat/history/conversation-list.html` that what was
   remembered stays, and where to delete it
-- [ ] T022 [US2] Privacy page, `web/src/app/privacy-page.html`: what is remembered, why, how to delete it, and
+- [x] T022 [US2] Privacy page, `web/src/app/privacy-page.html`: what is remembered, why, how to delete it, and
   that traces are not deleted with it. Add saved lists, which are missing today
 - [ ] T023 Translate every new text in `web/public/i18n/` and `web/src/locale/messages.json`
 - [ ] T024 [P] End to end tests, `web/e2e/memory.spec.ts`: the line and Undo, the section, delete, delete

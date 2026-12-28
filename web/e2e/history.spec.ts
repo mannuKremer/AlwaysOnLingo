@@ -144,6 +144,7 @@ test('deleting the open conversation asks first and starts a new chat', async ({
   const row = page.locator(`[data-testid=history-row][data-id="${conversationId}"]`);
   await row.getByTestId('history-actions').click();
   await page.getByTestId('history-delete').click();
+  await expect(row.getByTestId('history-confirm')).toContainText('stay in Memory');
   await row.getByTestId('history-cancel-delete').click();
   expect(deleted).toBe(false);
 

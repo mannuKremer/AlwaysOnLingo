@@ -67,6 +67,7 @@ test('the privacy page is open to everyone, from the sign in page', async ({ pag
   await page.getByTestId('footer-privacy').click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+  await expect(page.getByText('Memory: the words you tell the chat you know')).toBeVisible();
 });
 
 test('the privacy page follows the interface language', async ({ page }) => {
